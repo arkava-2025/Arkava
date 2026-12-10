@@ -79,6 +79,7 @@ Plan de ejecución por fases: [`plataforma/plan-v1.md`](plataforma/plan-v1.md).
 - **Roles:** un solo rol `admin`; todos los administradores ven toda la información.
 - **Encargado:** una persona por obra que porta la tablet; desbloquea el reporte de avances y novedades con **su propio PIN**.
 - **Destajo:** admin define el valor unitario de cada actividad **por proyecto**; el encargado reporta cantidades sin ver precios.
+- **Empleados en admin (F1a, 2026-12-10):** solo contratos de obra o labor y prestación de servicios; la plata vive en tarifas con vigencia (recargos opcionales por persona, vacíos = por ley); el PIN lo genera admin (aleatorio, nunca derivado de la cédula) y el empleado lo cambia en Somos.
 - **Avances: reportado vs. medido** (decidido 2026-12-10). Solo el encargado designado reporta, con su PIN. Lo reportado no se edita. Admin mide **todos** los avances antes de pagar; tolerancia **exacta** (cualquier diferencia se marca). Si reportó de más: alerta + llamado de atención propuesto; siempre queda en el historial de precisión del encargado. Se paga sobre lo medido.
 - **Llamados de atención:** se usa el formato de memorando actual de Arkava; el empleado ve cuántos tiene en Somos Arkava.
 - **Acceso:** mismo patrón que Comfort (sesión propia, Supabase solo desde el servidor). Detalle en [`plataforma/acceso.md`](plataforma/acceso.md).
