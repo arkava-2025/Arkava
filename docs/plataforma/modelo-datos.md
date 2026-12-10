@@ -108,7 +108,7 @@ Una por empleado, siempre a su nombre: `banco` (`bancolombia`, `nequi`, `otro`),
 ### `proyectos`
 | Columna | Tipo | Notas |
 |---|---|---|
-| `codigo` | text, único | `ARK-2027-001` |
+| `codigo` | text, único | `ARK-2027-001`, asignado por trigger (consecutivo por año en `contadores`) |
 | `nombre`, `cliente`, `direccion` | text | |
 | `lat`, `lng` | numeric | Opcional |
 | `tipo` | enum `residencial`, `comercial`, `hospitalidad` | |
@@ -118,7 +118,7 @@ Una por empleado, siempre a su nombre: `banco` (`bancolombia`, `nequi`, `otro`),
 | `corte_puntos_min` | int, default `10` | Hasta 7:10 suma puntos |
 | `corte_tarde_min` | int, default `20` | Desde 7:20 resta por minuto |
 | `corte_grave_min` | int, default `30` | Después de 7:30: llamado de atención |
-| `hora_salida` | time, default `16:30` | Por confirmar (y si el sábado es distinto) |
+| `hora_salida` | time, default `16:30` | Por confirmar (y si el sábado es distinto). Checks: salida > entrada; `puntos < tarde < grave <= 120` |
 
 ### `asignaciones`
 Solo admin asigna. Guarda historial.
@@ -131,9 +131,9 @@ Solo admin asigna. Guarda historial.
 | `rol` | enum `trabajador`, `encargado` | Un encargado por obra; porta la tablet y reporta con su PIN |
 | `asignado_por` | uuid → `usuarios_admin` | |
 
-Restricción: un solo encargado vigente por obra.
+Restricciones (exclusion constraints con `btree_gist`): un empleado en **una sola obra por día** y **un solo encargado por obra** en cada día.
 
-Restricción: un empleado no puede tener dos asignaciones que se crucen en fechas (exclusion constraint sobre `daterange`). Decidido: una sola obra por día.
+`asignar_empleado(empleado, obra, desde, rol, admin)`: solo empleados activos y obras no terminadas; cierra la asignación vigente el día anterior y abre la nueva. `terminar_asignacion(asignacion, hasta)`: si `hasta` es anterior al inicio, la borra (nunca aplicó). Retirar a un empleado cierra su asignación.
 
 ### `dispositivos`
 | Columna | Tipo | Notas |
@@ -218,13 +218,13 @@ Es la base para puntos, alertas y, en V2, nómina.
 | `reportada_por` | uuid → `empleados`, opcional | Encargado que la reportó desde la tablet |
 
 ### `festivos`
-`fecha`, `nombre`. Festivos de Colombia por año; se tratan igual que el domingo (opcionales).
+`fecha` (PK), `nombre`, `origen` (`calculado` / `manual`). Festivos de Colombia por año; se tratan igual que el domingo (opcionales). Admin los genera por año con las reglas de la Ley Emiliani + Semana Santa (`src/lib/proyectos/festivos.ts`) y puede agregar o quitar a mano.
 
 ### `actividades` (catálogo)
-`nombre` ("Pintura de muros"), `unidad` (`m2`, `ml`, `und`, `global`).
+`nombre` ("Pintura de muros"), `unidad` (`m2`, `ml`, `und`, `global`), `activa`. Único por nombre (sin mayúsculas) y unidad. No se borran: se desactivan.
 
 ### `proyecto_actividades`
-Actividades planeadas en un proyecto: `proyecto_id`, `actividad_id`, `cantidad_meta` (ej. 320 m²), `descripcion`, **`valor_unitario`** (lo define admin; cada proyecto tiene sus propios valores). El encargado no ve ni edita precios.
+Actividades planeadas en un proyecto: `proyecto_id`, `actividad_id`, `cantidad_meta` (ej. 320 m²), `descripcion` (para repetir una actividad, ej. "piso 2"), **`valor_unitario`** (lo define admin; cada proyecto tiene sus propios valores; vacío = por definir), `activa`. El encargado no ve ni edita precios.
 
 ### `avances`
 Lo que reporta el encargado **no se edita nunca**: queda como evidencia. Admin registra aparte lo que mide en obra y **se paga sobre lo medido**.

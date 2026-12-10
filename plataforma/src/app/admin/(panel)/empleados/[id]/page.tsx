@@ -3,6 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Etiqueta } from '@/components/panel/ui';
 import { obtenerFicha } from '@/lib/db/empleados';
+import { asignacionesDeEmpleado } from '@/lib/db/proyectos';
+import { vigenteEn } from '@/lib/proyectos/equipo';
+import { ETIQUETAS_PROYECTO } from '@/lib/proyectos/tipos';
+import { formatoFecha } from '@/lib/fechas';
+import { Seccion } from '@/components/panel/ui';
 import { estadoPin } from '@/lib/empleados/ficha';
 import { tarifaVigente } from '@/lib/empleados/tarifas';
 import { ETIQUETAS } from '@/lib/empleados/tipos';
@@ -27,12 +32,13 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
   await requireAdmin();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const ficha = await obtenerFicha(id);
+  const [ficha, obras] = await Promise.all([obtenerFicha(id), asignacionesDeEmpleado(id)]);
   if (!ficha) notFound();
 
   const hoy = hoyBogota();
   const e = ficha.empleado;
   const vigente = tarifaVigente(ficha.tarifas, hoy);
+  const obraHoy = obras.find((o) => vigenteEn(o, hoy));
 
   return (
     <div className="max-w-5xl">
@@ -45,7 +51,17 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
         </h1>
         <Etiqueta color={COLOR_ESTADO[e.estado]}>{ETIQUETAS[e.estado]}</Etiqueta>
         <Etiqueta color="marca">{ETIQUETAS[e.tipo_pago]}</Etiqueta>
-        <span className="text-sm text-neutral-500">C.C. {e.documento} · Obra: sin asignar</span>
+        <span className="text-sm text-neutral-500">
+          C.C. {e.documento} · Obra:{' '}
+          {obraHoy ? (
+            <Link href={`/proyectos/${obraHoy.proyecto_id}`} className="text-marca hover:underline">
+              {obraHoy.nombre}
+              {obraHoy.rol === 'encargado' ? ' (encargado)' : ''}
+            </Link>
+          ) : (
+            'sin asignar'
+          )}
+        </span>
       </header>
 
       <div className="flex flex-col gap-5">
@@ -55,6 +71,20 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
           <SeccionContrato contratos={ficha.contratos} empleadoId={e.id} hoy={hoy} retirado={e.estado === 'retirado'} />
           <SeccionCuenta cuenta={ficha.cuenta} empleadoId={e.id} />
         </div>
+        <Seccion titulo="Obras" descripcion="Se asigna desde la ficha de cada obra.">
+          {obras.length === 0 ? (
+            <p className="text-sm text-neutral-500">Nunca ha sido asignado a una obra.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {obras.map((o) => (
+                <li key={o.id} className={vigenteEn(o, hoy) ? 'font-medium' : 'text-neutral-600'}>
+                  <Link href={`/proyectos/${o.proyecto_id}`} className="hover:underline">{o.nombre}</Link> · {ETIQUETAS_PROYECTO[o.rol]} ·{' '}
+                  {formatoFecha(o.desde)} → {o.hasta ? formatoFecha(o.hasta) : 'actual'}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Seccion>
         <SeccionPin empleadoId={e.id} estadoPin={estadoPin(e, new Date())} activo={e.estado === 'activo'} />
         <SeccionHorarios horarios={ficha.horarios} empleadoId={e.id} hoy={hoy} />
         <SeccionRetiro ficha={ficha} hoy={hoy} />

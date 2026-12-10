@@ -14,7 +14,7 @@ export class ErrorBd extends Error {
   }
 }
 
-const revisar = <T>({ data, error }: { data: T; error: { message: string; code?: string } | null }): T => {
+export const revisar = <T>({ data, error }: { data: T; error: { message: string; code?: string } | null }): T => {
   if (error) throw new ErrorBd(error.message, error.code);
   return data;
 };

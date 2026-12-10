@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, type ReactNode } from 'react';
+import { useActionState, useState } from 'react';
 import {
   Aviso,
   BotonPeligro,
@@ -18,6 +18,7 @@ import { DIAS_SEMANA, ETIQUETAS, TIPOS_CONTRATO, TIPOS_PAGO, type TipoPago } fro
 import { formatoFecha } from '@/lib/fechas';
 import { CamposCuenta, CamposTarifa } from '../campos-pago';
 import { CamposPersonales } from '../campos-personales';
+import { Dato, Desplegable } from '@/components/panel/desplegable';
 import type { EstadoFormulario } from '../estado-formulario';
 import {
   crearContrato,
@@ -32,58 +33,6 @@ import {
   retirar,
   type EstadoPinAccion,
 } from './acciones';
-
-type Accion = (p: EstadoFormulario, fd: FormData) => Promise<EstadoFormulario>;
-
-/** Formulario que se despliega con un botón y se cierra al guardar bien. */
-const Desplegable = ({
-  boton,
-  accion,
-  children,
-  enviar,
-}: {
-  boton: string;
-  accion: Accion;
-  children: (estado: EstadoFormulario) => ReactNode;
-  enviar: string;
-}) => {
-  const [abierto, setAbierto] = useState(false);
-  const [estado, ejecutar] = useActionState<EstadoFormulario, FormData>(async (p, fd) => {
-    const r = await accion(p, fd);
-    if (r.exito) setAbierto(false);
-    return r;
-  }, {});
-  return (
-    <div className="flex flex-col gap-3">
-      {estado.exito && !abierto ? <Aviso tipo="exito">{estado.exito}</Aviso> : null}
-      {abierto ? (
-        <form action={ejecutar} className="flex flex-col gap-4 rounded-xl bg-crema/60 p-4">
-          {children(estado)}
-          {estado.error ? <Aviso>{estado.error}</Aviso> : null}
-          <div className="flex gap-2">
-            <BotonPrimario>{enviar}</BotonPrimario>
-            <button type="button" onClick={() => setAbierto(false)} className={claseBotonSecundario}>
-              Cancelar
-            </button>
-          </div>
-        </form>
-      ) : (
-        <div>
-          <button type="button" onClick={() => setAbierto(true)} className={claseBotonSecundario}>
-            {boton}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const Dato = ({ etiqueta, children }: { etiqueta: string; children: ReactNode }) => (
-  <div>
-    <dt className="text-xs uppercase tracking-wide text-neutral-500">{etiqueta}</dt>
-    <dd className="mt-0.5 text-sm text-tinta">{children || '—'}</dd>
-  </div>
-);
 
 export const SeccionDatos = ({ ficha }: { ficha: FichaEmpleado }) => {
   const e = ficha.empleado;

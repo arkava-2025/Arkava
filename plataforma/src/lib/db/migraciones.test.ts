@@ -396,3 +396,178 @@ describe('ajustes F1a (revisión)', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('proyectos (F1b)', () => {
+  const crearProyecto = async (nombre = 'Hotel Calle Flora', extra = '') =>
+    (
+      await db.query<{ id: string; codigo: string }>(
+        `insert into proyectos (nombre, tipo ${extra ? ', ' + extra.split('=')[0] : ''})
+         values ($1, 'hospitalidad' ${extra ? ', ' + extra.split('=')[1] : ''}) returning id, codigo`,
+        [nombre],
+      )
+    ).rows[0];
+
+  const asignar = (empleado: string, proyecto: string, desde: string, rol = 'trabajador') =>
+    db.query<{ id: string }>(`select asignar_empleado($1, $2, $3, $4, null) as id`, [empleado, proyecto, desde, rol]);
+
+  const asignaciones = async (empleado: string) =>
+    (
+      await db.query<{ proyecto_id: string; desde: string; hasta: string | null }>(
+        `select proyecto_id, desde::text, hasta::text from asignaciones where empleado_id = $1 order by desde`,
+        [empleado],
+      )
+    ).rows;
+
+  it('el código se asigna solo y es consecutivo por año', async () => {
+    const anio = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric' }).format(new Date());
+    const a = await crearProyecto('Obra A');
+    const b = await crearProyecto('Obra B');
+    expect(a.codigo).toBe(`ARK-${anio}-001`);
+    expect(b.codigo).toBe(`ARK-${anio}-002`);
+  });
+
+  it('cortes u horario incoherentes se rechazan', async () => {
+    await expect(crearProyecto('X', `corte_tarde_min=5`)).rejects.toThrow();
+    await expect(crearProyecto('Y', `hora_salida='06:00'`)).rejects.toThrow();
+  });
+
+  it('actividad duplicada (sin importar mayúsculas) se rechaza', async () => {
+    await db.query(`insert into actividades (nombre, unidad) values ('Pintura de muros', 'm2')`);
+    await expect(db.query(`insert into actividades (nombre, unidad) values ('PINTURA DE MUROS', 'm2')`)).rejects.toThrow();
+  });
+
+  it('asignar cierra la obra anterior el día previo', async () => {
+    const e = await crearEmpleado();
+    const a = await crearProyecto('A');
+    const b = await crearProyecto('B');
+    await asignar(e, a.id, '2026-12-01');
+    await asignar(e, b.id, '2026-12-15');
+    expect(await asignaciones(e)).toEqual([
+      { proyecto_id: a.id, desde: '2026-12-01', hasta: '2026-12-14' },
+      { proyecto_id: b.id, desde: '2026-12-15', hasta: null },
+    ]);
+  });
+
+  it('asignar con fecha igual o anterior a la vigente falla', async () => {
+    const e = await crearEmpleado();
+    const a = await crearProyecto('A');
+    const b = await crearProyecto('B');
+    await asignar(e, a.id, '2026-12-10');
+    await expect(asignar(e, b.id, '2026-12-10')).rejects.toThrow();
+    await expect(asignar(e, b.id, '2026-12-01')).rejects.toThrow();
+  });
+
+  it('no se puede asignar a un empleado retirado ni a una obra terminada', async () => {
+    const { id: e } = await crearCompleto();
+    const a = await crearProyecto('A');
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'x')`, [e]);
+    await expect(asignar(e, a.id, '2026-12-21')).rejects.toThrow();
+    const otro = await crearEmpleado('555555');
+    await db.query(`update proyectos set estado = 'terminado' where id = $1`, [a.id]);
+    await expect(asignar(otro, a.id, '2026-12-21')).rejects.toThrow();
+  });
+
+  it('un solo encargado vigente por obra', async () => {
+    const a = await crearProyecto('A');
+    const e1 = await crearEmpleado('111111');
+    const e2 = await crearEmpleado('222222');
+    await asignar(e1, a.id, '2026-12-01', 'encargado');
+    await expect(asignar(e2, a.id, '2026-12-10', 'encargado')).rejects.toThrow();
+    await db.query(`update asignaciones set hasta = '2026-12-14' where empleado_id = $1`, [e1]);
+    await asignar(e2, a.id, '2026-12-15', 'encargado');
+  });
+
+  it('un empleado no puede tener dos asignaciones solapadas', async () => {
+    const e = await crearEmpleado();
+    const a = await crearProyecto('A');
+    const b = await crearProyecto('B');
+    await db.query(`insert into asignaciones (empleado_id, proyecto_id, desde) values ($1, $2, '2026-12-01')`, [e, a.id]);
+    await expect(
+      db.query(`insert into asignaciones (empleado_id, proyecto_id, desde) values ($1, $2, '2026-12-20')`, [e, b.id]),
+    ).rejects.toThrow();
+  });
+
+  it('terminar_asignacion cierra en la fecha indicada', async () => {
+    const e = await crearEmpleado();
+    const a = await crearProyecto('A');
+    const { rows } = await asignar(e, a.id, '2026-12-10');
+    await db.query(`select terminar_asignacion($1, '2026-12-20')`, [rows[0].id]);
+    expect((await asignaciones(e))[0].hasta).toBe('2026-12-20');
+  });
+
+  it('retirar cierra la asignación vigente', async () => {
+    const { id: e } = await crearCompleto();
+    const a = await crearProyecto('A');
+    await asignar(e, a.id, '2026-12-01');
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'x')`, [e]);
+    expect((await asignaciones(e))[0].hasta).toBe('2026-12-20');
+  });
+
+  it('festivos: fecha única', async () => {
+    await db.query(`insert into festivos (fecha, nombre, origen) values ('2027-01-01', 'Año Nuevo', 'calculado')`);
+    await expect(db.query(`insert into festivos (fecha, nombre, origen) values ('2027-01-01', 'x', 'manual')`)).rejects.toThrow();
+  });
+});
+
+describe('ajustes de asignaciones (revisión F1b)', () => {
+  const obra = async (nombre: string) =>
+    (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ($1, 'residencial') returning id`, [nombre])).rows[0].id;
+  const asignar = (e: string, p: string, desde: string) =>
+    db.query<{ id: string }>(`select asignar_empleado($1, $2, $3, 'trabajador', null) as id`, [e, p, desde]);
+  const filas = async (e: string) =>
+    (
+      await db.query<{ proyecto_id: string; desde: string; hasta: string | null }>(
+        `select proyecto_id, desde::text, hasta::text from asignaciones where empleado_id = $1 order by desde`,
+        [e],
+      )
+    ).rows;
+
+  it('terminar con un último día anterior al inicio da error y no borra', async () => {
+    const e = await crearEmpleado();
+    const a = await obra('A');
+    const { rows } = await asignar(e, a, '2026-12-10');
+    await expect(db.query(`select terminar_asignacion($1, '2025-12-10')`, [rows[0].id])).rejects.toThrow();
+    expect(await filas(e)).toHaveLength(1);
+  });
+
+  it('cancelar una asignación programada la borra y reabre la anterior', async () => {
+    const e = await crearEmpleado();
+    const a = await obra('A');
+    const b = await obra('B');
+    await asignar(e, a, '2026-12-01');
+    const { rows } = await asignar(e, b, '2026-12-20');
+    await db.query(`select cancelar_asignacion($1, '2026-12-10')`, [rows[0].id]);
+    expect(await filas(e)).toEqual([{ proyecto_id: a, desde: '2026-12-01', hasta: null }]);
+  });
+
+  it('no se cancela una asignación que ya empezó', async () => {
+    const e = await crearEmpleado();
+    const a = await obra('A');
+    const { rows } = await asignar(e, a, '2026-12-01');
+    await expect(db.query(`select cancelar_asignacion($1, '2026-12-10')`, [rows[0].id])).rejects.toThrow();
+  });
+
+  it('asignar con fecha dentro de una obra ya cerrada se rechaza (no reescribe historia)', async () => {
+    const e = await crearEmpleado();
+    const a = await obra('A');
+    const b = await obra('B');
+    const { rows } = await asignar(e, a, '2026-11-01');
+    await db.query(`select terminar_asignacion($1, '2026-11-30')`, [rows[0].id]);
+    await expect(asignar(e, b, '2026-11-15')).rejects.toThrow();
+    expect((await filas(e))[0].hasta).toBe('2026-11-30');
+    await asignar(e, b, '2026-12-01');
+  });
+
+  it('terminar una obra cierra su equipo, borra lo programado y guarda la fecha real', async () => {
+    const e1 = await crearEmpleado('111111');
+    const e2 = await crearEmpleado('222222');
+    const a = await obra('A');
+    await asignar(e1, a, '2026-12-01');
+    await asignar(e2, a, '2026-12-20');
+    await db.query(`select terminar_proyecto($1, '2026-12-10')`, [a]);
+    expect(await filas(e1)).toEqual([{ proyecto_id: a, desde: '2026-12-01', hasta: '2026-12-10' }]);
+    expect(await filas(e2)).toEqual([]);
+    const { rows } = await db.query(`select estado, fecha_fin_real::text from proyectos where id = $1`, [a]);
+    expect(rows[0]).toEqual({ estado: 'terminado', fecha_fin_real: '2026-12-10' });
+  });
+});
