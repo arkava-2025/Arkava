@@ -1,0 +1,99 @@
+# Plan de ejecución V1
+
+> Borrador 2026-12-07. Cada fase termina en algo usable y desplegado. Las fechas se estiman al arrancar cada fase.
+
+## Principios
+- **Fases cortas y desplegadas**: cada una sale a producción (aunque solo la use admin).
+- **Piloto antes de escalar**: la asistencia se prueba en una obra antes de llevarla a las cuatro.
+- **La nómina en Excel no se toca**: la plataforma corre en paralelo hasta que cuadre.
+- **Documentación viva**: cada fase actualiza `docs/`.
+
+## Fase 0 — Cimientos
+**Objetivo:** proyecto corriendo en los tres subdominios con acceso funcionando.
+
+- App Next.js + TypeScript + Tailwind en `plataforma/` (mismo repo, proyecto Vercel aparte).
+- Proyecto Supabase (São Paulo), migraciones SQL versionadas en `plataforma/supabase/migrations/`.
+- `proxy.ts` por host; login de los tres portales ([`acceso.md`](acceso.md)); `noindex`.
+- Subdominios `admin.`, `somos.`, `obra.` + redirecciones desde la web.
+- Keep-alive diario, backup diario (GitHub Action), auditoría base.
+
+**Listo cuando:** un admin entra a `admin.arkava.com.co`; las otras dos URLs muestran su login.
+
+**Estado (2026-12-10):** código hecho en la rama `feat/plataforma-f0` (plan: [`../superpowers/plans/2026-12-09-plataforma-fase-0.md`](../superpowers/plans/2026-12-09-plataforma-fase-0.md)): app, migraciones, enrutamiento por host, login de los tres portales, keep-alive y backup cifrado. Proyecto Supabase `arkava-plataforma` creado (São Paulo, org propia de Arkava). Falta: aplicar migraciones (`supabase db push`), proyecto Vercel, CNAME en Hostinger, redirecciones desde la web y el primer admin.
+
+## Fase 1 — Admin núcleo: empleados y proyectos
+**Objetivo:** reemplazar las listas sueltas por datos estructurados.
+
+- CRUD de empleados: datos personales, cuenta de pago, tipo de contrato, **tipo de pago (día / destajo / mixto) y tarifas**, PIN, horarios especiales, retiro.
+- CRUD de proyectos con horario (entrada, salida, cortes) y **actividades con valor unitario por proyecto**.
+- Asignaciones a obra y designación del **encargado**.
+- Consentimiento de datos personales e imagen (registro + PDF firmado).
+- Festivos del año.
+- **Importación inicial** de los 37 empleados leyendo el Excel de nómina (sin modificarlo).
+
+**Listo cuando:** admin ve la lista completa de empleados, sus obras, cuánto gana cada uno y los proyectos activos.
+
+Se parte en tres entregas:
+- **F1a — Empleados** (2026-12-10, rama `feat/plataforma-f1a`, plan [`../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md`](../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md)): lista con búsqueda y filtros, alta, ficha con datos, tipo de pago, tarifas con historial, contrato, cuenta, PIN, horarios especiales y retiro. Migración aplicada en Supabase.
+- **F1b — Proyectos**: horario, actividades con valor unitario, asignaciones, encargado, festivos.
+- **F1c — Carga inicial**: consentimientos e importación desde el Excel.
+
+## Fase 2 — Obra: asistencia y reportes
+**Objetivo:** la tablet registra entrada y salida, y el encargado reporta.
+
+- PWA de la tablet: emparejamiento, tarjetas del equipo, PIN + foto, entrada y salida.
+- Modo sin internet (cola local, revisión posterior).
+- Modo encargado con su PIN: novedades y avances (cantidad + participantes, sin precios).
+- Admin: marcaciones del día, fotos, revisión, jornadas, validación de avances.
+
+**Listo cuando:** una tablet en una obra real registra asistencia y avances durante un día completo.
+
+### Piloto — 2 semanas en una obra
+- Asistencia real en una obra; puntos calculados en **modo prueba** (visibles para admin, no para empleados).
+- Se ajustan cortes, flujo de la tablet y reportes antes de escalar.
+- Requisitos: tablet, consentimientos firmados, reglamento del programa de puntos listo.
+
+## Fase 3 — Reglas automáticas
+**Objetivo:** el sistema cierra cada día solo.
+
+- Cierre nocturno: ausencias, tardanzas, salidas tempranas, sin salida.
+- Puntos: acumulación, penalizaciones, tope 2.400, saldo negativo, vencimiento anual.
+- Llamados de atención con el **formato de memorando** actual (PDF).
+- Alertas configurables.
+- Permisos de salida y horarios especiales aplicados al cálculo.
+
+**Listo cuando:** al día siguiente, admin ve puntos, novedades y memorandos pendientes sin digitar nada.
+
+## Fase 4 — Somos Arkava
+**Objetivo:** el empleado ve su información y pide cosas.
+
+- Login cédula + PIN, saldo y valor en pesos de sus puntos (escala), barra de tramos, historial.
+- Sus jornadas y llamados de atención.
+- Catálogo de premios; canje en cortes o al llegar al tope.
+- Solicitudes: permisos, préstamos (adelantos), incapacidades con soporte.
+- Admin: bandeja de aprobaciones, catálogo de premios con fotos, canjes, pasivo de puntos.
+
+**Listo cuando:** un empleado entra desde su celular, ve sus puntos y solicita un permiso que admin aprueba.
+
+## Fase 5 — Salida a todas las obras
+- Tablets en las 4 obras, capacitación de encargados y empleados.
+- Puntos visibles para todos desde una fecha de arranque oficial (ej. 1 de enero o 1 de febrero de 2027).
+- Tablero admin: asistencia por obra, puntualidad, costos de destajo validados.
+
+## Después de V1
+- **V1.5 — Reconocimiento facial:** piloto en silencio en una obra con voluntarios; si funciona, pasa a método principal.
+- **V2 — Nómina:** periodos catorcenales, colillas, préstamos, caspete, retenido 5%, archivo Bancolombia y lista Nequi. 2–3 periodos en paralelo con el Excel antes del corte. Ver [`../admin/nomina.md`](../admin/nomina.md).
+
+## Lo que se necesita de Arkava (no es código)
+
+| Necesidad | Para qué fase |
+|---|---|
+| Acceso al DNS de `arkava.com.co` | Fase 0 |
+| Lista de administradores (correo) | Fase 0 |
+| Valores de destajo por actividad y proyecto | Fase 1 |
+| Autorización de datos e imagen redactada | Fase 1 (firma antes del piloto) |
+| Hora de salida y reglas de salida temprana | Fase 2 |
+| 1 tablet para el piloto (luego 4) | Fase 2 |
+| Reglamento del programa de puntos | Piloto |
+| Plantilla del memorando | Fase 3 |
+| Catálogo inicial de premios | Fase 4 |

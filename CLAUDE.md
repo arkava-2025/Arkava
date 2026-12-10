@@ -86,6 +86,11 @@ const { page } = await getHomePage('home', isPreview() ? 'DRAFT' : 'PUBLISHED');
 ```
 Sections are ordered via `buildOrderedSections()` and rendered dynamically with `ComponentRenderer.astro`.
 
+## Documentación y plataforma interna 2027
+- `docs/` es la fuente de contexto funcional: `docs/web/` (sitio actual), `docs/admin/`, `docs/colaboradores/`, `docs/encargado/`.
+- `docs/VISION-2027.md`: visión, decisiones vigentes y preguntas abiertas de los portales internos (Somos Arkava, Encargado, Admin) sobre Supabase.
+- Leer esos docs antes de planear o construir algo de la plataforma interna, y actualizarlos con cada decisión nueva.
+
 ## Pipelines & Agents
 
 > Cuando recibas una tarea relacionada con los dominios abajo, delega al agente correspondiente leyendo su `AGENT.md` y siguiendo sus instrucciones.

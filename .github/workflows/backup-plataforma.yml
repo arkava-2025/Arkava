@@ -1,0 +1,60 @@
+# Backup diario de la base de la plataforma interna (Supabase free no hace backups).
+# El repo es público: el dump se cifra con gpg antes de subirlo como artifact,
+# y el workflow nunca corre en pull requests (los forks no ven los secrets).
+# Solo el esquema public (auth, storage y demás los administra Supabase y chocan
+# al restaurar) y con sus permisos, para que anon siga sin acceso tras restaurar.
+# Restaurar: gpg -d backup.dump.gpg > backup.dump && pg_restore --no-owner -d "$URL" backup.dump
+name: Backup plataforma
+
+on:
+  schedule:
+    - cron: '0 8 * * *' # 3:00 a. m. en Bogotá
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-plataforma
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verificar secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Faltan los secrets SUPABASE_DB_URL o BACKUP_PASSPHRASE. No se sube nada."
+            exit 1
+          fi
+
+      - name: Instalar cliente de Postgres 17
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump cifrado
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          archivo="arkava-plataforma-$(date -u +%Y%m%d-%H%M).dump.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner -Fc \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$archivo" 3<<<"$BACKUP_PASSPHRASE"
+          test -s "$archivo"
+          echo "ARCHIVO=$archivo" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 30
+          if-no-files-found: error

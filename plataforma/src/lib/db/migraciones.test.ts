@@ -1,0 +1,398 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { PGlite } from '@electric-sql/pglite';
+import { crearBdPrueba } from '@/test/pglite';
+
+let db: PGlite;
+
+beforeEach(async () => {
+  db = await crearBdPrueba();
+});
+
+afterEach(async () => {
+  await db.close();
+});
+
+const T0 = new Date('2027-02-01T12:00:00Z');
+const masMinutos = (fecha: Date, minutos: number) => new Date(fecha.getTime() + minutos * 60_000);
+
+const crearAdmin = async (email = 'ana@arkava.com.co'): Promise<string> => {
+  const { rows } = await db.query<{ id: string }>(
+    `insert into usuarios_admin (email, nombre, password_hash) values ($1, 'Ana', 'x') returning id`,
+    [email],
+  );
+  return rows[0].id;
+};
+
+const crearEmpleado = async (documento = '1036123456'): Promise<string> => {
+  const { rows } = await db.query<{ id: string }>(
+    `insert into empleados (documento, nombres, apellidos) values ($1, 'Luis', 'Gómez') returning id`,
+    [documento],
+  );
+  return rows[0].id;
+};
+
+const reservarAdmin = async (id: string, ahora: Date) =>
+  (await db.query<{ r: boolean }>('select reservar_intento_admin($1, $2) as r', [id, ahora])).rows[0].r;
+
+const reservarPin = async (id: string, ahora: Date) =>
+  (await db.query<{ r: boolean }>('select reservar_intento_pin($1, $2) as r', [id, ahora])).rows[0].r;
+
+const bloqueoPin = async (id: string) =>
+  (await db.query<{ b: string | null }>('select pin_bloqueado_hasta::text as b from empleados where id = $1', [id]))
+    .rows[0].b;
+
+const reservarIp = async (ip: string, ahora: Date) =>
+  (await db.query<{ r: boolean }>('select reservar_intento_ip($1, $2) as r', [ip, ahora])).rows[0].r;
+
+describe('migraciones', () => {
+  it('aplica todas las migraciones sin error', async () => {
+    const { rows } = await db.query<{ n: number }>(
+      `select count(*)::int as n from pg_tables where schemaname = 'public'`,
+    );
+    expect(rows[0].n).toBeGreaterThanOrEqual(6);
+  });
+
+  it('todas las tablas tienen RLS activado', async () => {
+    const { rows } = await db.query(
+      `select relname from pg_class
+       where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`,
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it('anon y authenticated no pueden leer ninguna tabla ni ejecutar ninguna función', async () => {
+    const { rows } = await db.query<{ objeto: string }>(
+      `select 'tabla ' || tablename as objeto from pg_tables t, (values ('anon'), ('authenticated')) r(rol)
+         where schemaname = 'public' and has_table_privilege(r.rol, 'public.' || tablename, 'select')
+       union all
+       select 'función ' || p.oid::regprocedure::text from pg_proc p, (values ('anon'), ('authenticated')) r(rol)
+         where p.pronamespace = 'public'::regnamespace and has_function_privilege(r.rol, p.oid, 'execute')`,
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it('service_role puede leer tablas y ejecutar funciones', async () => {
+    const { rows } = await db.query<{ tabla: boolean; funcion: boolean }>(
+      `select has_table_privilege('service_role', 'empleados', 'select') as tabla,
+              has_function_privilege('service_role', 'reservar_intento_pin(uuid,timestamptz)', 'execute') as funcion`,
+    );
+    expect(rows[0]).toEqual({ tabla: true, funcion: true });
+  });
+
+  it('documento duplicado se rechaza', async () => {
+    await crearEmpleado('123');
+    await expect(crearEmpleado('123')).rejects.toThrow();
+  });
+
+  it('email admin duplicado en mayúsculas se rechaza', async () => {
+    await crearAdmin('ana@arkava.com.co');
+    await expect(crearAdmin('ANA@arkava.com.co')).rejects.toThrow();
+  });
+});
+
+describe('reservar_intento_admin', () => {
+  it('solo 5 intentos pasan y luego bloquea 15 minutos', async () => {
+    const id = await crearAdmin();
+    const resultados = [];
+    for (let i = 0; i < 7; i += 1) resultados.push(await reservarAdmin(id, T0));
+    expect(resultados).toEqual([true, true, true, true, true, false, false]);
+    expect(await reservarAdmin(id, masMinutos(T0, 16))).toBe(true);
+  });
+
+  it('peticiones simultáneas no pasan del tope', async () => {
+    const id = await crearAdmin();
+    const resultados = await Promise.all(Array.from({ length: 10 }, () => reservarAdmin(id, T0)));
+    expect(resultados.filter(Boolean)).toHaveLength(5);
+  });
+
+  it('confirmar un acierto reinicia el contador', async () => {
+    const id = await crearAdmin();
+    for (let i = 0; i < 4; i += 1) await reservarAdmin(id, T0);
+    await db.query('select confirmar_intento_admin($1)', [id]);
+    for (let i = 0; i < 5; i += 1) expect(await reservarAdmin(id, T0)).toBe(true);
+  });
+});
+
+describe('reservar_intento_pin', () => {
+  it('5 intentos y luego bloqueo de 15 minutos', async () => {
+    const id = await crearEmpleado();
+    for (let i = 0; i < 5; i += 1) expect(await reservarPin(id, T0)).toBe(true);
+    expect(await reservarPin(id, T0)).toBe(false);
+    expect(await reservarPin(id, masMinutos(T0, 16))).toBe(true);
+  });
+
+  it('confirmar un acierto reinicia el contador y no cuenta para el día', async () => {
+    const id = await crearEmpleado();
+    for (let i = 0; i < 4; i += 1) await reservarPin(id, T0);
+    await db.query('select confirmar_intento_pin($1)', [id]);
+    for (let i = 0; i < 4; i += 1) expect(await reservarPin(id, T0)).toBe(true);
+    const { rows } = await db.query<{ d: number }>('select pin_fallos_dia as d from empleados where id = $1', [id]);
+    expect(rows[0].d).toBe(7);
+  });
+
+  it('10 intentos en el mismo día bloquean indefinidamente', async () => {
+    const id = await crearEmpleado();
+    // 12:00Z = 7:00 en Bogotá; cada 20 min evita el bloqueo de 15 entre tandas.
+    for (let i = 0; i < 10; i += 1) expect(await reservarPin(id, masMinutos(T0, i * 20))).toBe(true);
+    expect(await bloqueoPin(id)).toBe('infinity');
+    expect(await reservarPin(id, masMinutos(T0, 300))).toBe(false);
+  });
+
+  it('el conteo diario se reinicia a medianoche de Bogotá', async () => {
+    const id = await crearEmpleado();
+    const noche = new Date('2027-02-02T02:00:00Z'); // 21:00 del 1 de feb en Bogotá
+    // 9 intentos cada 16 min (saltan el bloqueo de 15): el último a las 23:08 del 1 de feb.
+    for (let i = 0; i < 9; i += 1) expect(await reservarPin(id, masMinutos(noche, i * 16))).toBe(true);
+    const madrugada = new Date('2027-02-02T05:30:00Z'); // 00:30 del 2 de feb en Bogotá
+    expect(await reservarPin(id, madrugada)).toBe(true);
+    expect(await bloqueoPin(id)).not.toBe('infinity');
+  });
+});
+
+describe('reservar_intento_ip', () => {
+  it('20 intentos en 15 minutos y la ventana vence', async () => {
+    for (let i = 0; i < 20; i += 1) expect(await reservarIp('1.2.3.4', T0)).toBe(true);
+    expect(await reservarIp('1.2.3.4', T0)).toBe(false);
+    expect(await reservarIp('1.2.3.4', masMinutos(T0, 16))).toBe(true);
+  });
+
+  it('liberar devuelve el intento de un acierto', async () => {
+    for (let i = 0; i < 20; i += 1) await reservarIp('1.2.3.4', T0);
+    await db.query('select liberar_intento_ip($1)', ['1.2.3.4']);
+    expect(await reservarIp('1.2.3.4', T0)).toBe(true);
+  });
+});
+
+describe('permisos de objetos futuros', () => {
+  it('una función creada después de las migraciones no la ejecuta anon', async () => {
+    await db.exec('create function f_futura() returns int language sql as $$ select 1 $$;');
+    const { rows } = await db.query<{ anon: boolean; servicio: boolean }>(
+      `select has_function_privilege('anon', 'f_futura()', 'execute') as anon,
+              has_function_privilege('service_role', 'f_futura()', 'execute') as servicio`,
+    );
+    expect(rows[0]).toEqual({ anon: false, servicio: true });
+  });
+
+  it('una tabla creada después de las migraciones no la lee anon', async () => {
+    await db.exec('create table t_futura (id int);');
+    const { rows } = await db.query<{ anon: boolean; servicio: boolean }>(
+      `select has_table_privilege('anon', 't_futura', 'select') as anon,
+              has_table_privilege('service_role', 't_futura', 'select') as servicio`,
+    );
+    expect(rows[0]).toEqual({ anon: false, servicio: true });
+  });
+});
+
+const empleadoJson = (cambios: Record<string, unknown> = {}) => ({
+  documento: '1036123456',
+  nombres: 'Luis',
+  apellidos: 'Gómez',
+  tipo_pago: 'dia',
+  contrato: { tipo: 'obra_labor', fecha_inicio: '2026-12-01' },
+  tarifa: { vigente_desde: '2026-12-01', diaria: 80000 },
+  cuenta: { banco: 'bancolombia', tipo_cuenta: 'ahorros', numero: '12345678901' },
+  ...cambios,
+});
+
+const crearCompleto = async (cambios: Record<string, unknown> = {}) => {
+  const admin = await crearAdmin();
+  const { rows } = await db.query<{ id: string }>('select crear_empleado($1::jsonb, $2) as id', [
+    JSON.stringify(empleadoJson(cambios)),
+    admin,
+  ]);
+  return { id: rows[0].id, admin };
+};
+
+const contar = async (sql: string, params: unknown[] = []) =>
+  (await db.query<{ n: number }>(`select count(*)::int as n from ${sql}`, params)).rows[0].n;
+
+describe('empleados (F1a)', () => {
+  it('documento con puntos se rechaza', async () => {
+    await expect(crearEmpleado('1.036')).rejects.toThrow();
+  });
+
+  it('un solo contrato vigente por empleado', async () => {
+    const id = await crearEmpleado();
+    await db.query(`insert into contratos (empleado_id, tipo, fecha_inicio) values ($1, 'obra_labor', '2026-01-01')`, [id]);
+    await expect(
+      db.query(`insert into contratos (empleado_id, tipo, fecha_inicio) values ($1, 'obra_labor', '2026-06-01')`, [id]),
+    ).rejects.toThrow();
+    await db.query('update contratos set vigente = false where empleado_id = $1', [id]);
+    await db.query(`insert into contratos (empleado_id, tipo, fecha_inicio) values ($1, 'prestacion_servicios', '2026-06-01')`, [id]);
+  });
+
+  it('una sola cuenta por empleado', async () => {
+    const id = await crearEmpleado();
+    const cuenta = `insert into cuentas_pago (empleado_id, banco, tipo_cuenta, numero) values ($1, 'nequi', 'deposito', '3001234567')`;
+    await db.query(cuenta, [id]);
+    await expect(db.query(cuenta, [id])).rejects.toThrow();
+  });
+
+  it('crear_empleado crea todo junto', async () => {
+    const { id } = await crearCompleto();
+    expect(await contar('contratos where empleado_id = $1 and vigente', [id])).toBe(1);
+    expect(await contar('tarifas where empleado_id = $1', [id])).toBe(1);
+    expect(await contar('cuentas_pago where empleado_id = $1', [id])).toBe(1);
+    const { rows } = await db.query<{ tipo_pago: string }>('select tipo_pago from empleados where id = $1', [id]);
+    expect(rows[0].tipo_pago).toBe('dia');
+  });
+
+  it('crear_empleado sin tarifa ni cuenta también funciona', async () => {
+    const { id } = await crearCompleto({ tipo_pago: 'destajo', tarifa: null, cuenta: null });
+    expect(await contar('tarifas where empleado_id = $1', [id])).toBe(0);
+    expect(await contar('cuentas_pago where empleado_id = $1', [id])).toBe(0);
+  });
+
+  it('crear_empleado no deja nada si falla', async () => {
+    await expect(crearCompleto({ cuenta: { banco: 'banco_falso', tipo_cuenta: 'ahorros', numero: '1' } })).rejects.toThrow();
+    expect(await contar('empleados')).toBe(0);
+    expect(await contar('contratos')).toBe(0);
+  });
+
+  it('restablecer_pin desbloquea y cierra sesiones', async () => {
+    const id = await crearEmpleado();
+    await db.query(
+      `update empleados set pin_bloqueado_hasta = 'infinity', pin_fallos_dia = 10, pin_intentos_fallidos = 3,
+        pin_fallos_fecha = '2026-12-10', sesion_version = 3 where id = $1`,
+      [id],
+    );
+    await db.query(`select restablecer_pin($1, 'hash-nuevo')`, [id]);
+    const { rows } = await db.query(
+      `select pin_hash, pin_temporal, pin_bloqueado_hasta, pin_fallos_dia, pin_intentos_fallidos, pin_fallos_fecha, sesion_version
+       from empleados where id = $1`,
+      [id],
+    );
+    expect(rows[0]).toEqual({
+      pin_hash: 'hash-nuevo',
+      pin_temporal: true,
+      pin_bloqueado_hasta: null,
+      pin_fallos_dia: 0,
+      pin_intentos_fallidos: 0,
+      pin_fallos_fecha: null,
+      sesion_version: 4,
+    });
+  });
+
+  it('retirar cierra el contrato y la sesión', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'Terminó la obra')`, [id]);
+    const { rows } = await db.query<Record<string, unknown>>(
+      `select e.estado, e.fecha_retiro::text, e.motivo_retiro, e.sesion_version, c.vigente, c.fecha_fin::text
+       from empleados e join contratos c on c.empleado_id = e.id where e.id = $1`,
+      [id],
+    );
+    expect(rows[0]).toEqual({
+      estado: 'retirado',
+      fecha_retiro: '2026-12-20',
+      motivo_retiro: 'Terminó la obra',
+      sesion_version: 2,
+      vigente: false,
+      fecha_fin: '2026-12-20',
+    });
+  });
+
+  it('retirar exige fecha', async () => {
+    const { id } = await crearCompleto();
+    await expect(db.query(`select cambiar_estado_empleado($1, 'retirado', null, 'x')`, [id])).rejects.toThrow();
+  });
+
+  it('horario especial sin horas o con días inválidos se rechaza', async () => {
+    const id = await crearEmpleado();
+    const horario = (dias: string, entrada: string | null, salida: string | null) =>
+      db.query(
+        `insert into horarios_especiales (empleado_id, dias_semana, hora_entrada, hora_salida, motivo, desde)
+         values ($1, $2::smallint[], $3, $4, 'Estudio', '2026-12-01')`,
+        [id, dias, entrada, salida],
+      );
+    await expect(horario('{1,2}', null, null)).rejects.toThrow();
+    await expect(horario('{0,8}', null, '15:00')).rejects.toThrow();
+    await expect(horario('{}', null, '15:00')).rejects.toThrow();
+    await horario('{1,3,5}', null, '15:00');
+  });
+
+  it('reemplazar_contrato cierra el vigente el día anterior y abre el nuevo', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`select reemplazar_contrato($1, $2::jsonb)`, [
+      id,
+      JSON.stringify({ tipo: 'prestacion_servicios', fecha_inicio: '2027-01-15', fecha_fin: null }),
+    ]);
+    const { rows } = await db.query<Record<string, unknown>>(
+      `select tipo, fecha_inicio::text, fecha_fin::text, vigente from contratos where empleado_id = $1 order by fecha_inicio`,
+      [id],
+    );
+    expect(rows).toEqual([
+      { tipo: 'obra_labor', fecha_inicio: '2026-12-01', fecha_fin: '2027-01-14', vigente: false },
+      { tipo: 'prestacion_servicios', fecha_inicio: '2027-01-15', fecha_fin: null, vigente: true },
+    ]);
+  });
+
+  it('reemplazar_contrato no deja nada a medias si el nuevo es inválido', async () => {
+    const { id } = await crearCompleto();
+    await expect(
+      db.query(`select reemplazar_contrato($1, $2::jsonb)`, [id, JSON.stringify({ tipo: 'indefinido', fecha_inicio: '2027-01-15' })]),
+    ).rejects.toThrow();
+    expect(await contar('contratos where empleado_id = $1 and vigente', [id])).toBe(1);
+  });
+
+  it('tarifas con montos negativos se rechazan', async () => {
+    const id = await crearEmpleado();
+    await expect(
+      db.query(`insert into tarifas (empleado_id, vigente_desde, diaria) values ($1, '2026-12-01', -1)`, [id]),
+    ).rejects.toThrow();
+  });
+});
+
+describe('ajustes F1a (revisión)', () => {
+  const horario = async (id: string, desde: string) =>
+    (
+      await db.query<{ id: string }>(
+        `insert into horarios_especiales (empleado_id, dias_semana, hora_salida, motivo, desde)
+         values ($1, '{1}', '15:00', 'Estudio', $2) returning id`,
+        [id, desde],
+      )
+    ).rows[0].id;
+
+  it('terminar un horario ya iniciado lo cierra ayer: hoy ya no aplica', async () => {
+    const id = await crearEmpleado();
+    const h = await horario(id, '2026-12-01');
+    await db.query(`select terminar_horario($1, $2, '2026-12-10')`, [id, h]);
+    const { rows } = await db.query<{ hasta: string }>('select hasta::text from horarios_especiales where id = $1', [h]);
+    expect(rows[0].hasta).toBe('2026-12-09');
+  });
+
+  it('terminar un horario que empieza hoy o después lo elimina (nunca aplicó)', async () => {
+    const id = await crearEmpleado();
+    const hoy = await horario(id, '2026-12-10');
+    const futuro = await horario(id, '2027-01-01');
+    await db.query(`select terminar_horario($1, $2, '2026-12-10')`, [id, hoy]);
+    await db.query(`select terminar_horario($1, $2, '2026-12-10')`, [id, futuro]);
+    expect(await contar('horarios_especiales where empleado_id = $1', [id])).toBe(0);
+  });
+
+  it('terminar un horario de otro empleado no hace nada y lo reporta', async () => {
+    const id = await crearEmpleado('111111');
+    const otro = await crearEmpleado('222222');
+    const h = await horario(otro, '2026-12-01');
+    const { rows } = await db.query<{ ok: boolean }>(`select terminar_horario($1, $2, '2026-12-10') as ok`, [id, h]);
+    expect(rows[0].ok).toBe(false);
+    expect(await contar('horarios_especiales where hasta is null')).toBe(1);
+  });
+
+  it('retirar borra el PIN; reactivar conserva el registro del último retiro', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`update empleados set pin_hash = 'h' where id = $1`, [id]);
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'Terminó la obra')`, [id]);
+    expect((await db.query(`select pin_hash from empleados where id = $1`, [id])).rows[0]).toEqual({ pin_hash: null });
+    await db.query(`select cambiar_estado_empleado($1, 'activo', null, null)`, [id]);
+    const { rows } = await db.query(`select estado, fecha_retiro::text, motivo_retiro from empleados where id = $1`, [id]);
+    expect(rows[0]).toEqual({ estado: 'activo', fecha_retiro: '2026-12-20', motivo_retiro: 'Terminó la obra' });
+  });
+
+  it('no se registra contrato a un empleado retirado', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'x')`, [id]);
+    await expect(
+      db.query(`select reemplazar_contrato($1, $2::jsonb)`, [id, JSON.stringify({ tipo: 'obra_labor', fecha_inicio: '2027-01-15' })]),
+    ).rejects.toThrow();
+  });
+});

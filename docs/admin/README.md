@@ -1,0 +1,39 @@
+# Admin
+
+> **Estado:** en definición. Aún no existe código. Ver [VISION-2027](../VISION-2027.md).
+
+Panel interno de Arkava.
+
+## 1. Propósito
+Panel de aprobaciones, validaciones y gestión. URL: `admin.arkava.com.co`.
+
+## 2. Usuarios y permisos
+Un solo rol `admin`: todos los administradores ven toda la información (incluidos salarios). Entran con correo + contraseña ([`acceso.md`](../plataforma/acceso.md)).
+
+## 3. Funcionalidades (borrador V1)
+- **Empleados** (hecho en F1a): lista con búsqueda por nombre o cédula y filtros; alta; ficha con datos personales, tipo de pago (día / destajo / mixto), tarifas con historial (diaria y recargos opcionales: vacíos = por ley), contrato (obra o labor / prestación de servicios), cuenta de pago, PIN (se genera y se muestra una sola vez), horarios especiales y retiro / reactivación. Todo cambio sensible queda en `auditoria`.
+- Proyectos actuales y **asignación de empleados a obras** (solo admin asigna).
+- Marcaciones diarias de entrada y salida: quién, en qué obra, a qué hora, horas trabajadas.
+- Revisión de novedades: ausencias, tardanzas, marcaciones offline o dudosas (con la foto de la marcación).
+- Restablecer el PIN de un empleado.
+- Emparejar y desactivar tablets; designar el encargado de cada obra.
+- Permisos de salida temprana y **horarios especiales** en el perfil del empleado (no restan puntos).
+- Valor unitario de cada actividad **por proyecto** (destajo).
+- Alertas configurables (ej. "5 llegadas tarde este mes").
+- **Llamados de atención / memorandos**: el sistema los propone por llegada después de las 7:30 o salida sin marcar; admin los revisa, emite (PDF) y registra la firma.
+- Tabla de puntos: reglas de acumulación y resta, saldos, ajustes manuales con justificación, vencimiento anual.
+- **Medición de avances** (destajo): admin mide en obra **todos** los avances antes de pagar y registra su cantidad aparte de la del encargado. Diferencia exacta → "con diferencia"; reportó de más → alerta + llamado de atención propuesto. Se paga sobre lo medido.
+- **Precisión por encargado:** avances reportados, coincidencias, diferencia promedio, veces que reportó de más.
+- Carga de la lista del caspete por periodo.
+- Catálogo de premios y beneficios (fotos, costo, stock) y aprobación de canjes.
+- Aprobación de permisos, préstamos e incapacidades.
+- Nómina (V2) — análisis del proceso actual y propuesta en [`nomina.md`](nomina.md).
+
+## 4. Cómo está construido
+Datos en Supabase (ver [VISION-2027](../VISION-2027.md#stack)).
+
+## 5. Relación con otros módulos
+_Qué datos comparte con la web, admin, colaboradores y encargado._
+
+## 6. Pendientes y decisiones abiertas
+-
