@@ -5,7 +5,7 @@ import { useFormStatus } from 'react-dom';
 
 /** Piezas compartidas por las pantallas de acceso de los tres portales. */
 export const MarcoAcceso = ({ titulo, subtitulo, children }: { titulo: string; subtitulo: string; children: ReactNode }) => (
-  <main className="flex min-h-dvh items-center justify-center bg-neutral-50 px-4 py-10">
+  <main className="flex min-h-dvh items-center justify-center bg-crema px-4 py-10">
     <div className="w-full max-w-sm">
       <div className="mb-8 text-center">
         <p className="text-sm font-semibold uppercase tracking-[0.3em] text-neutral-500">Arkava</p>
@@ -22,7 +22,7 @@ export const Campo = ({ etiqueta, ...props }: { etiqueta: string } & InputHTMLAt
     {etiqueta}
     <input
       {...props}
-      className="rounded-lg border border-neutral-300 px-3 py-2.5 text-base text-neutral-900 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10"
+      className="rounded-lg border border-neutral-300 px-3 py-2.5 text-base text-neutral-900 outline-none focus:border-marca focus:ring-2 focus:ring-marca/15"
     />
   </label>
 );
@@ -40,7 +40,7 @@ export const BotonEnviar = ({ texto, pendiente }: { texto: string; pendiente: st
     <button
       type="submit"
       disabled={pending}
-      className="rounded-lg bg-neutral-900 px-4 py-2.5 text-base font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-60"
+      className="rounded-lg bg-marca px-4 py-2.5 text-base font-semibold text-white transition hover:bg-marca-claro disabled:opacity-60"
     >
       {pending ? pendiente : texto}
     </button>

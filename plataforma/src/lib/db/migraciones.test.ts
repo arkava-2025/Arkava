@@ -318,6 +318,30 @@ describe('empleados (F1a)', () => {
     await horario('{1,3,5}', null, '15:00');
   });
 
+  it('reemplazar_contrato cierra el vigente el día anterior y abre el nuevo', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`select reemplazar_contrato($1, $2::jsonb)`, [
+      id,
+      JSON.stringify({ tipo: 'prestacion_servicios', fecha_inicio: '2027-01-15', fecha_fin: null }),
+    ]);
+    const { rows } = await db.query<Record<string, unknown>>(
+      `select tipo, fecha_inicio::text, fecha_fin::text, vigente from contratos where empleado_id = $1 order by fecha_inicio`,
+      [id],
+    );
+    expect(rows).toEqual([
+      { tipo: 'obra_labor', fecha_inicio: '2026-12-01', fecha_fin: '2027-01-14', vigente: false },
+      { tipo: 'prestacion_servicios', fecha_inicio: '2027-01-15', fecha_fin: null, vigente: true },
+    ]);
+  });
+
+  it('reemplazar_contrato no deja nada a medias si el nuevo es inválido', async () => {
+    const { id } = await crearCompleto();
+    await expect(
+      db.query(`select reemplazar_contrato($1, $2::jsonb)`, [id, JSON.stringify({ tipo: 'indefinido', fecha_inicio: '2027-01-15' })]),
+    ).rejects.toThrow();
+    expect(await contar('contratos where empleado_id = $1 and vigente', [id])).toBe(1);
+  });
+
   it('tarifas con montos negativos se rechazan', async () => {
     const id = await crearEmpleado();
     await expect(

@@ -170,3 +170,20 @@ begin
   end if;
 end;
 $$;
+
+-- Contrato nuevo: el vigente cierra el día anterior al nuevo inicio, en la
+-- misma transacción (nunca quedan dos vigentes ni ninguno por un error).
+create function reemplazar_contrato(p_empleado uuid, p jsonb)
+returns void
+language plpgsql security invoker set search_path = public as $$
+declare
+  v_inicio date := (p->>'fecha_inicio')::date;
+begin
+  update contratos
+  set vigente = false, fecha_fin = least(coalesce(fecha_fin, v_inicio - 1), v_inicio - 1)
+  where empleado_id = p_empleado and vigente;
+
+  insert into contratos (empleado_id, tipo, fecha_inicio, fecha_fin)
+  values (p_empleado, (p->>'tipo')::tipo_contrato, v_inicio, (p->>'fecha_fin')::date);
+end;
+$$;
