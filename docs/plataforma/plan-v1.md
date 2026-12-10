@@ -33,6 +33,11 @@
 
 **Listo cuando:** admin ve la lista completa de empleados, sus obras, cuánto gana cada uno y los proyectos activos.
 
+Se parte en tres entregas:
+- **F1a — Empleados** (2026-12-10, rama `feat/plataforma-f1a`, plan [`../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md`](../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md)): lista con búsqueda y filtros, alta, ficha con datos, tipo de pago, tarifas con historial, contrato, cuenta, PIN, horarios especiales y retiro. Migración aplicada en Supabase.
+- **F1b — Proyectos**: horario, actividades con valor unitario, asignaciones, encargado, festivos.
+- **F1c — Carga inicial**: consentimientos e importación desde el Excel.
+
 ## Fase 2 — Obra: asistencia y reportes
 **Objetivo:** la tablet registra entrada y salida, y el encargado reporta.
 

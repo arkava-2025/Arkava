@@ -1,22 +1,23 @@
 import type { ReactNode } from 'react';
-import { BotonSalir } from '@/components/acceso';
+import { BarraLateral } from '@/components/panel/barra-lateral';
 import { requireAdmin } from '@/lib/guardias';
 import { cerrarSesion } from '../login/acciones';
 
 export default async function LayoutPanel({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();
   return (
-    <div className="min-h-dvh bg-neutral-50">
-      <header className="flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-3">
-        <p className="font-semibold text-neutral-900">Arkava · Admin</p>
-        <div className="flex items-center gap-3 text-sm text-neutral-600">
-          {admin.nombre}
+    <div className="min-h-dvh bg-crema/60">
+      <BarraLateral
+        nombre={admin.nombre}
+        salir={
           <form action={cerrarSesion}>
-            <BotonSalir />
+            <button type="submit" className="rounded-md px-2 py-1 text-xs font-medium text-white/80 ring-1 ring-white/30 hover:bg-white/10">
+              Salir
+            </button>
           </form>
-        </div>
-      </header>
-      <main className="p-6">{children}</main>
+        }
+      />
+      <main className="px-4 py-6 lg:ml-60 lg:px-10 lg:py-8">{children}</main>
     </div>
   );
 }

@@ -11,7 +11,7 @@ Panel de aprobaciones, validaciones y gestión. URL: `admin.arkava.com.co`.
 Un solo rol `admin`: todos los administradores ven toda la información (incluidos salarios). Entran con correo + contraseña ([`acceso.md`](../plataforma/acceso.md)).
 
 ## 3. Funcionalidades (borrador V1)
-- CRUD de empleados (incluye salario y datos laborales).
+- **Empleados** (hecho en F1a): lista con búsqueda por nombre o cédula y filtros; alta; ficha con datos personales, tipo de pago (día / destajo / mixto), tarifas con historial (diaria y recargos opcionales: vacíos = por ley), contrato (obra o labor / prestación de servicios), cuenta de pago, PIN (se genera y se muestra una sola vez), horarios especiales y retiro / reactivación. Todo cambio sensible queda en `auditoria`.
 - Proyectos actuales y **asignación de empleados a obras** (solo admin asigna).
 - Marcaciones diarias de entrada y salida: quién, en qué obra, a qué hora, horas trabajadas.
 - Revisión de novedades: ausencias, tardanzas, marcaciones offline o dudosas (con la foto de la marcación).

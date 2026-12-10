@@ -50,13 +50,16 @@ Un solo rol admin: todos los administradores ven todo. No se usa Supabase Auth.
 ### `empleados`
 | Columna | Tipo | Notas |
 |---|---|---|
-| `documento` | text, único | Cédula |
+| `documento` | text, único | Cédula, solo dígitos (check) |
 | `nombres`, `apellidos` | text | |
 | `telefono`, `email` | text | |
 | `cargo` | text | Oficial, ayudante, pintor, encargado... |
 | `foto_perfil_path` | text | Foto visible en el portal (no la biométrica) |
 | `fecha_ingreso`, `fecha_retiro` | date | |
 | `estado` | enum `activo`, `inactivo`, `retirado` | Retirar ≠ borrar: el historial se conserva |
+| `tipo_pago` | enum `dia`, `destajo`, `mixto` | |
+| `motivo_retiro` | text | Junto con `fecha_retiro` |
+| `pin_temporal` | boolean | PIN generado por admin; el empleado lo cambia en Somos (F4) |
 | `pin_hash` | text | PIN de 4 dígitos para marcar (hash con sal, nunca en claro). No puede derivarse de la cédula |
 | `pin_intentos_fallidos`, `pin_bloqueado_hasta` | int, timestamptz | 5 fallos → 15 min. `infinity` = bloqueado hasta que admin restablezca |
 | `pin_fallos_dia`, `pin_fallos_fecha` | int, date | Tope diario: 10 fallos en el día (hora de Bogotá) → `pin_bloqueado_hasta = infinity` |
@@ -68,15 +71,37 @@ Permisos permanentes en el perfil del empleado (ej. sale antes por estudio): `em
 "Eliminar" un empleado desde admin = pasarlo a `retirado` y purgar su biometría (si la tiene). El borrado físico solo aplica a registros creados por error.
 
 ### `contratos`
-Separado de `empleados` para que el salario solo lo lea admin.
+Tipo y fechas de la vinculación. La plata **no** vive aquí sino en `tarifas` (decidido 2026-12-10).
 
 | Columna | Tipo | Notas |
 |---|---|---|
 | `empleado_id` | uuid → `empleados` | |
-| `tipo` | enum `indefinido`, `fijo`, `obra_labor`, `prestacion_servicios` | |
-| `salario` | numeric | COP |
+| `tipo` | enum `obra_labor`, `prestacion_servicios` | Los dos tipos que usa Arkava ([nomina.md §5](../admin/nomina.md)) |
 | `fecha_inicio`, `fecha_fin` | date | |
 | `vigente` | boolean | Un solo contrato vigente por empleado (índice único parcial) |
+
+`reemplazar_contrato(empleado, contrato)`: cierra el vigente el día anterior al nuevo inicio y abre el nuevo, en una transacción.
+
+### `tarifas`
+Historial por vigencia: una tarifa no se edita, se agrega otra. La vigente es la de mayor `vigente_desde <= hoy`.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `empleado_id`, `vigente_desde` | uuid, date | Únicos juntos |
+| `diaria` | numeric | Obligatoria para pago por día o mixto |
+| `hora_extra`, `dominical`, `festivo` | numeric, opcionales | Vacías = la nómina (V2) aplica el porcentaje legal |
+| `auxilio_transporte_dia` | numeric, opcional | |
+| `creado_por` | uuid → `usuarios_admin` | |
+
+### `cuentas_pago`
+Una por empleado, siempre a su nombre: `banco` (`bancolombia`, `nequi`, `otro`), `tipo_cuenta` (`ahorros`, `corriente`, `deposito`), `numero` (solo dígitos; Nequi = celular de 10).
+
+### Funciones de empleados
+| Función | Qué hace |
+|---|---|
+| `crear_empleado(datos, admin)` | Empleado + contrato + tarifa + cuenta en una transacción |
+| `restablecer_pin(empleado, hash)` | PIN nuevo temporal, desbloquea, reinicia contadores y sube `sesion_version` |
+| `cambiar_estado_empleado(empleado, estado, fecha, motivo)` | Retiro (exige fecha; cierra el contrato) o reactivación; sube `sesion_version` |
 
 ## 2. Proyectos y obra
 
