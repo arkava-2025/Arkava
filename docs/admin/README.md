@@ -22,7 +22,8 @@ Un solo rol `admin`: todos los administradores ven toda la información (incluid
 - Alertas configurables (ej. "5 llegadas tarde este mes").
 - **Llamados de atención / memorandos**: el sistema los propone por llegada después de las 7:30 o salida sin marcar; admin los revisa, emite (PDF) y registra la firma.
 - Tabla de puntos: reglas de acumulación y resta, saldos, ajustes manuales con justificación, vencimiento anual.
-- Validación de avances (destajo) antes de pagar.
+- **Medición de avances** (destajo): admin mide en obra **todos** los avances antes de pagar y registra su cantidad aparte de la del encargado. Diferencia exacta → "con diferencia"; reportó de más → alerta + llamado de atención propuesto. Se paga sobre lo medido.
+- **Precisión por encargado:** avances reportados, coincidencias, diferencia promedio, veces que reportó de más.
 - Carga de la lista del caspete por periodo.
 - Catálogo de premios y beneficios (fotos, costo, stock) y aprobación de canjes.
 - Aprobación de permisos, préstamos e incapacidades.

@@ -202,21 +202,33 @@ Es la base para puntos, alertas y, en V2, nómina.
 Actividades planeadas en un proyecto: `proyecto_id`, `actividad_id`, `cantidad_meta` (ej. 320 m²), `descripcion`, **`valor_unitario`** (lo define admin; cada proyecto tiene sus propios valores). El encargado no ve ni edita precios.
 
 ### `avances`
+Lo que reporta el encargado **no se edita nunca**: queda como evidencia. Admin registra aparte lo que mide en obra y **se paga sobre lo medido**.
+
 | Columna | Tipo | Notas |
 |---|---|---|
 | `proyecto_actividad_id` | uuid | |
 | `fecha` | date | |
-| `cantidad` | numeric | "Se pintaron 40 m²" — la mide el encargado |
-| `valor_unitario` | numeric | Se copia de `proyecto_actividades` al validar (admin puede ajustarlo) |
-| `nota`, `fotos_paths` | | |
-| `reportado_por` | uuid → `empleados` | Encargado (con su PIN) |
-| `estado` | enum `reportado`, `validado`, `rechazado`, `liquidado` | Admin valida antes de pagar; al entrar en una nómina cerrada pasa a `liquidado` |
-| `validado_por`, `validado_en` | | |
+| `cantidad_reportada` | numeric | "Se pintaron 40 m²" — la mide el encargado. Inmutable |
+| `nota`, `fotos_paths` | | Del encargado |
+| `reportado_por` | uuid → `empleados` | Encargado (con su PIN). Se valida que sea el encargado vigente de la obra |
+| `cantidad_medida` | numeric | La que mide admin en obra. Obligatoria antes de pagar |
+| `diferencia` | numeric, calculada | `cantidad_reportada − cantidad_medida`. Positiva = reportó de más |
+| `nota_medicion`, `fotos_medicion_paths` | | De admin |
+| `medido_por`, `medido_en` | uuid → `usuarios_admin`, timestamptz | |
+| `valor_unitario` | numeric | Se copia de `proyecto_actividades` al medir (admin puede ajustarlo) |
+| `estado` | enum `reportado`, `medido`, `con_diferencia`, `rechazado`, `liquidado` | Ver flujo abajo |
+
+**Flujo** (decidido 2026-12-10):
+1. El encargado reporta → `reportado`.
+2. Admin mide **todos** los avances antes de pagar. Tolerancia **exacta**: si `cantidad_medida = cantidad_reportada` → `medido`; cualquier diferencia → `con_diferencia`.
+3. Si el encargado **reportó de más** (`diferencia > 0`): alerta en admin + **llamado de atención propuesto** (motivo `avance_inflado`), que admin decide emitir. Si reportó de menos, solo queda marcado.
+4. Se paga sobre `cantidad_medida` × `valor_unitario`. Al entrar en una nómina cerrada → `liquidado`. `rechazado` = trabajo no hecho o mal hecho (no se paga).
+5. Todo queda en el **historial de precisión del encargado**: avances reportados, cuántos coincidieron, diferencia promedio y cuántos reportó de más.
 
 ### `avance_participantes`
 Quiénes hicieron el trabajo y cómo se reparte (cuadrillas): `avance_id`, `empleado_id`, `porcentaje` (suma 100). Cada persona cobra su parte en su propia cuenta.
 
-% de avance = suma de `cantidad` / `cantidad_meta`.
+% de avance = suma de `cantidad_medida` (o `cantidad_reportada` mientras no se mida) / `cantidad_meta`.
 
 ### `llamados_atencion`
 Memorandos generados por la asistencia o creados a mano por admin.
@@ -225,7 +237,7 @@ Memorandos generados por la asistencia o creados a mano por admin.
 |---|---|---|
 | `empleado_id` | uuid | |
 | `fecha` | date | Día del hecho |
-| `motivo` | enum `tardanza_grave`, `sin_salida`, `salida_temprana`, `ausencia`, `otro` | Tardanza grave = entrada después de 7:30 |
+| `motivo` | enum `tardanza_grave`, `sin_salida`, `salida_temprana`, `ausencia`, `avance_inflado`, `otro` | Tardanza grave = entrada después de 7:30. `avance_inflado` = encargado reportó más de lo medido |
 | `origen` | enum `sistema`, `admin` | |
 | `descripcion` | text | |
 | `estado` | enum `pendiente`, `emitido`, `firmado`, `anulado` | Admin revisa y emite |
@@ -337,7 +349,7 @@ Configurables desde admin.
 | Columna | Tipo | Notas |
 |---|---|---|
 | `nombre` | text | "Tardanzas en el mes" |
-| `metrica` | enum `tardanzas`, `ausencias`, `sin_salida`, `marcaciones_rechazadas` | |
+| `metrica` | enum `tardanzas`, `ausencias`, `sin_salida`, `marcaciones_rechazadas`, `avances_con_diferencia` | |
 | `umbral` | int | 5 |
 | `periodo` | enum `semana`, `mes` | |
 | `activa` | boolean | |
