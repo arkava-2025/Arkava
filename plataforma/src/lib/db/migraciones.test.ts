@@ -60,15 +60,15 @@ describe('migraciones', () => {
     expect(rows).toEqual([]);
   });
 
-  it('anon y authenticated no pueden leer tablas ni ejecutar funciones', async () => {
-    for (const rol of ['anon', 'authenticated']) {
-      const { rows } = await db.query<{ tabla: boolean; funcion: boolean }>(
-        `select has_table_privilege($1, 'empleados', 'select') as tabla,
-                has_function_privilege($1, 'reservar_intento_pin(uuid,timestamptz)', 'execute') as funcion`,
-        [rol],
-      );
-      expect(rows[0]).toEqual({ tabla: false, funcion: false });
-    }
+  it('anon y authenticated no pueden leer ninguna tabla ni ejecutar ninguna función', async () => {
+    const { rows } = await db.query<{ objeto: string }>(
+      `select 'tabla ' || tablename as objeto from pg_tables t, (values ('anon'), ('authenticated')) r(rol)
+         where schemaname = 'public' and has_table_privilege(r.rol, 'public.' || tablename, 'select')
+       union all
+       select 'función ' || p.oid::regprocedure::text from pg_proc p, (values ('anon'), ('authenticated')) r(rol)
+         where p.pronamespace = 'public'::regnamespace and has_function_privilege(r.rol, p.oid, 'execute')`,
+    );
+    expect(rows).toEqual([]);
   });
 
   it('service_role puede leer tablas y ejecutar funciones', async () => {
@@ -180,5 +180,148 @@ describe('permisos de objetos futuros', () => {
               has_table_privilege('service_role', 't_futura', 'select') as servicio`,
     );
     expect(rows[0]).toEqual({ anon: false, servicio: true });
+  });
+});
+
+const empleadoJson = (cambios: Record<string, unknown> = {}) => ({
+  documento: '1036123456',
+  nombres: 'Luis',
+  apellidos: 'Gómez',
+  tipo_pago: 'dia',
+  contrato: { tipo: 'obra_labor', fecha_inicio: '2026-12-01' },
+  tarifa: { vigente_desde: '2026-12-01', diaria: 80000 },
+  cuenta: { banco: 'bancolombia', tipo_cuenta: 'ahorros', numero: '12345678901' },
+  ...cambios,
+});
+
+const crearCompleto = async (cambios: Record<string, unknown> = {}) => {
+  const admin = await crearAdmin();
+  const { rows } = await db.query<{ id: string }>('select crear_empleado($1::jsonb, $2) as id', [
+    JSON.stringify(empleadoJson(cambios)),
+    admin,
+  ]);
+  return { id: rows[0].id, admin };
+};
+
+const contar = async (sql: string, params: unknown[] = []) =>
+  (await db.query<{ n: number }>(`select count(*)::int as n from ${sql}`, params)).rows[0].n;
+
+describe('empleados (F1a)', () => {
+  it('documento con puntos se rechaza', async () => {
+    await expect(crearEmpleado('1.036')).rejects.toThrow();
+  });
+
+  it('un solo contrato vigente por empleado', async () => {
+    const id = await crearEmpleado();
+    await db.query(`insert into contratos (empleado_id, tipo, fecha_inicio) values ($1, 'obra_labor', '2026-01-01')`, [id]);
+    await expect(
+      db.query(`insert into contratos (empleado_id, tipo, fecha_inicio) values ($1, 'obra_labor', '2026-06-01')`, [id]),
+    ).rejects.toThrow();
+    await db.query('update contratos set vigente = false where empleado_id = $1', [id]);
+    await db.query(`insert into contratos (empleado_id, tipo, fecha_inicio) values ($1, 'prestacion_servicios', '2026-06-01')`, [id]);
+  });
+
+  it('una sola cuenta por empleado', async () => {
+    const id = await crearEmpleado();
+    const cuenta = `insert into cuentas_pago (empleado_id, banco, tipo_cuenta, numero) values ($1, 'nequi', 'deposito', '3001234567')`;
+    await db.query(cuenta, [id]);
+    await expect(db.query(cuenta, [id])).rejects.toThrow();
+  });
+
+  it('crear_empleado crea todo junto', async () => {
+    const { id } = await crearCompleto();
+    expect(await contar('contratos where empleado_id = $1 and vigente', [id])).toBe(1);
+    expect(await contar('tarifas where empleado_id = $1', [id])).toBe(1);
+    expect(await contar('cuentas_pago where empleado_id = $1', [id])).toBe(1);
+    const { rows } = await db.query<{ tipo_pago: string }>('select tipo_pago from empleados where id = $1', [id]);
+    expect(rows[0].tipo_pago).toBe('dia');
+  });
+
+  it('crear_empleado sin tarifa ni cuenta también funciona', async () => {
+    const { id } = await crearCompleto({ tipo_pago: 'destajo', tarifa: null, cuenta: null });
+    expect(await contar('tarifas where empleado_id = $1', [id])).toBe(0);
+    expect(await contar('cuentas_pago where empleado_id = $1', [id])).toBe(0);
+  });
+
+  it('crear_empleado no deja nada si falla', async () => {
+    await expect(crearCompleto({ cuenta: { banco: 'banco_falso', tipo_cuenta: 'ahorros', numero: '1' } })).rejects.toThrow();
+    expect(await contar('empleados')).toBe(0);
+    expect(await contar('contratos')).toBe(0);
+  });
+
+  it('restablecer_pin desbloquea y cierra sesiones', async () => {
+    const id = await crearEmpleado();
+    await db.query(
+      `update empleados set pin_bloqueado_hasta = 'infinity', pin_fallos_dia = 10, pin_intentos_fallidos = 3,
+        pin_fallos_fecha = '2026-12-10', sesion_version = 3 where id = $1`,
+      [id],
+    );
+    await db.query(`select restablecer_pin($1, 'hash-nuevo')`, [id]);
+    const { rows } = await db.query(
+      `select pin_hash, pin_temporal, pin_bloqueado_hasta, pin_fallos_dia, pin_intentos_fallidos, pin_fallos_fecha, sesion_version
+       from empleados where id = $1`,
+      [id],
+    );
+    expect(rows[0]).toEqual({
+      pin_hash: 'hash-nuevo',
+      pin_temporal: true,
+      pin_bloqueado_hasta: null,
+      pin_fallos_dia: 0,
+      pin_intentos_fallidos: 0,
+      pin_fallos_fecha: null,
+      sesion_version: 4,
+    });
+  });
+
+  it('retirar cierra el contrato y la sesión', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'Terminó la obra')`, [id]);
+    const { rows } = await db.query<Record<string, unknown>>(
+      `select e.estado, e.fecha_retiro::text, e.motivo_retiro, e.sesion_version, c.vigente, c.fecha_fin::text
+       from empleados e join contratos c on c.empleado_id = e.id where e.id = $1`,
+      [id],
+    );
+    expect(rows[0]).toEqual({
+      estado: 'retirado',
+      fecha_retiro: '2026-12-20',
+      motivo_retiro: 'Terminó la obra',
+      sesion_version: 2,
+      vigente: false,
+      fecha_fin: '2026-12-20',
+    });
+  });
+
+  it('reactivar limpia el retiro', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'x')`, [id]);
+    await db.query(`select cambiar_estado_empleado($1, 'activo', null, null)`, [id]);
+    const { rows } = await db.query(`select estado, fecha_retiro, motivo_retiro from empleados where id = $1`, [id]);
+    expect(rows[0]).toEqual({ estado: 'activo', fecha_retiro: null, motivo_retiro: null });
+  });
+
+  it('retirar exige fecha', async () => {
+    const { id } = await crearCompleto();
+    await expect(db.query(`select cambiar_estado_empleado($1, 'retirado', null, 'x')`, [id])).rejects.toThrow();
+  });
+
+  it('horario especial sin horas o con días inválidos se rechaza', async () => {
+    const id = await crearEmpleado();
+    const horario = (dias: string, entrada: string | null, salida: string | null) =>
+      db.query(
+        `insert into horarios_especiales (empleado_id, dias_semana, hora_entrada, hora_salida, motivo, desde)
+         values ($1, $2::smallint[], $3, $4, 'Estudio', '2026-12-01')`,
+        [id, dias, entrada, salida],
+      );
+    await expect(horario('{1,2}', null, null)).rejects.toThrow();
+    await expect(horario('{0,8}', null, '15:00')).rejects.toThrow();
+    await expect(horario('{}', null, '15:00')).rejects.toThrow();
+    await horario('{1,3,5}', null, '15:00');
+  });
+
+  it('tarifas con montos negativos se rechazan', async () => {
+    const id = await crearEmpleado();
+    await expect(
+      db.query(`insert into tarifas (empleado_id, vigente_desde, diaria) values ($1, '2026-12-01', -1)`, [id]),
+    ).rejects.toThrow();
   });
 });
