@@ -34,7 +34,8 @@ export interface EmpleadoFila extends DatosPersonales {
   estado: EstadoEmpleado;
   fecha_retiro: string | null;
   motivo_retiro: string | null;
-  pin_hash: string | null;
+  /** Nunca el hash: esta fila llega a componentes de cliente. */
+  tiene_pin: boolean;
   pin_temporal: boolean;
   pin_bloqueado_hasta: string | null;
 }
@@ -90,8 +91,12 @@ const aNumero = (t: TarifaFila): TarifaFila => ({
 
 export const obtenerFicha = async (id: string): Promise<FichaEmpleado | null> => {
   const db = supabaseAdmin();
-  const empleado = revisar(await db.from('empleados').select(COLUMNAS_EMPLEADO).eq('id', id).maybeSingle<EmpleadoFila>());
-  if (!empleado) return null;
+  const fila = revisar(
+    await db.from('empleados').select(COLUMNAS_EMPLEADO).eq('id', id).maybeSingle<Omit<EmpleadoFila, 'tiene_pin'> & { pin_hash: string | null }>(),
+  );
+  if (!fila) return null;
+  const { pin_hash, ...resto } = fila;
+  const empleado: EmpleadoFila = { ...resto, tiene_pin: pin_hash !== null };
   const [contratos, tarifas, cuenta, horarios] = await Promise.all([
     db.from('contratos').select('id, tipo, fecha_inicio, fecha_fin, vigente').eq('empleado_id', id).order('fecha_inicio', { ascending: false }),
     db

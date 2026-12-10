@@ -1,0 +1,64 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Etiqueta } from '@/components/panel/ui';
+import { obtenerFicha } from '@/lib/db/empleados';
+import { estadoPin } from '@/lib/empleados/ficha';
+import { tarifaVigente } from '@/lib/empleados/tarifas';
+import { ETIQUETAS } from '@/lib/empleados/tipos';
+import { hoyBogota } from '@/lib/fechas';
+import { requireAdmin } from '@/lib/guardias';
+import {
+  SeccionContrato,
+  SeccionCuenta,
+  SeccionDatos,
+  SeccionHorarios,
+  SeccionPago,
+  SeccionPin,
+  SeccionRetiro,
+} from './secciones';
+
+export const metadata: Metadata = { title: 'Empleado — Admin Arkava' };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const COLOR_ESTADO = { activo: 'verde', inactivo: 'ambar', retirado: 'gris' } as const;
+
+export default async function FichaEmpleado({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const ficha = await obtenerFicha(id);
+  if (!ficha) notFound();
+
+  const hoy = hoyBogota();
+  const e = ficha.empleado;
+  const vigente = tarifaVigente(ficha.tarifas, hoy);
+
+  return (
+    <div className="max-w-5xl">
+      <Link href="/empleados" className="text-sm text-neutral-500 hover:text-marca">
+        ← Empleados
+      </Link>
+      <header className="mb-6 mt-2 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold text-tinta">
+          {e.nombres} {e.apellidos}
+        </h1>
+        <Etiqueta color={COLOR_ESTADO[e.estado]}>{ETIQUETAS[e.estado]}</Etiqueta>
+        <Etiqueta color="marca">{ETIQUETAS[e.tipo_pago]}</Etiqueta>
+        <span className="text-sm text-neutral-500">C.C. {e.documento} · Obra: sin asignar</span>
+      </header>
+
+      <div className="flex flex-col gap-5">
+        <SeccionDatos ficha={ficha} />
+        <SeccionPago ficha={ficha} vigenteId={vigente?.id ?? null} hoy={hoy} />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <SeccionContrato contratos={ficha.contratos} empleadoId={e.id} hoy={hoy} />
+          <SeccionCuenta cuenta={ficha.cuenta} empleadoId={e.id} />
+        </div>
+        <SeccionPin empleadoId={e.id} estadoPin={estadoPin(e, new Date())} activo={e.estado === 'activo'} />
+        <SeccionHorarios horarios={ficha.horarios} empleadoId={e.id} hoy={hoy} />
+        <SeccionRetiro ficha={ficha} hoy={hoy} />
+      </div>
+    </div>
+  );
+}
