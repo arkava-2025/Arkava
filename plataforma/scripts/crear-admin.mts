@@ -4,8 +4,8 @@
  * Pide la contraseña sin mostrarla. Lee SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY de .env.local.
  */
 import { createClient } from '@supabase/supabase-js';
-import { hashSecreto } from '../src/lib/credenciales';
-import { leerOculto, requerirEnv } from './util';
+import { hashSecreto } from '../src/lib/credenciales.ts';
+import { leerOculto, requerirEnv } from './util.mts';
 
 const [email, nombre] = process.argv.slice(2);
 if (!email || !nombre) {

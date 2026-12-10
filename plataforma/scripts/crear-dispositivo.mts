@@ -4,8 +4,8 @@
  * Provisional hasta que admin pueda hacerlo desde el panel (Fase 2).
  */
 import { createClient } from '@supabase/supabase-js';
-import { generarCodigoEmparejamiento, sha256Hex } from '../src/lib/dispositivo-token';
-import { requerirEnv } from './util';
+import { generarCodigoEmparejamiento, sha256Hex } from '../src/lib/dispositivo-token.ts';
+import { requerirEnv } from './util.mts';
 
 const [proyectoId, nombre] = process.argv.slice(2);
 if (!proyectoId || !nombre) {
