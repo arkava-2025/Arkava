@@ -8,7 +8,10 @@ import {
   actualizarProyecto,
   agregarActividadAProyecto,
   asignarEmpleado,
+  cancelarAsignacion,
+  obtenerProyecto,
   terminarAsignacion,
+  terminarProyecto,
 } from '@/lib/db/proyectos';
 import { mensajeErrorBd } from '@/lib/empleados/validar';
 import { esFechaValida, hoyBogota } from '@/lib/fechas';
@@ -52,8 +55,25 @@ export const guardarDatos = async (id: string, _p: EstadoFormulario, fd: FormDat
   const admin = await requireAdmin();
   const r = validarProyecto(fd);
   if (!r.ok) return { errores: r.errores, valores: valoresDe(fd) };
-  const estado = await guardar(fd, () => actualizarProyecto(id, r.datos), 'Datos actualizados.');
-  return conAuditoria(id, estado, { actorId: admin.id, accion: 'actualizar_proyecto', tabla: 'proyectos', datos: { estado: r.datos.estado } });
+  const actual = await obtenerProyecto(id);
+  if (!actual) return { error: 'La obra no existe.' };
+  // Terminar una obra no es solo cambiar el estado: cierra su equipo hoy (ver terminar_proyecto).
+  const termina = r.datos.estado === 'terminado' && actual.proyecto.estado !== 'terminado';
+  const { estado: nuevoEstado, ...resto } = r.datos;
+  const estado = await guardar(
+    fd,
+    async () => {
+      await actualizarProyecto(id, termina ? resto : { ...resto, estado: nuevoEstado });
+      if (termina) await terminarProyecto(id, hoyBogota());
+    },
+    termina ? 'Obra terminada: su equipo quedó cerrado hoy.' : 'Datos actualizados.',
+  );
+  return conAuditoria(id, estado, {
+    actorId: admin.id,
+    accion: termina ? 'terminar_proyecto' : 'actualizar_proyecto',
+    tabla: 'proyectos',
+    datos: { estado: nuevoEstado },
+  });
 };
 
 export const guardarHorario = async (id: string, _p: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> => {
@@ -119,4 +139,17 @@ export const terminar = async (id: string, asignacionId: string, _p: EstadoFormu
   }, 'Asignación terminada.');
   if (estado.exito && !terminada) return { error: 'La asignación no existe.' };
   return conAuditoria(id, estado, { actorId: admin.id, accion: 'terminar_asignacion', tabla: 'asignaciones', datos: { asignacion: asignacionId, hasta } });
+};
+
+export const cancelar = async (id: string, asignacionId: string): Promise<void> => {
+  const admin = await requireAdmin();
+  try {
+    if (!(await cancelarAsignacion(id, asignacionId, hoyBogota()))) return;
+  } catch (e) {
+    // Ya empezó (carrera o pestaña vieja): no hay nada que cancelar; la ficha se refresca.
+    if (e instanceof ErrorBd) return refrescar(id);
+    throw e;
+  }
+  await auditar({ actorId: admin.id, accion: 'cancelar_asignacion', tabla: 'asignaciones', registroId: asignacionId });
+  refrescar(id);
 };

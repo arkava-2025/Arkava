@@ -12,14 +12,14 @@ import { describirCortes } from '@/lib/proyectos/horario';
 import { ETIQUETAS_PROYECTO, ROLES } from '@/lib/proyectos/tipos';
 import type { EstadoFormulario } from '../../empleados/estado-formulario';
 import { CamposHorario, CamposProyecto } from '../campos';
-import { agregarActividad, alternarActividad, asignar, editarActividad, guardarDatos, guardarHorario, terminar } from './acciones';
+import { agregarActividad, alternarActividad, asignar, cancelar, editarActividad, guardarDatos, guardarHorario, terminar } from './acciones';
 
 const comoTexto = (o: object) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? '' : String(v)]));
 
 export const SeccionDatosObra = ({ ficha }: { ficha: FichaProyecto }) => {
   const p = ficha.proyecto;
   return (
-    <Seccion titulo="Datos de la obra">
+    <Seccion titulo="Datos de la obra" descripcion="Marcar la obra como Terminado cierra hoy la asignación de todo su equipo.">
       <dl className="mb-4 grid gap-4 sm:grid-cols-3">
         <Dato etiqueta="Cliente">{p.cliente}</Dato>
         <Dato etiqueta="Dirección">{p.direccion}</Dato>
@@ -180,7 +180,8 @@ export const SeccionEquipoObra = ({
 }) => {
   const id = ficha.proyecto.id;
   const equipo = equipoEnFecha(ficha.asignaciones, hoy);
-  const historial = ficha.asignaciones.filter((a) => !equipo.includes(a));
+  const programadas = ficha.asignaciones.filter((a) => a.desde > hoy).sort((a, b) => a.desde.localeCompare(b.desde));
+  const historial = ficha.asignaciones.filter((a) => !equipo.includes(a) && !programadas.includes(a));
   const terminada = ficha.proyecto.estado === 'terminado';
   return (
     <Seccion titulo="Equipo" descripcion="Un empleado está en una sola obra por día; asignarlo aquí cierra su obra anterior el día previo.">
@@ -200,6 +201,24 @@ export const SeccionEquipoObra = ({
       ) : (
         <p className="mb-4 text-sm text-neutral-500">Nadie asignado hoy.</p>
       )}
+
+      {programadas.length > 0 ? (
+        <div className="mb-4">
+          <p className="mb-1 text-sm font-medium text-neutral-700">Programadas</p>
+          <ul className="divide-y divide-neutral-100 rounded-xl border border-dashed border-neutral-300">
+            {programadas.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                <span>
+                  {a.nombre} · {ETIQUETAS_PROYECTO[a.rol]} · empieza {formatoFecha(a.desde)}
+                </span>
+                <form action={cancelar.bind(null, id, a.id)}>
+                  <button type="submit" className="text-xs text-red-700 underline">Cancelar</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {terminada ? (
         <p className="text-sm text-neutral-500">La obra está terminada: no se asigna equipo.</p>
@@ -235,7 +254,6 @@ export const SeccionEquipoObra = ({
             {historial.map((a) => (
               <li key={a.id}>
                 {a.nombre} · {ETIQUETAS_PROYECTO[a.rol]} · {formatoFecha(a.desde)} → {a.hasta ? formatoFecha(a.hasta) : 'abierta'}
-                {a.desde > hoy ? ' (programada)' : ''}
               </li>
             ))}
           </ul>

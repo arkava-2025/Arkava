@@ -230,3 +230,17 @@ export const guardarFestivos = async (festivos: FestivoFila[]): Promise<void> =>
 export const quitarFestivo = async (fecha: string): Promise<void> => {
   revisar(await supabaseAdmin().from('festivos').delete().eq('fecha', fecha));
 };
+
+/** Cancela una asignación que aún no empieza (de esa obra) y reabre la anterior del empleado. */
+export const cancelarAsignacion = async (proyectoId: string, asignacionId: string, hoy: string): Promise<boolean> => {
+  const fila = revisar(
+    await supabaseAdmin().from('asignaciones').select('id').eq('id', asignacionId).eq('proyecto_id', proyectoId).maybeSingle(),
+  );
+  if (!fila) return false;
+  return revisar(await supabaseAdmin().rpc('cancelar_asignacion', { p_asignacion: asignacionId, p_hoy: hoy })) === true;
+};
+
+/** Estado terminado + fecha real + equipo cerrado ese día + programadas canceladas. */
+export const terminarProyecto = async (id: string, fecha: string): Promise<void> => {
+  revisar(await supabaseAdmin().rpc('terminar_proyecto', { p_proyecto: id, p_fecha: fecha }));
+};
