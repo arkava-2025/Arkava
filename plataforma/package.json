@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "crear-admin": "tsx --env-file=.env.local scripts/crear-admin.ts"
+    "crear-admin": "tsx --env-file=.env.local scripts/crear-admin.ts",
+    "crear-dispositivo": "tsx --env-file=.env.local scripts/crear-dispositivo.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -2,6 +2,7 @@ import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase';
 import type { AdminFila } from '@/lib/login-admin';
 import type { EmpleadoFila } from '@/lib/login-somos';
+import type { DispositivoFila } from '@/lib/emparejar';
 
 /** Única capa que habla con Supabase para el acceso. Los errores de la base se propagan. */
 
@@ -39,4 +40,40 @@ export const ipPermitida = async (ip: string): Promise<boolean> =>
 
 export const registrarFalloIp = async (ip: string): Promise<void> => {
   await una(supabaseAdmin().rpc('registrar_fallo_ip', { p_ip: ip }));
+};
+
+const COLUMNAS_DISPOSITIVO = 'id, nombre, proyecto_id, activo, codigo_expira_en';
+
+export const buscarDispositivoPorCodigo = (codigoHash: string): Promise<DispositivoFila | null> =>
+  una(
+    supabaseAdmin()
+      .from('dispositivos')
+      .select(COLUMNAS_DISPOSITIVO)
+      .eq('codigo_emparejamiento_hash', codigoHash)
+      .maybeSingle<DispositivoFila>(),
+  );
+
+/** Guarda el token y quema el código: no sirve para emparejar una segunda tablet. */
+export const guardarTokenDispositivo = async (id: string, tokenHash: string): Promise<void> => {
+  await una(
+    supabaseAdmin()
+      .from('dispositivos')
+      .update({ token_hash: tokenHash, codigo_emparejamiento_hash: null, codigo_expira_en: null })
+      .eq('id', id),
+  );
+};
+
+export type DispositivoConProyecto = DispositivoFila & { proyecto_nombre: string | null };
+
+export const buscarDispositivoPorToken = async (tokenHash: string): Promise<DispositivoConProyecto | null> => {
+  const fila = await una(
+    supabaseAdmin()
+      .from('dispositivos')
+      .select(`${COLUMNAS_DISPOSITIVO}, proyectos(nombre)`)
+      .eq('token_hash', tokenHash)
+      .maybeSingle<DispositivoFila & { proyectos: { nombre: string } | null }>(),
+  );
+  if (!fila) return null;
+  const { proyectos, ...dispositivo } = fila;
+  return { ...dispositivo, proyecto_nombre: proyectos?.nombre ?? null };
 };
