@@ -121,15 +121,27 @@ const montoOpcional = (fd: FormData, campo: string, errores: Record<string, stri
   return v;
 };
 
-export const validarProyectoActividad = (fd: FormData): Resultado<DatosProyectoActividad> => {
-  const errores: Record<string, string> = {};
-  const actividad_id = texto(fd, 'actividad_id');
-  if (!UUID.test(actividad_id)) errores.actividad_id = 'Elige una actividad.';
+const leerValores = (fd: FormData, errores: Record<string, string>) => {
   const valor_unitario = montoOpcional(fd, 'valor_unitario', errores);
   const metaCruda = texto(fd, 'cantidad_meta').replace(',', '.');
   const cantidad_meta = metaCruda ? Number(metaCruda) : null;
   if (cantidad_meta !== null && !(cantidad_meta > 0)) errores.cantidad_meta = 'Cantidad mayor que cero.';
-  return resultado(errores, () => ({ actividad_id, descripcion: opcional(fd, 'descripcion'), cantidad_meta, valor_unitario }));
+  return { descripcion: opcional(fd, 'descripcion'), cantidad_meta, valor_unitario };
+};
+
+/** Lo editable de una actividad ya agregada a la obra (la actividad en sí no cambia). */
+export const validarValoresActividad = (fd: FormData): Resultado<Omit<DatosProyectoActividad, 'actividad_id'>> => {
+  const errores: Record<string, string> = {};
+  const valores = leerValores(fd, errores);
+  return resultado(errores, () => valores);
+};
+
+export const validarProyectoActividad = (fd: FormData): Resultado<DatosProyectoActividad> => {
+  const errores: Record<string, string> = {};
+  const actividad_id = texto(fd, 'actividad_id');
+  if (!UUID.test(actividad_id)) errores.actividad_id = 'Elige una actividad.';
+  const valores = leerValores(fd, errores);
+  return resultado(errores, () => ({ actividad_id, ...valores }));
 };
 
 export interface DatosAsignacion {

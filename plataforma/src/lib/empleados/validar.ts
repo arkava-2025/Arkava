@@ -238,5 +238,12 @@ export const mensajeErrorBd = (e: { code?: string; message: string }): string =>
   if (e.code === '23505') {
     return e.message.includes('documento') ? 'Ya existe un empleado con esa cédula.' : 'Ese registro ya existe.';
   }
+  if (e.code === '23P01') {
+    return e.message.includes('asignaciones_un_encargado')
+      ? 'La obra ya tiene encargado en esas fechas. Termina primero su asignación.'
+      : 'Ese empleado ya está asignado a otra obra en esas fechas.';
+  }
+  // Errores de negocio lanzados por las funciones SQL (raise exception): ya vienen en español.
+  if (e.code === 'P0001') return e.message;
   return 'No se pudo guardar. Intenta de nuevo.';
 };

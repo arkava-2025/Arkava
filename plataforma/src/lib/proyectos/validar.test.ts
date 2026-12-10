@@ -5,6 +5,7 @@ import {
   validarHorarioProyecto,
   validarProyecto,
   validarProyectoActividad,
+  validarValoresActividad,
 } from './validar';
 
 const fd = (campos: Record<string, string>) => {
@@ -72,5 +73,13 @@ describe('validarAsignacion', () => {
     expect(validarAsignacion(fd({ empleado_id: UUID, desde: '2026-12-15', rol: 'trabajador' }), '2026-12-10').ok).toBe(true);
     expect(validarAsignacion(fd({ empleado_id: UUID, desde: '2026-02-31', rol: 'trabajador' }), '2026-12-10').ok).toBe(false);
     expect(validarAsignacion(fd({ empleado_id: UUID, desde: '2026-12-15', rol: 'jefe' }), '2026-12-10').ok).toBe(false);
+  });
+});
+
+describe('validarValoresActividad', () => {
+  it('valida meta y valor sin pedir la actividad', () => {
+    const r = validarValoresActividad(fd({ cantidad_meta: '40,5', valor_unitario: '5.000' }));
+    expect(r.ok && r.datos).toEqual({ descripcion: null, cantidad_meta: 40.5, valor_unitario: 5000 });
+    expect(validarValoresActividad(fd({ cantidad_meta: '-1' })).ok).toBe(false);
   });
 });

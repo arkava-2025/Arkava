@@ -138,3 +138,17 @@ describe('mensajeErrorBd', () => {
     expect(mensajeErrorBd({ message: 'boom' })).toBe('No se pudo guardar. Intenta de nuevo.');
   });
 });
+
+describe('mensajeErrorBd con asignaciones', () => {
+  it('traduce los choques de fechas de las asignaciones', () => {
+    expect(mensajeErrorBd({ code: '23P01', message: 'conflicting key value violates exclusion constraint "asignaciones_una_obra_por_dia"' })).toBe(
+      'Ese empleado ya está asignado a otra obra en esas fechas.',
+    );
+    expect(mensajeErrorBd({ code: '23P01', message: 'violates exclusion constraint "asignaciones_un_encargado"' })).toBe(
+      'La obra ya tiene encargado en esas fechas. Termina primero su asignación.',
+    );
+    expect(mensajeErrorBd({ code: 'P0001', message: 'El empleado ya tiene una asignación desde esa fecha' })).toBe(
+      'El empleado ya tiene una asignación desde esa fecha',
+    );
+  });
+});
