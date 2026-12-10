@@ -17,8 +17,9 @@ const MENSAJE_GENERICO = 'Correo o contraseña incorrectos.';
 
 export type ResultadoLogin<T> = { ok: true } & T | { ok: false; error: string };
 
+/** Postgres devuelve 'infinity' para el bloqueo diario del PIN; en JS eso sería NaN. */
 export const estaBloqueado = (hasta: string | null, ahora: Date): boolean =>
-  hasta !== null && new Date(hasta).getTime() > ahora.getTime();
+  hasta === 'infinity' || (hasta !== null && new Date(hasta).getTime() > ahora.getTime());
 
 export const resolverLoginAdmin = async (
   entrada: { email: string; password: string },

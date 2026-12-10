@@ -1,7 +1,8 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
-import { buscarAdminPorId } from '@/lib/db/identidad';
+import { buscarAdminPorId, buscarEmpleadoPorId } from '@/lib/db/identidad';
 import type { AdminFila } from '@/lib/login-admin';
+import { validarSesionEmpleado, type EmpleadoFila } from '@/lib/login-somos';
 import { leerSesion } from '@/lib/sesion';
 
 /**
@@ -14,4 +15,11 @@ export const requireAdmin = async (): Promise<AdminFila> => {
   const admin = sesion ? await buscarAdminPorId(sesion.sub) : null;
   if (!sesion || !admin || !admin.activo || admin.sesion_version !== sesion.v) redirect('/login');
   return admin;
+};
+
+export const requireEmpleado = async (): Promise<EmpleadoFila> => {
+  const sesion = await leerSesion('somos');
+  const empleado = sesion ? await buscarEmpleadoPorId(sesion.sub) : null;
+  if (!validarSesionEmpleado(sesion, empleado)) redirect('/login');
+  return empleado as EmpleadoFila;
 };
