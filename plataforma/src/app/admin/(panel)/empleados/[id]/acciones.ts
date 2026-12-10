@@ -16,7 +16,9 @@ import {
   restablecerPin,
   terminarHorario,
 } from '@/lib/db/empleados';
+import { errorCambioTipoPago } from '@/lib/empleados/ficha';
 import { generarPin } from '@/lib/empleados/pin';
+import { tarifaVigente } from '@/lib/empleados/tarifas';
 import { TIPOS_PAGO, type TipoPago } from '@/lib/empleados/tipos';
 import {
   mensajeErrorBd,
@@ -65,6 +67,10 @@ export const guardarTipoPago = async (id: string, _p: EstadoFormulario, fd: Form
   const admin = await requireAdmin();
   const tipo = String(fd.get('tipo_pago') ?? '') as TipoPago;
   if (!TIPOS_PAGO.includes(tipo)) return { errores: { tipo_pago: 'Elige el tipo de pago.' } };
+  const ficha = await obtenerFicha(id);
+  if (!ficha) return { error: 'El empleado no existe.' };
+  const sinDiaria = errorCambioTipoPago(tipo, tarifaVigente(ficha.tarifas, hoyBogota()));
+  if (sinDiaria) return { errores: { tipo_pago: sinDiaria } };
   const estado = await guardar(fd, () => cambiarTipoPago(id, tipo), 'Tipo de pago actualizado.');
   if (estado.exito) {
     await auditar({ actorId: admin.id, accion: 'cambiar_tipo_pago', tabla: 'empleados', registroId: id, datos: { tipo_pago: tipo } });
@@ -108,6 +114,9 @@ export const guardarCuentaPago = async (id: string, _p: EstadoFormulario, fd: Fo
 
 export const crearContrato = async (id: string, _p: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> => {
   const admin = await requireAdmin();
+  const ficha = await obtenerFicha(id);
+  if (!ficha) return { error: 'El empleado no existe.' };
+  if (ficha.empleado.estado === 'retirado') return { error: 'El empleado está retirado: reactívalo antes de registrar un contrato.' };
   const r = validarContrato(fd);
   if (!r.ok) return { errores: r.errores, valores: valoresDe(fd) };
   const estado = await guardar(fd, () => nuevoContrato(id, r.datos), 'Contrato registrado.');
@@ -149,7 +158,8 @@ export const crearHorario = async (id: string, _p: EstadoFormulario, fd: FormDat
 
 export const finalizarHorario = async (id: string, horarioId: string): Promise<void> => {
   const admin = await requireAdmin();
-  await terminarHorario(id, horarioId, hoyBogota());
+  const terminado = await terminarHorario(id, horarioId, hoyBogota());
+  if (!terminado) return;
   await auditar({ actorId: admin.id, accion: 'terminar_horario', tabla: 'horarios_especiales', registroId: horarioId });
   refrescar(id);
 };

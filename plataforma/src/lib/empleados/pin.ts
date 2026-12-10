@@ -9,14 +9,12 @@ const esPredecible = (pin: string, documento: string): boolean =>
 /**
  * PIN de 4 dígitos que genera admin para entregar al empleado. Nunca sale de
  * la cédula (regla de acceso.md) ni es una secuencia obvia. `aleatorio` existe
- * para las pruebas; en producción usa crypto.
+ * para las pruebas (entero 0..9999); en producción usa crypto.
  */
-export const generarPin = (
-  documento: string,
-  aleatorio: () => number = () => randomInt(0, 10_000) / 10_000,
-): string => {
+export const generarPin = (documento: string, aleatorio: () => number = () => randomInt(0, 10_000)): string => {
   for (;;) {
-    const pin = String(Math.floor(aleatorio() * 10_000)).padStart(4, '0');
+    // Entero uniforme 0..9999 directo: pasar por decimales sesgaba algunos valores.
+    const pin = String(aleatorio()).padStart(4, '0');
     if (!esPredecible(pin, documento)) return pin;
   }
 };

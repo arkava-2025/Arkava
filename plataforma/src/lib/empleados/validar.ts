@@ -4,7 +4,7 @@
  * Supabase para poder probarla.
  */
 import { normalizarDocumento } from '@/lib/credenciales';
-import { parseMoney } from '@/lib/dinero';
+import { leerMonto } from '@/lib/dinero';
 import {
   BANCOS,
   TIPOS_CONTRATO,
@@ -78,13 +78,20 @@ const de = <T extends string>(valores: readonly T[], v: string): T | null => (va
 const resultado = <T>(errores: Record<string, string>, datos: () => T): Resultado<T> =>
   Object.keys(errores).length > 0 ? { ok: false, errores } : { ok: true, datos: datos() };
 
-/** Monto opcional: vacío → null; con texto debe ser > 0. */
+/** Ninguna tarifa de Arkava baja de $1.000: algo menor es casi seguro un error de digitación. */
+const MONTO_MINIMO = 1000;
+
+/** Monto opcional: vacío → null; con texto debe ser un valor claro de al menos $1.000. */
 const monto = (fd: FormData, campo: string, errores: Record<string, string>): number | null => {
   const crudo = texto(fd, campo);
   if (!crudo) return null;
-  const valor = parseMoney(crudo);
-  if (valor <= 0 || crudo.trim().startsWith('-')) {
-    errores[campo] = 'Debe ser un valor mayor que cero.';
+  const valor = leerMonto(crudo);
+  if (valor === null) {
+    errores[campo] = 'Escribe solo números, por ejemplo 80.000.';
+    return null;
+  }
+  if (valor < MONTO_MINIMO) {
+    errores[campo] = 'Revisa el valor: parece muy bajo (mínimo $1.000).';
     return null;
   }
   return valor;

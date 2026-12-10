@@ -59,3 +59,18 @@ const COP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP',
 /** Pesos sin centavos ("$ 62.000"). Sin valor → raya. */
 export const formatoCOP = (valor: number | null | undefined): string =>
   valor == null ? '—' : COP.format(valor);
+
+/**
+ * Monto escrito en un formulario. A diferencia de parseMoney, no adivina:
+ * cualquier carácter que no sea dígito, punto, coma, espacio o "$" invalida
+ * el valor ("8O.000" con letra O no puede volverse 8.000). Una coma seguida
+ * de exactamente 3 dígitos es de miles ("80,000" = ochenta mil, como lo
+ * escribe un teclado de celular en inglés). Devuelve null si no es válido.
+ */
+export const leerMonto = (entrada: string): number | null => {
+  const s = entrada.trim().replace(/^\$\s*/, '').replace(/\s/g, '');
+  if (!s || !/^[\d.,]+$/.test(s)) return null;
+  const comaDeMiles = /^\d{1,3}(,\d{3})+$/.test(s);
+  const valor = parseMoney(comaDeMiles ? s.replace(/,/g, '') : s);
+  return valor > 0 ? valor : null;
+};

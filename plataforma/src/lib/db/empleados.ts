@@ -152,11 +152,9 @@ export const agregarHorario = async (id: string, horario: Horario, adminId: stri
   revisar(await supabaseAdmin().from('horarios_especiales').insert({ ...horario, empleado_id: id, aprobado_por: adminId }));
 };
 
-export const terminarHorario = async (empleadoId: string, horarioId: string, hoy: string): Promise<void> => {
-  revisar(
-    await supabaseAdmin().from('horarios_especiales').update({ hasta: hoy }).eq('id', horarioId).eq('empleado_id', empleadoId),
-  );
-};
+/** Devuelve false si el horario no es de ese empleado. Ver terminar_horario en SQL. */
+export const terminarHorario = async (empleadoId: string, horarioId: string, hoy: string): Promise<boolean> =>
+  revisar(await supabaseAdmin().rpc('terminar_horario', { p_empleado: empleadoId, p_horario: horarioId, p_hoy: hoy })) === true;
 
 export const cambiarEstado = async (
   id: string,

@@ -52,7 +52,7 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
         <SeccionDatos ficha={ficha} />
         <SeccionPago ficha={ficha} vigenteId={vigente?.id ?? null} hoy={hoy} />
         <div className="grid gap-5 lg:grid-cols-2">
-          <SeccionContrato contratos={ficha.contratos} empleadoId={e.id} hoy={hoy} />
+          <SeccionContrato contratos={ficha.contratos} empleadoId={e.id} hoy={hoy} retirado={e.estado === 'retirado'} />
           <SeccionCuenta cuenta={ficha.cuenta} empleadoId={e.id} />
         </div>
         <SeccionPin empleadoId={e.id} estadoPin={estadoPin(e, new Date())} activo={e.estado === 'activo'} />

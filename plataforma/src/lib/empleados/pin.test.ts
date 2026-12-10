@@ -13,8 +13,13 @@ describe('generarPin', () => {
   });
 
   it('descarta un candidato prohibido y prueba otro', () => {
-    // 0.1234 → '1234' (prohibido) y luego 0.5807 → '5807'.
-    const valores = [0.1234, 0.5807];
-    expect(generarPin('99990000', () => valores.shift() ?? 0.5)).toBe('5807');
+    const valores = [1234, 5807];
+    expect(generarPin('99990000', () => valores.shift() ?? 5000)).toBe('5807');
+  });
+
+  it('cualquier entero 0..9999 permitido sale tal cual (sin sesgo por redondeo)', () => {
+    for (const n of [7, 573, 4999, 9998]) {
+      expect(generarPin('99990000', () => n)).toBe(String(n).padStart(4, '0'));
+    }
   });
 });

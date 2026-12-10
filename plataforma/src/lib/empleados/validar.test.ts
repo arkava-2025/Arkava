@@ -85,6 +85,19 @@ describe('validarTarifa', () => {
   });
 });
 
+describe('montos sospechosos', () => {
+  it('rechaza valores con letras y montos implausiblemente bajos', () => {
+    expect(validarTarifa(fd({ tarifa_diaria: '8O.000', tarifa_vigente_desde: HOY }), 'dia', HOY).ok).toBe(false);
+    expect(validarTarifa(fd({ tarifa_diaria: '80', tarifa_vigente_desde: HOY }), 'dia', HOY).ok).toBe(false);
+    expect(validarTarifa(fd({ tarifa_diaria: '1.50', tarifa_vigente_desde: HOY }), 'dia', HOY).ok).toBe(false);
+  });
+
+  it('80,000 se lee como ochenta mil', () => {
+    const r = validarTarifa(fd({ tarifa_diaria: '80,000', tarifa_vigente_desde: HOY }), 'dia', HOY);
+    expect(r.ok && r.datos.diaria).toBe(80000);
+  });
+});
+
 describe('validarCuenta', () => {
   it('Nequi exige un celular de 10 dígitos', () => {
     expect(validarCuenta(fd({ cuenta_banco: 'nequi', cuenta_tipo: 'deposito', cuenta_numero: '300123456' })).ok).toBe(false);

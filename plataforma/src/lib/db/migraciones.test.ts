@@ -291,14 +291,6 @@ describe('empleados (F1a)', () => {
     });
   });
 
-  it('reactivar limpia el retiro', async () => {
-    const { id } = await crearCompleto();
-    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'x')`, [id]);
-    await db.query(`select cambiar_estado_empleado($1, 'activo', null, null)`, [id]);
-    const { rows } = await db.query(`select estado, fecha_retiro, motivo_retiro from empleados where id = $1`, [id]);
-    expect(rows[0]).toEqual({ estado: 'activo', fecha_retiro: null, motivo_retiro: null });
-  });
-
   it('retirar exige fecha', async () => {
     const { id } = await crearCompleto();
     await expect(db.query(`select cambiar_estado_empleado($1, 'retirado', null, 'x')`, [id])).rejects.toThrow();
@@ -346,6 +338,61 @@ describe('empleados (F1a)', () => {
     const id = await crearEmpleado();
     await expect(
       db.query(`insert into tarifas (empleado_id, vigente_desde, diaria) values ($1, '2026-12-01', -1)`, [id]),
+    ).rejects.toThrow();
+  });
+});
+
+describe('ajustes F1a (revisión)', () => {
+  const horario = async (id: string, desde: string) =>
+    (
+      await db.query<{ id: string }>(
+        `insert into horarios_especiales (empleado_id, dias_semana, hora_salida, motivo, desde)
+         values ($1, '{1}', '15:00', 'Estudio', $2) returning id`,
+        [id, desde],
+      )
+    ).rows[0].id;
+
+  it('terminar un horario ya iniciado lo cierra ayer: hoy ya no aplica', async () => {
+    const id = await crearEmpleado();
+    const h = await horario(id, '2026-12-01');
+    await db.query(`select terminar_horario($1, $2, '2026-12-10')`, [id, h]);
+    const { rows } = await db.query<{ hasta: string }>('select hasta::text from horarios_especiales where id = $1', [h]);
+    expect(rows[0].hasta).toBe('2026-12-09');
+  });
+
+  it('terminar un horario que empieza hoy o después lo elimina (nunca aplicó)', async () => {
+    const id = await crearEmpleado();
+    const hoy = await horario(id, '2026-12-10');
+    const futuro = await horario(id, '2027-01-01');
+    await db.query(`select terminar_horario($1, $2, '2026-12-10')`, [id, hoy]);
+    await db.query(`select terminar_horario($1, $2, '2026-12-10')`, [id, futuro]);
+    expect(await contar('horarios_especiales where empleado_id = $1', [id])).toBe(0);
+  });
+
+  it('terminar un horario de otro empleado no hace nada y lo reporta', async () => {
+    const id = await crearEmpleado('111111');
+    const otro = await crearEmpleado('222222');
+    const h = await horario(otro, '2026-12-01');
+    const { rows } = await db.query<{ ok: boolean }>(`select terminar_horario($1, $2, '2026-12-10') as ok`, [id, h]);
+    expect(rows[0].ok).toBe(false);
+    expect(await contar('horarios_especiales where hasta is null')).toBe(1);
+  });
+
+  it('retirar borra el PIN; reactivar conserva el registro del último retiro', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`update empleados set pin_hash = 'h' where id = $1`, [id]);
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'Terminó la obra')`, [id]);
+    expect((await db.query(`select pin_hash from empleados where id = $1`, [id])).rows[0]).toEqual({ pin_hash: null });
+    await db.query(`select cambiar_estado_empleado($1, 'activo', null, null)`, [id]);
+    const { rows } = await db.query(`select estado, fecha_retiro::text, motivo_retiro from empleados where id = $1`, [id]);
+    expect(rows[0]).toEqual({ estado: 'activo', fecha_retiro: '2026-12-20', motivo_retiro: 'Terminó la obra' });
+  });
+
+  it('no se registra contrato a un empleado retirado', async () => {
+    const { id } = await crearCompleto();
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2026-12-20', 'x')`, [id]);
+    await expect(
+      db.query(`select reemplazar_contrato($1, $2::jsonb)`, [id, JSON.stringify({ tipo: 'obra_labor', fecha_inicio: '2027-01-15' })]),
     ).rejects.toThrow();
   });
 });

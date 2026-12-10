@@ -22,3 +22,9 @@ export const enmascararCuenta = (numero: string): string => `•••• ${nume
 
 export const horarioVigente = (h: { desde: string; hasta: string | null }, hoy: string): boolean =>
   h.desde <= hoy && (h.hasta === null || h.hasta >= hoy);
+
+/** Por día o mixto sin tarifa diaria vigente dejaría a la nómina sin con qué liquidar. */
+export const errorCambioTipoPago = (tipo: 'dia' | 'destajo' | 'mixto', vigente: { diaria: number | null } | null): string | null =>
+  tipo !== 'destajo' && !vigente?.diaria
+    ? 'Para pago por día o mixto agrega primero una tarifa diaria vigente.'
+    : null;

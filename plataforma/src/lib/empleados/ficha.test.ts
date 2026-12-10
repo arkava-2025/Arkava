@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enmascararCuenta, estadoPin, horarioVigente } from './ficha';
+import { enmascararCuenta, errorCambioTipoPago, estadoPin, horarioVigente } from './ficha';
 
 const AHORA = new Date('2026-12-10T15:00:00Z');
 
@@ -30,5 +30,17 @@ describe('horarioVigente', () => {
     expect(horarioVigente({ desde: '2026-12-01', hasta: '2026-12-10' }, '2026-12-10')).toBe(true);
     expect(horarioVigente({ desde: '2026-12-01', hasta: '2026-12-09' }, '2026-12-10')).toBe(false);
     expect(horarioVigente({ desde: '2026-12-11', hasta: null }, '2026-12-10')).toBe(false);
+  });
+});
+
+describe('errorCambioTipoPago', () => {
+  it('por día o mixto exige una tarifa diaria vigente', () => {
+    expect(errorCambioTipoPago('dia', null)).toBeTruthy();
+    expect(errorCambioTipoPago('mixto', { diaria: null })).toBeTruthy();
+    expect(errorCambioTipoPago('dia', { diaria: 80000 })).toBeNull();
+  });
+
+  it('destajo no exige diaria', () => {
+    expect(errorCambioTipoPago('destajo', null)).toBeNull();
   });
 });

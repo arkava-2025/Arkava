@@ -176,7 +176,7 @@ export const SeccionPago = ({ ficha, vigenteId, hoy }: { ficha: FichaEmpleado; v
   );
 };
 
-export const SeccionContrato = ({ contratos, empleadoId, hoy }: { contratos: ContratoFila[]; empleadoId: string; hoy: string }) => (
+export const SeccionContrato = ({ contratos, empleadoId, hoy, retirado }: { contratos: ContratoFila[]; empleadoId: string; hoy: string; retirado: boolean }) => (
   <Seccion titulo="Contrato" descripcion="Un contrato nuevo cierra el vigente el día anterior a su inicio.">
     {contratos.length > 0 ? (
       <ul className="mb-4 divide-y divide-neutral-100 rounded-xl border border-neutral-200">
@@ -192,6 +192,9 @@ export const SeccionContrato = ({ contratos, empleadoId, hoy }: { contratos: Con
     ) : (
       <p className="mb-4 text-sm text-amber-700">Sin contrato vigente.</p>
     )}
+    {retirado ? (
+      <p className="text-sm text-neutral-500">Para registrar un contrato, primero reactiva al empleado.</p>
+    ) : (
     <Desplegable boton="Nuevo contrato" accion={crearContrato.bind(null, empleadoId)} enviar="Registrar contrato">
       {(estado) => (
         <div className="grid gap-4 sm:grid-cols-3">
@@ -220,6 +223,7 @@ export const SeccionContrato = ({ contratos, empleadoId, hoy }: { contratos: Con
         </div>
       )}
     </Desplegable>
+    )}
   </Seccion>
 );
 
@@ -320,14 +324,14 @@ export const SeccionHorarios = ({ horarios, empleadoId, hoy }: { horarios: Horar
                 {h.hora_salida ? ` · sale ${h.hora_salida.slice(0, 5)}` : ''} · {h.motivo} · {formatoFecha(h.desde)} →{' '}
                 {h.hasta ? formatoFecha(h.hasta) : 'indefinido'}
               </span>
-              {vigente ? (
+              {vigente || h.desde > hoy ? (
                 <form action={finalizarHorario.bind(null, empleadoId, h.id)}>
                   <button type="submit" className="text-xs text-red-700 underline">
-                    Terminar hoy
+                    {h.desde < hoy ? 'Terminar (deja de aplicar hoy)' : 'Cancelar'}
                   </button>
                 </form>
               ) : (
-                <Etiqueta>{h.desde > hoy ? 'Programado' : 'Terminado'}</Etiqueta>
+                <Etiqueta>Terminado</Etiqueta>
               )}
             </li>
           );
@@ -374,15 +378,35 @@ export const SeccionRetiro = ({ ficha, hoy }: { ficha: FichaEmpleado; hoy: strin
         <p className="mb-3 text-sm">
           Retirado el {formatoFecha(e.fecha_retiro)}. Motivo: {e.motivo_retiro ?? '—'}
         </p>
-        <form action={reactivar.bind(null, e.id)}>
-          <BotonPrimario pendiente="Reactivando…">Reactivar empleado</BotonPrimario>
-        </form>
+        {abierto ? (
+          <form action={reactivar.bind(null, e.id)} className="flex flex-col gap-3 rounded-xl bg-crema/60 p-4 text-sm">
+            <p>
+              Al reactivarlo vuelve a la lista de activos. No tendrá contrato vigente ni PIN: regístrale un contrato y
+              genérale un PIN nuevo. El registro de este retiro se conserva.
+            </p>
+            <div className="flex gap-2">
+              <BotonPrimario pendiente="Reactivando…">Sí, reactivar</BotonPrimario>
+              <button type="button" onClick={() => setAbierto(false)} className={claseBotonSecundario}>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" onClick={() => setAbierto(true)} className={claseBotonSecundario}>
+            Reactivar empleado
+          </button>
+        )}
       </Seccion>
     );
   }
 
   return (
-    <Seccion titulo="Retiro" descripcion="Retirar no borra nada: cierra el contrato vigente y sus sesiones. El historial se conserva.">
+    <Seccion titulo="Retiro" descripcion="Retirar no borra nada: cierra el contrato vigente, sus sesiones y su PIN. El historial se conserva.">
+      {e.fecha_retiro ? (
+        <p className="mb-3 text-sm text-neutral-500">
+          Último retiro: {formatoFecha(e.fecha_retiro)} · {e.motivo_retiro ?? '—'}
+        </p>
+      ) : null}
       {abierto ? (
         <form action={accion} className="flex flex-col gap-4 rounded-xl border border-red-200 bg-red-50/50 p-4">
           <div className="grid gap-4 sm:grid-cols-3">
