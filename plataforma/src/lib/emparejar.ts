@@ -4,7 +4,7 @@
  * En la base solo quedan los sha256 del código y del token.
  */
 import { generarTokenDispositivo, normalizarCodigo, sha256Hex } from './dispositivo-token';
-import { MENSAJE_BLOQUEO, type ResultadoLogin } from './login-admin';
+import { MENSAJE_BLOQUEO_IP, type ResultadoLogin } from './login-admin';
 
 export interface DispositivoFila {
   id: string;
@@ -21,24 +21,22 @@ export const resolverEmparejamiento = async (
   deps: {
     buscarPorCodigo: (hash: string) => Promise<DispositivoFila | null>;
     guardarToken: (id: string, tokenHash: string) => Promise<void>;
-    ipPermitida: (ip: string) => Promise<boolean>;
-    registrarFalloIp: (ip: string) => Promise<void>;
+    reservarIp: (ip: string) => Promise<boolean>;
+    liberarIp: (ip: string) => Promise<void>;
     ahora: Date;
   },
 ): Promise<ResultadoLogin<{ dispositivo: DispositivoFila; token: string }>> => {
-  if (!(await deps.ipPermitida(entrada.ip))) return { ok: false, error: MENSAJE_BLOQUEO };
+  if (!(await deps.reservarIp(entrada.ip))) return { ok: false, error: MENSAJE_BLOQUEO_IP };
 
   const dispositivo = await deps.buscarPorCodigo(sha256Hex(normalizarCodigo(entrada.codigo)));
   const vigente =
     dispositivo?.activo &&
     dispositivo.codigo_expira_en !== null &&
     new Date(dispositivo.codigo_expira_en).getTime() > deps.ahora.getTime();
-  if (!dispositivo || !vigente) {
-    await deps.registrarFalloIp(entrada.ip);
-    return { ok: false, error: MENSAJE_INVALIDO };
-  }
+  if (!dispositivo || !vigente) return { ok: false, error: MENSAJE_INVALIDO };
 
   const token = generarTokenDispositivo();
   await deps.guardarToken(dispositivo.id, sha256Hex(token));
+  await deps.liberarIp(entrada.ip);
   return { ok: true, dispositivo, token };
 };

@@ -43,12 +43,12 @@ export const decidirRuta = (i: {
   const primerSegmento = i.pathname.split('/')[1] ?? '';
   if (esPortal(primerSegmento)) return { tipo: '404' };
 
+  // La pantalla de acceso se sirve siempre, con o sin cookie. Una cookie con
+  // firma válida puede ser de una sesión revocada (PIN cambiado, usuario
+  // desactivado, tablet re-emparejada): el guard la manda aquí y devolverla al
+  // inicio dejaría al navegador en un bucle de redirecciones.
   const login = RUTA_LOGIN[portal];
-  if (i.pathname === login) {
-    return i.tieneCookie
-      ? { tipo: 'redirigir', destino: '/' }
-      : { tipo: 'reescribir', destino: `/${portal}${login}` };
-  }
+  if (i.pathname === login) return { tipo: 'reescribir', destino: `/${portal}${login}` };
 
   if (!i.tieneCookie) {
     // La tablet no vuelve a una ruta concreta: tras emparejar siempre va al inicio.

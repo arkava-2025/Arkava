@@ -5,8 +5,8 @@ import { clienteIp } from '@/lib/cliente-ip';
 import {
   buscarDispositivoPorCodigo,
   guardarTokenDispositivo,
-  ipPermitida,
-  registrarFalloIp,
+  liberarIntentoIp,
+  reservarIntentoIp,
 } from '@/lib/db/identidad';
 import { resolverEmparejamiento } from '@/lib/emparejar';
 import { guardarCookieDispositivo } from '@/lib/sesion';
@@ -21,8 +21,8 @@ export const emparejar = async (_previo: EstadoEmparejar, datos: FormData): Prom
     {
       buscarPorCodigo: buscarDispositivoPorCodigo,
       guardarToken: guardarTokenDispositivo,
-      ipPermitida,
-      registrarFalloIp,
+      reservarIp: reservarIntentoIp,
+      liberarIp: liberarIntentoIp,
       ahora: new Date(),
     },
   );

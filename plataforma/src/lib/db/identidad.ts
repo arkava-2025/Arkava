@@ -6,7 +6,7 @@ import type { DispositivoFila } from '@/lib/emparejar';
 
 /** Única capa que habla con Supabase para el acceso. Los errores de la base se propagan. */
 
-const COLUMNAS_ADMIN = 'id, email, nombre, password_hash, activo, sesion_version, bloqueado_hasta';
+const COLUMNAS_ADMIN = 'id, email, nombre, password_hash, activo, sesion_version';
 
 const una = async <T>(consulta: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T | null> => {
   const { data, error } = await consulta;
@@ -21,10 +21,18 @@ export const buscarAdminPorEmail = (email: string): Promise<AdminFila | null> =>
 export const buscarAdminPorId = (id: string): Promise<AdminFila | null> =>
   una(supabaseAdmin().from('usuarios_admin').select(COLUMNAS_ADMIN).eq('id', id).maybeSingle<AdminFila>());
 
-export const registrarIntentoAdmin = (id: string, ok: boolean): Promise<string | null> =>
-  una(supabaseAdmin().rpc('registrar_intento_admin', { p_usuario: id, p_ok: ok }));
+/** Intentos: se reservan antes de verificar (atómico en SQL) y un acierto se confirma. */
+const rpcBooleano = async (fn: string, args: Record<string, string>): Promise<boolean> =>
+  (await una<boolean>(supabaseAdmin().rpc(fn, args))) === true;
 
-const COLUMNAS_EMPLEADO = 'id, documento, nombres, apellidos, estado, pin_hash, sesion_version, pin_bloqueado_hasta';
+const rpcVacio = async (fn: string, args: Record<string, string>): Promise<void> => {
+  await una(supabaseAdmin().rpc(fn, args));
+};
+
+export const reservarIntentoAdmin = (id: string) => rpcBooleano('reservar_intento_admin', { p_usuario: id });
+export const confirmarIntentoAdmin = (id: string) => rpcVacio('confirmar_intento_admin', { p_usuario: id });
+
+const COLUMNAS_EMPLEADO = 'id, documento, nombres, apellidos, estado, pin_hash, sesion_version';
 
 export const buscarEmpleadoPorDocumento = (documento: string): Promise<EmpleadoFila | null> =>
   una(supabaseAdmin().from('empleados').select(COLUMNAS_EMPLEADO).eq('documento', documento).maybeSingle<EmpleadoFila>());
@@ -32,15 +40,10 @@ export const buscarEmpleadoPorDocumento = (documento: string): Promise<EmpleadoF
 export const buscarEmpleadoPorId = (id: string): Promise<EmpleadoFila | null> =>
   una(supabaseAdmin().from('empleados').select(COLUMNAS_EMPLEADO).eq('id', id).maybeSingle<EmpleadoFila>());
 
-export const registrarIntentoPin = (id: string, ok: boolean): Promise<string | null> =>
-  una(supabaseAdmin().rpc('registrar_intento_pin', { p_empleado: id, p_ok: ok }));
-
-export const ipPermitida = async (ip: string): Promise<boolean> =>
-  (await una<boolean>(supabaseAdmin().rpc('ip_permitida', { p_ip: ip }))) ?? false;
-
-export const registrarFalloIp = async (ip: string): Promise<void> => {
-  await una(supabaseAdmin().rpc('registrar_fallo_ip', { p_ip: ip }));
-};
+export const reservarIntentoPin = (id: string) => rpcBooleano('reservar_intento_pin', { p_empleado: id });
+export const confirmarIntentoPin = (id: string) => rpcVacio('confirmar_intento_pin', { p_empleado: id });
+export const reservarIntentoIp = (ip: string) => rpcBooleano('reservar_intento_ip', { p_ip: ip });
+export const liberarIntentoIp = (ip: string) => rpcVacio('liberar_intento_ip', { p_ip: ip });
 
 const COLUMNAS_DISPOSITIVO = 'id, nombre, proyecto_id, activo, codigo_expira_en';
 

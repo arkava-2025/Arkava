@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { verificarSecreto } from '@/lib/credenciales';
-import { buscarAdminPorEmail, registrarIntentoAdmin } from '@/lib/db/identidad';
+import { buscarAdminPorEmail, confirmarIntentoAdmin, reservarIntentoAdmin } from '@/lib/db/identidad';
 import { resolverLoginAdmin } from '@/lib/login-admin';
 import { safeNext } from '@/lib/safe-next';
 import { borrarCookie, guardarCookieSesion } from '@/lib/sesion';
@@ -17,8 +17,8 @@ export const iniciarSesion = async (_previo: EstadoLogin, datos: FormData): Prom
     {
       buscar: buscarAdminPorEmail,
       verificar: verificarSecreto,
-      registrarIntento: registrarIntentoAdmin,
-      ahora: new Date(),
+      reservarIntento: reservarIntentoAdmin,
+      confirmarIntento: confirmarIntentoAdmin,
     },
   );
   if (!resultado.ok) return { error: resultado.error };

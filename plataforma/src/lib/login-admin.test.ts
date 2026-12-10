@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MENSAJE_BLOQUEO, resolverLoginAdmin, type AdminFila } from './login-admin';
-
-const AHORA = new Date('2027-02-01T12:00:00Z');
+import { MENSAJE_ADMIN, resolverLoginAdmin, type AdminFila } from './login-admin';
 
 const admin = (cambios: Partial<AdminFila> = {}): AdminFila => ({
   id: 'a1',
@@ -10,84 +8,65 @@ const admin = (cambios: Partial<AdminFila> = {}): AdminFila => ({
   password_hash: 'hash-ana',
   activo: true,
   sesion_version: 1,
-  bloqueado_hasta: null,
   ...cambios,
 });
 
-const deps = (fila: AdminFila | null, passwordCorrecta = 'secreto-largo-1') => ({
+const deps = (fila: AdminFila | null, { permitido = true } = {}) => ({
   buscar: vi.fn(async () => fila),
-  verificar: vi.fn(async (pass: string, hash: string | null) => hash !== null && pass === passwordCorrecta),
-  registrarIntento: vi.fn(async () => null),
-  ahora: AHORA,
+  verificar: vi.fn(async (pass: string, hash: string | null) => hash !== null && pass === 'secreto-largo-1'),
+  reservarIntento: vi.fn(async () => permitido),
+  confirmarIntento: vi.fn(async () => {}),
 });
 
-const GENERICO = 'Correo o contraseña incorrectos.';
+const login = (email: string, password: string, d: ReturnType<typeof deps>) => resolverLoginAdmin({ email, password }, d);
 
 describe('resolverLoginAdmin', () => {
-  it('correo inexistente da error genérico y aun así corre bcrypt', async () => {
+  it('correo inexistente da el mensaje genérico y aun así corre bcrypt', async () => {
     const d = deps(null);
-    expect(await resolverLoginAdmin({ email: 'x@y.co', password: 'a' }, d)).toEqual({ ok: false, error: GENERICO });
+    expect(await login('x@y.co', 'a', d)).toEqual({ ok: false, error: MENSAJE_ADMIN });
     expect(d.verificar).toHaveBeenCalledWith('a', null);
   });
 
-  it('admin inactivo da error genérico', async () => {
+  it('admin inactivo da el mensaje genérico', async () => {
     const d = deps(admin({ activo: false }));
-    expect(await resolverLoginAdmin({ email: 'ana@arkava.com.co', password: 'secreto-largo-1' }, d)).toEqual({
-      ok: false,
-      error: GENERICO,
-    });
+    expect(await login('ana@arkava.com.co', 'secreto-largo-1', d)).toEqual({ ok: false, error: MENSAJE_ADMIN });
   });
 
-  it('bloqueado no verifica la contraseña', async () => {
-    const d = deps(admin({ bloqueado_hasta: '2027-02-01T12:10:00Z' }));
-    expect(await resolverLoginAdmin({ email: 'ana@arkava.com.co', password: 'secreto-largo-1' }, d)).toEqual({
-      ok: false,
-      error: MENSAJE_BLOQUEO,
-    });
-    expect(d.verificar).not.toHaveBeenCalled();
-  });
-
-  it('un bloqueo vencido ya no bloquea', async () => {
-    const d = deps(admin({ bloqueado_hasta: '2027-02-01T11:00:00Z' }));
-    const r = await resolverLoginAdmin({ email: 'ana@arkava.com.co', password: 'secreto-largo-1' }, d);
-    expect(r.ok).toBe(true);
-  });
-
-  it('contraseña mala registra el fallo', async () => {
+  it('el intento se reserva antes de verificar la contraseña', async () => {
     const d = deps(admin());
-    expect(await resolverLoginAdmin({ email: 'ana@arkava.com.co', password: 'otra' }, d)).toEqual({
-      ok: false,
-      error: GENERICO,
-    });
-    expect(d.registrarIntento).toHaveBeenCalledWith('a1', false);
+    await login('ana@arkava.com.co', 'otra', d);
+    expect(d.reservarIntento.mock.invocationCallOrder[0]).toBeLessThan(d.verificar.mock.invocationCallOrder[0]);
   });
 
-  it('el quinto fallo informa el bloqueo', async () => {
-    const d = deps(admin());
-    d.registrarIntento.mockResolvedValueOnce('2027-02-01T12:15:00Z' as never);
-    expect(await resolverLoginAdmin({ email: 'ana@arkava.com.co', password: 'otra' }, d)).toEqual({
-      ok: false,
-      error: MENSAJE_BLOQUEO,
-    });
+  it('bloqueado responde igual que una contraseña mala (no revela que el correo existe)', async () => {
+    const d = deps(admin(), { permitido: false });
+    expect(await login('ana@arkava.com.co', 'secreto-largo-1', d)).toEqual({ ok: false, error: MENSAJE_ADMIN });
+    // bcrypt contra el hash falso: mismo tiempo que un correo inexistente.
+    expect(d.verificar).toHaveBeenCalledWith('secreto-largo-1', null);
+    expect(d.confirmarIntento).not.toHaveBeenCalled();
   });
 
-  it('contraseña correcta entra y reinicia el contador', async () => {
+  it('contraseña mala no confirma el intento', async () => {
     const d = deps(admin());
-    const r = await resolverLoginAdmin({ email: 'ana@arkava.com.co', password: 'secreto-largo-1' }, d);
-    expect(r).toEqual({ ok: true, admin: admin() });
-    expect(d.registrarIntento).toHaveBeenCalledWith('a1', true);
+    expect(await login('ana@arkava.com.co', 'otra', d)).toEqual({ ok: false, error: MENSAJE_ADMIN });
+    expect(d.confirmarIntento).not.toHaveBeenCalled();
+  });
+
+  it('contraseña correcta entra y confirma el intento', async () => {
+    const d = deps(admin());
+    expect(await login('ana@arkava.com.co', 'secreto-largo-1', d)).toEqual({ ok: true, admin: admin() });
+    expect(d.confirmarIntento).toHaveBeenCalledWith('a1');
   });
 
   it('el correo se busca en minúsculas y sin espacios', async () => {
     const d = deps(admin());
-    await resolverLoginAdmin({ email: '  ANA@Arkava.com.co ', password: 'secreto-largo-1' }, d);
+    await login('  ANA@Arkava.com.co ', 'secreto-largo-1', d);
     expect(d.buscar).toHaveBeenCalledWith('ana@arkava.com.co');
   });
 
   it('campos vacíos no consultan la base', async () => {
     const d = deps(admin());
-    const r = await resolverLoginAdmin({ email: '', password: '' }, d);
-    expect(r.ok).toBe(false);
+    expect((await login('', '', d)).ok).toBe(false);
     expect(d.buscar).not.toHaveBeenCalled();
   });
 });

@@ -349,13 +349,13 @@ Configurables desde admin.
 Fallos de login por IP en `somos` y en el emparejamiento de tablets: `ip` (PK), `ventana_inicio`, `fallos`. 20 fallos dentro de 15 minutos → se rechaza hasta que la ventana venza.
 
 ### Funciones de bloqueo
-Atómicas en SQL (sirven aunque haya varias instancias del servidor). Solo `service_role` puede ejecutarlas.
+Modelo "reservar antes de verificar": cada intento se cuenta en un UPDATE atómico que además comprueba el bloqueo, **antes** de comparar el PIN o la contraseña. Así, peticiones simultáneas no pasan del tope. Un acierto se confirma después. Solo `service_role` puede ejecutarlas.
 
 | Función | Qué hace |
 |---|---|
-| `registrar_intento_admin(usuario, ok)` | Acierto reinicia; 5 fallos → bloqueo 15 min. Devuelve `bloqueado_hasta` |
-| `registrar_intento_pin(empleado, ok)` | Igual, más el tope diario de 10 → `infinity` |
-| `ip_permitida(ip)` / `registrar_fallo_ip(ip)` | Límite por IP |
+| `reservar_intento_admin(usuario)` / `confirmar_intento_admin` | 5 intentos → bloqueo 15 min. Devuelve si el intento cabe |
+| `reservar_intento_pin(empleado)` / `confirmar_intento_pin` | Igual, más el tope diario de 10 → `infinity`. Un acierto no cuenta para el día |
+| `reservar_intento_ip(ip)` / `liberar_intento_ip` | 20 en 15 min por IP; un acierto devuelve su intento |
 
 ## 9. Auditoría
 

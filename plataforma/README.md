@@ -52,4 +52,4 @@ pnpm crear-dispositivo <proyecto_id> "<nombre>"     # muestra el código de empa
 ## Jobs
 
 - **Keep-alive** (`vercel.json`): cron diario a `/api/keep-alive` para que Supabase free no pause el proyecto.
-- **Backup** (`../.github/workflows/backup-plataforma.yml`): `pg_dump` diario cifrado con gpg, artifact de 30 días. Secrets de GitHub: `SUPABASE_DB_URL` (session pooler) y `BACKUP_PASSPHRASE`.
+- **Backup** (`../.github/workflows/backup-plataforma.yml`): `pg_dump` diario cifrado con gpg, artifact de 30 días. Secrets de GitHub: `SUPABASE_DB_URL` (session pooler) y `BACKUP_PASSPHRASE`. El repo es público, así que cualquiera puede descargar el artifact: `BACKUP_PASSPHRASE` debe ser larga y aleatoria (`openssl rand -base64 48`), porque el dump trae los hashes de PINs de 4 dígitos.

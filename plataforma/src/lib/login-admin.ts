@@ -1,6 +1,6 @@
 /**
  * Reglas del login de admin, sin Next ni Supabase para poder probarlas.
- * Correo + contraseña; 5 fallos → 15 minutos (lo cuenta registrar_intento_admin en SQL).
+ * Correo + contraseña; 5 intentos → 15 minutos (reservar_intento_admin en SQL).
  */
 export interface AdminFila {
   id: string;
@@ -9,42 +9,41 @@ export interface AdminFila {
   password_hash: string;
   activo: boolean;
   sesion_version: number;
-  bloqueado_hasta: string | null;
 }
 
-export const MENSAJE_BLOQUEO = 'Demasiados intentos. Intenta de nuevo más tarde.';
-const MENSAJE_GENERICO = 'Correo o contraseña incorrectos.';
+/**
+ * Un solo mensaje para correo inexistente, contraseña mala y cuenta bloqueada:
+ * si el bloqueo tuviera mensaje propio, delataría qué correos existen.
+ */
+export const MENSAJE_ADMIN =
+  'Correo o contraseña incorrectos. Tras varios intentos fallidos el acceso se bloquea por unos minutos.';
 
-export type ResultadoLogin<T> = { ok: true } & T | { ok: false; error: string };
+/** El límite por IP no delata ninguna cuenta: puede decirlo claro. */
+export const MENSAJE_BLOQUEO_IP = 'Demasiados intentos desde esta conexión. Intenta de nuevo en 15 minutos.';
 
-/** Postgres devuelve 'infinity' para el bloqueo diario del PIN; en JS eso sería NaN. */
-export const estaBloqueado = (hasta: string | null, ahora: Date): boolean =>
-  hasta === 'infinity' || (hasta !== null && new Date(hasta).getTime() > ahora.getTime());
+export type ResultadoLogin<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export const resolverLoginAdmin = async (
   entrada: { email: string; password: string },
   deps: {
     buscar: (email: string) => Promise<AdminFila | null>;
     verificar: (password: string, hash: string | null) => Promise<boolean>;
-    registrarIntento: (id: string, ok: boolean) => Promise<string | null>;
-    ahora: Date;
+    /** Cuenta el intento y dice si cabe; atómico en SQL, antes de bcrypt. */
+    reservarIntento: (id: string) => Promise<boolean>;
+    confirmarIntento: (id: string) => Promise<void>;
   },
 ): Promise<ResultadoLogin<{ admin: AdminFila }>> => {
   const email = entrada.email.trim().toLowerCase();
   if (!email || !entrada.password) return { ok: false, error: 'Escribe tu correo y tu contraseña.' };
 
   const admin = await deps.buscar(email);
-  if (admin && estaBloqueado(admin.bloqueado_hasta, deps.ahora)) {
-    return { ok: false, error: MENSAJE_BLOQUEO };
-  }
+  const candidato = admin?.activo ? admin : null;
+  const permitido = candidato ? await deps.reservarIntento(candidato.id) : false;
 
-  // Se verifica aunque el admin no exista o esté inactivo: mismo tiempo de respuesta.
-  const ok = await deps.verificar(entrada.password, admin?.password_hash ?? null);
-  if (!admin || !admin.activo) return { ok: false, error: MENSAJE_GENERICO };
+  // Siempre corre bcrypt (contra el hash falso si no hay candidato): mismo tiempo de respuesta.
+  const ok = await deps.verificar(entrada.password, permitido && candidato ? candidato.password_hash : null);
+  if (!candidato || !ok) return { ok: false, error: MENSAJE_ADMIN };
 
-  const bloqueadoHasta = await deps.registrarIntento(admin.id, ok);
-  if (!ok) {
-    return { ok: false, error: estaBloqueado(bloqueadoHasta, deps.ahora) ? MENSAJE_BLOQUEO : MENSAJE_GENERICO };
-  }
-  return { ok: true, admin };
+  await deps.confirmarIntento(candidato.id);
+  return { ok: true, admin: candidato };
 };

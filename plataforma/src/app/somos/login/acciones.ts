@@ -5,9 +5,10 @@ import { clienteIp } from '@/lib/cliente-ip';
 import { verificarSecreto } from '@/lib/credenciales';
 import {
   buscarEmpleadoPorDocumento,
-  ipPermitida,
-  registrarFalloIp,
-  registrarIntentoPin,
+  confirmarIntentoPin,
+  liberarIntentoIp,
+  reservarIntentoIp,
+  reservarIntentoPin,
 } from '@/lib/db/identidad';
 import { resolverLoginSomos } from '@/lib/login-somos';
 import { safeNext } from '@/lib/safe-next';
@@ -27,10 +28,10 @@ export const iniciarSesion = async (_previo: EstadoLogin, datos: FormData): Prom
     {
       buscar: buscarEmpleadoPorDocumento,
       verificar: verificarSecreto,
-      registrarIntento: registrarIntentoPin,
-      ipPermitida,
-      registrarFalloIp,
-      ahora: new Date(),
+      reservarIntento: reservarIntentoPin,
+      confirmarIntento: confirmarIntentoPin,
+      reservarIp: reservarIntentoIp,
+      liberarIp: liberarIntentoIp,
     },
   );
   if (!resultado.ok) return { error: resultado.error };

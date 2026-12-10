@@ -2,10 +2,11 @@
  * Reglas del login de Somos Arkava: cédula + PIN de 4 dígitos (el mismo de la
  * tablet). Un PIN tan corto en internet exige tres frenos: por empleado
  * (5 → 15 min, 10 en el día → hasta que admin lo restablezca), por IP y un
- * mensaje que no revele si la cédula existe.
+ * mensaje que no revele si la cédula existe. Los intentos se reservan en SQL
+ * antes de bcrypt, así peticiones simultáneas no pasan del tope.
  */
 import { normalizarDocumento, pinValido } from './credenciales';
-import { estaBloqueado, MENSAJE_BLOQUEO, type ResultadoLogin } from './login-admin';
+import { MENSAJE_BLOQUEO_IP, type ResultadoLogin } from './login-admin';
 import type { CargaSesion } from './sesion-token';
 
 export interface EmpleadoFila {
@@ -16,47 +17,37 @@ export interface EmpleadoFila {
   estado: 'activo' | 'inactivo' | 'retirado';
   pin_hash: string | null;
   sesion_version: number;
-  pin_bloqueado_hasta: string | null;
 }
 
-const MENSAJE_GENERICO = 'Cédula o PIN incorrectos.';
+export const MENSAJE_SOMOS =
+  'Cédula o PIN incorrectos. Tras varios intentos fallidos el acceso se bloquea por un tiempo.';
 
 export const resolverLoginSomos = async (
   entrada: { documento: string; pin: string; ip: string },
   deps: {
     buscar: (documento: string) => Promise<EmpleadoFila | null>;
     verificar: (pin: string, hash: string | null) => Promise<boolean>;
-    registrarIntento: (id: string, ok: boolean) => Promise<string | null>;
-    ipPermitida: (ip: string) => Promise<boolean>;
-    registrarFalloIp: (ip: string) => Promise<void>;
-    ahora: Date;
+    reservarIntento: (id: string) => Promise<boolean>;
+    confirmarIntento: (id: string) => Promise<void>;
+    reservarIp: (ip: string) => Promise<boolean>;
+    liberarIp: (ip: string) => Promise<void>;
   },
 ): Promise<ResultadoLogin<{ empleado: EmpleadoFila }>> => {
-  if (!(await deps.ipPermitida(entrada.ip))) return { ok: false, error: MENSAJE_BLOQUEO };
+  if (!(await deps.reservarIp(entrada.ip))) return { ok: false, error: MENSAJE_BLOQUEO_IP };
 
   const documento = normalizarDocumento(entrada.documento);
-  if (!documento || !pinValido(entrada.pin)) {
-    await deps.registrarFalloIp(entrada.ip);
-    return { ok: false, error: MENSAJE_GENERICO };
-  }
+  if (!documento || !pinValido(entrada.pin)) return { ok: false, error: MENSAJE_SOMOS };
 
   const empleado = await deps.buscar(documento);
-  if (empleado && estaBloqueado(empleado.pin_bloqueado_hasta, deps.ahora)) {
-    return { ok: false, error: MENSAJE_BLOQUEO };
-  }
+  const candidato = empleado?.estado === 'activo' ? empleado : null;
+  const permitido = candidato ? await deps.reservarIntento(candidato.id) : false;
 
-  const ok = await deps.verificar(entrada.pin, empleado?.pin_hash ?? null);
-  if (!empleado || empleado.estado !== 'activo') {
-    await deps.registrarFalloIp(entrada.ip);
-    return { ok: false, error: MENSAJE_GENERICO };
-  }
+  const ok = await deps.verificar(entrada.pin, permitido && candidato ? candidato.pin_hash : null);
+  if (!candidato || !ok) return { ok: false, error: MENSAJE_SOMOS };
 
-  const bloqueadoHasta = await deps.registrarIntento(empleado.id, ok);
-  if (!ok) {
-    await deps.registrarFalloIp(entrada.ip);
-    return { ok: false, error: estaBloqueado(bloqueadoHasta, deps.ahora) ? MENSAJE_BLOQUEO : MENSAJE_GENERICO };
-  }
-  return { ok: true, empleado };
+  await deps.confirmarIntento(candidato.id);
+  await deps.liberarIp(entrada.ip);
+  return { ok: true, empleado: candidato };
 };
 
 /** Una cookie de 30 días deja de servir si el empleado sale o le cambian el PIN. */

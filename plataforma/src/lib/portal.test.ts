@@ -54,8 +54,13 @@ describe('decidirRuta', () => {
     expect(ruta('obra.arkava.com.co', '/emparejar', false)).toEqual({ tipo: 'reescribir', destino: '/obra/emparejar' });
   });
 
-  it('la pantalla de login con cookie redirige al inicio', () => {
-    expect(ruta('admin.arkava.com.co', '/login', true)).toEqual({ tipo: 'redirigir', destino: '/' });
+  it('la pantalla de login siempre se sirve aunque haya cookie (sesión revocada no hace bucle)', () => {
+    // Una cookie con firma válida puede pertenecer a una sesión revocada (PIN cambiado,
+    // usuario desactivado, tablet re-emparejada): el guard la manda al login y el
+    // login no puede devolverla al inicio, o el navegador entra en bucle.
+    expect(ruta('admin.arkava.com.co', '/login', true)).toEqual({ tipo: 'reescribir', destino: '/admin/login' });
+    expect(ruta('somos.arkava.com.co', '/login', true)).toEqual({ tipo: 'reescribir', destino: '/somos/login' });
+    expect(ruta('obra.arkava.com.co', '/emparejar', true)).toEqual({ tipo: 'reescribir', destino: '/obra/emparejar' });
   });
 
   it('las carpetas internas nunca se sirven directo', () => {

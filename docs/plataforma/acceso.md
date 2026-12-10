@@ -31,7 +31,7 @@ Diferencia con Comfort: allí hay un solo usuario en variables de entorno y rate
 - Como un PIN de 4 dígitos es débil en internet:
   - Bloqueo por cédula: 5 intentos fallidos → 15 minutos; 10 en el día → bloqueado hasta que admin lo restablezca.
   - Límite adicional por IP: 20 fallos en 15 minutos (tabla `limites_ip`), también para el emparejamiento de tablets.
-  - Mensaje de error genérico ("cédula o PIN incorrectos").
+  - Mensaje de error único para cédula inexistente, PIN errado y cuenta bloqueada ("Cédula o PIN incorrectos. Tras varios intentos fallidos el acceso se bloquea por un tiempo."): un mensaje propio de bloqueo delataría qué cédulas existen. El límite por IP sí tiene mensaje propio.
 - Sesión: 30 días en el celular del empleado (se revoca con `sesion_version`).
 - Solo ve su propia información; toda consulta filtra por el `empleado_id` de la sesión.
 - Primer ingreso: admin entrega un PIN temporal y el empleado lo cambia.
@@ -53,7 +53,7 @@ Tres niveles:
 | somos | `/login` | redirige a `/login?next=<ruta>` |
 | obra | `/emparejar` | redirige a `/emparejar` |
 
-Las carpetas internas (`/admin`, `/somos`, `/obra`) responden 404 si se piden directo. `/api/*` no pasa por el enrutamiento de portales.
+La pantalla de acceso se sirve aunque haya cookie: una cookie firmada puede ser de una sesión revocada y devolverla al inicio haría un bucle de redirecciones. Las carpetas internas (`/admin`, `/somos`, `/obra`) responden 404 si se piden directo. `/api/*` no pasa por el enrutamiento de portales.
 
 ## Cambios al modelo
 
