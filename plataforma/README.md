@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plataforma interna Arkava
 
-## Getting Started
+Una sola app Next.js para los tres portales internos. Visión y reglas de negocio en [`../docs/VISION-2027.md`](../docs/VISION-2027.md); arquitectura, acceso y modelo de datos en [`../docs/plataforma/`](../docs/plataforma/README.md).
 
-First, run the development server:
+| Portal | Producción | Local |
+|---|---|---|
+| Admin | `admin.arkava.com.co` | http://admin.localhost:3000 |
+| Somos Arkava | `somos.arkava.com.co` | http://somos.localhost:3000 |
+| Obra (tablet) | `obra.arkava.com.co` | http://obra.localhost:3000 |
+
+`src/proxy.ts` lee el host y reescribe a `src/app/admin`, `src/app/somos` o `src/app/obra`. Cualquier otro host responde 404.
+
+## Correr en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+cp .env.example .env.local   # completar las 4 variables
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Qué es |
+|---|---|
+| `AUTH_SECRET` | Firma de las sesiones (≥ 32 caracteres): `openssl rand -base64 48` |
+| `SUPABASE_URL` | `https://mzidqzyiefonlkysjvrr.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret key del proyecto (`sb_secret_…`). Solo servidor |
+| `CRON_SECRET` | Protege `/api/keep-alive`: `openssl rand -base64 48` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm test
+```
 
-## Learn More
+Las migraciones se prueban con PGlite (Postgres en memoria): no hace falta Docker ni Postgres local.
 
-To learn more about Next.js, take a look at the following resources:
+## Base de datos
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Migraciones en `supabase/migrations/`. Para aplicarlas al proyecto en la nube:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+supabase link --project-ref mzidqzyiefonlkysjvrr   # pide la contraseña de la base
+supabase db push
+```
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+pnpm crear-admin <email> "<nombre>"                 # pide la contraseña sin mostrarla
+pnpm crear-dispositivo <proyecto_id> "<nombre>"     # muestra el código de emparejamiento (15 min)
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Jobs
+
+- **Keep-alive** (`vercel.json`): cron diario a `/api/keep-alive` para que Supabase free no pause el proyecto.
+- **Backup** (`../.github/workflows/backup-plataforma.yml`): `pg_dump` diario cifrado con gpg, artifact de 30 días. Secrets de GitHub: `SUPABASE_DB_URL` (session pooler) y `BACKUP_PASSPHRASE`.

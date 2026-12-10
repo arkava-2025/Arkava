@@ -58,7 +58,8 @@ Un solo rol admin: todos los administradores ven todo. No se usa Supabase Auth.
 | `fecha_ingreso`, `fecha_retiro` | date | |
 | `estado` | enum `activo`, `inactivo`, `retirado` | Retirar ≠ borrar: el historial se conserva |
 | `pin_hash` | text | PIN de 4 dígitos para marcar (hash con sal, nunca en claro). No puede derivarse de la cédula |
-| `pin_intentos_fallidos`, `pin_bloqueado_hasta` | int, timestamptz | Bloqueo temporal tras varios intentos |
+| `pin_intentos_fallidos`, `pin_bloqueado_hasta` | int, timestamptz | 5 fallos → 15 min. `infinity` = bloqueado hasta que admin restablezca |
+| `pin_fallos_dia`, `pin_fallos_fecha` | int, date | Tope diario: 10 fallos en el día (hora de Bogotá) → `pin_bloqueado_hasta = infinity` |
 | `sesion_version` | int | Revoca sus sesiones de `somos` |
 
 ### `horarios_especiales`
@@ -343,6 +344,18 @@ Configurables desde admin.
 
 ### `alertas`
 `regla_id`, `empleado_id`, `periodo` ("2027-02"), `valor`, `estado` (`nueva`, `vista`, `atendida`), `nota`. Única por (`regla_id`, `empleado_id`, `periodo`).
+
+### `limites_ip`
+Fallos de login por IP en `somos` y en el emparejamiento de tablets: `ip` (PK), `ventana_inicio`, `fallos`. 20 fallos dentro de 15 minutos → se rechaza hasta que la ventana venza.
+
+### Funciones de bloqueo
+Atómicas en SQL (sirven aunque haya varias instancias del servidor). Solo `service_role` puede ejecutarlas.
+
+| Función | Qué hace |
+|---|---|
+| `registrar_intento_admin(usuario, ok)` | Acierto reinicia; 5 fallos → bloqueo 15 min. Devuelve `bloqueado_hasta` |
+| `registrar_intento_pin(empleado, ok)` | Igual, más el tope diario de 10 → `infinity` |
+| `ip_permitida(ip)` / `registrar_fallo_ip(ip)` | Límite por IP |
 
 ## 9. Auditoría
 

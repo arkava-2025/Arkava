@@ -30,7 +30,7 @@ Diferencia con Comfort: allí hay un solo usuario en variables de entorno y rate
 - **Usuario:** cédula + PIN de 4 dígitos (el mismo de marcación).
 - Como un PIN de 4 dígitos es débil en internet:
   - Bloqueo por cédula: 5 intentos fallidos → 15 minutos; 10 en el día → bloqueado hasta que admin lo restablezca.
-  - Límite adicional por IP.
+  - Límite adicional por IP: 20 fallos en 15 minutos (tabla `limites_ip`), también para el emparejamiento de tablets.
   - Mensaje de error genérico ("cédula o PIN incorrectos").
 - Sesión: 30 días en el celular del empleado (se revoca con `sesion_version`).
 - Solo ve su propia información; toda consulta filtra por el `empleado_id` de la sesión.
@@ -39,11 +39,21 @@ Diferencia con Comfort: allí hay un solo usuario en variables de entorno y rate
 ### `obra.arkava.com.co` (tablet)
 Tres niveles:
 
-1. **Emparejar la tablet (una vez).** Admin crea el dispositivo y genera un código de emparejamiento de un solo uso. Se ingresa en la tablet y queda una cookie de dispositivo de larga duración (1 año) ligada a `dispositivo_id`. Desactivar el dispositivo en admin la invalida.
+1. **Emparejar la tablet (una vez).** Admin crea el dispositivo y genera un código de emparejamiento de un solo uso (8 caracteres sin `0/O/1/I`, vence en 15 minutos, se guarda como sha256). Ruta: `obra.arkava.com.co/emparejar`. La cookie `ark_obra` lleva un token aleatorio; en la base solo queda su sha256. Se ingresa en la tablet y queda una cookie de dispositivo de larga duración (1 año) ligada a `dispositivo_id`. Desactivar el dispositivo en admin la invalida.
 2. **Marcar asistencia (cualquier empleado asignado).** Toca su tarjeta + PIN + foto. No crea sesión: es una acción puntual que el servidor valida.
 3. **Modo encargado.** El encargado de la obra digita **su PIN** para desbloquear el reporte de avances y novedades. Sesión corta (10 minutos sin uso). Lo reportado queda firmado con su `empleado_id`.
 
 **Sin internet:** la tablet **no guarda hashes de PIN** (si se la roban, no expone los PIN que también sirven para entrar a `somos`). La marcación se guarda con la tarjeta elegida, la hora y la foto, y queda `en_revision`; admin la valida con la foto al sincronizar. El modo encargado requiere conexión.
+
+## Rutas de acceso
+
+| Portal | Pantalla de acceso | Sin sesión |
+|---|---|---|
+| admin | `/login` | redirige a `/login?next=<ruta>` |
+| somos | `/login` | redirige a `/login?next=<ruta>` |
+| obra | `/emparejar` | redirige a `/emparejar` |
+
+Las carpetas internas (`/admin`, `/somos`, `/obra`) responden 404 si se piden directo. `/api/*` no pasa por el enrutamiento de portales.
 
 ## Cambios al modelo
 

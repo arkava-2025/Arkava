@@ -19,6 +19,8 @@
 
 **Listo cuando:** un admin entra a `admin.arkava.com.co`; las otras dos URLs muestran su login.
 
+**Estado (2026-12-10):** código hecho en la rama `feat/plataforma-f0` (plan: [`../superpowers/plans/2026-12-09-plataforma-fase-0.md`](../superpowers/plans/2026-12-09-plataforma-fase-0.md)): app, migraciones, enrutamiento por host, login de los tres portales, keep-alive y backup cifrado. Proyecto Supabase `arkava-plataforma` creado (São Paulo, org propia de Arkava). Falta: aplicar migraciones (`supabase db push`), proyecto Vercel, CNAME en Hostinger, redirecciones desde la web y el primer admin.
+
 ## Fase 1 — Admin núcleo: empleados y proyectos
 **Objetivo:** reemplazar las listas sueltas por datos estructurados.
 
