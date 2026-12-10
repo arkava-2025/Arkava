@@ -23,3 +23,5 @@ export const ETIQUETAS_PROYECTO: Record<TipoProyecto | EstadoProyecto | UnidadMe
   trabajador: 'Trabajador',
   encargado: 'Encargado',
 };
+
+export const COLOR_ESTADO_PROYECTO = { planeado: 'ambar', activo: 'verde', pausado: 'gris', terminado: 'gris' } as const;
