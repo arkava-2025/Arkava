@@ -9,6 +9,8 @@ const ENLACES: [string, string][] = [
   ['/empleados', 'Empleados'],
   ['/proyectos', 'Obras'],
   ['/asistencia', 'Asistencia'],
+  ['/avances', 'Avances'],
+  ['/novedades', 'Novedades'],
   ['/actividades', 'Actividades'],
   ['/festivos', 'Festivos'],
   ['/tablets', 'Tablets'],
