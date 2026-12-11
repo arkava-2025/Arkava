@@ -22,6 +22,14 @@ Portal de obra. URL: `obra.arkava.com.co` (redirección desde `www.arkava.com.co
 - Sin internet: la marcación se guarda con tarjeta, hora y foto (sin validar PIN en la tablet) y queda para revisión. El modo encargado necesita conexión.
 - **V1.5:** reconocimiento facial tras un piloto en silencio; el PIN queda de respaldo.
 
+### Cómo se marca (F2a, construido)
+1. La tablet muestra las tarjetas del equipo asignado **hoy** a su obra (encargado primero), con el estado del día ("Sin marcar", "Entró 6:58", "Salió 4:35").
+2. El empleado toca su tarjeta: se abre la cámara frontal y un teclado grande.
+3. Digita su PIN; al 4.º dígito se toma la foto y se registra. La primera marcación del día es la entrada y la segunda la salida.
+4. Pantalla de confirmación: "Entrada 6:58 · A tiempo" (o "A tiempo, sin puntos", "Tarde", "Tarde: habrá llamado de atención").
+5. **Sin internet:** tarjeta → "Tomar foto y marcar", sin PIN. Queda guardada en la tablet y se envía sola al volver la red, en revisión.
+6. La tablet se puede instalar como app ("Agregar a pantalla de inicio") y abre aunque no haya internet.
+
 ## 4. Cómo está construido
 Datos en Supabase (ver [VISION-2027](../VISION-2027.md#stack)). Fotos en bucket privado.
 

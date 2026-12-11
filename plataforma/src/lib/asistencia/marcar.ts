@@ -1,0 +1,120 @@
+/**
+ * Reglas para registrar una marcación de la tablet. Sin Next ni Supabase: la
+ * ruta /api/obra/marcaciones arma las dependencias reales.
+ */
+import { pinValido } from '@/lib/credenciales';
+import { hoyBogota } from '@/lib/fechas';
+import { clasificarLlegada, ETIQUETA_LLEGADA, horaBogota } from './llegada';
+
+/** Error de negocio que viene de la base (raise exception): su mensaje ya está en español. */
+export class ErrorNegocio extends Error {}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const MAX_FOTO_BYTES = 200 * 1024;
+const MAX_ATRASO_OFFLINE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface EntradaMarcacion {
+  id: string;
+  empleadoId: string;
+  pin?: string;
+  foto: Uint8Array;
+  horaDispositivo: string;
+  offline: boolean;
+}
+
+export interface Registro {
+  id: string;
+  tipo: 'entrada' | 'salida';
+  hora: string;
+  estado: 'valida' | 'en_revision' | 'rechazada';
+  nueva: boolean;
+}
+
+export interface DepsMarcacion {
+  dispositivo: { id: string; proyecto_id: string | null } | null;
+  proyecto: { hora_entrada: string; corte_puntos_min: number; corte_tarde_min: number; corte_grave_min: number } | null;
+  asignadoHoy: (empleadoId: string, proyectoId: string, fecha: string) => Promise<boolean>;
+  buscarPinHash: (empleadoId: string) => Promise<string | null>;
+  verificar: (pin: string, hash: string | null) => Promise<boolean>;
+  reservarIntento: (empleadoId: string) => Promise<boolean>;
+  confirmarIntento: (empleadoId: string) => Promise<void>;
+  subirFoto: (ruta: string, foto: Uint8Array) => Promise<void>;
+  registrar: (r: {
+    id: string;
+    empleadoId: string;
+    proyectoId: string;
+    dispositivoId: string;
+    horaDispositivo: string;
+    offline: boolean;
+    fotoPath: string;
+  }) => Promise<Registro>;
+  ahora: Date;
+}
+
+export interface Respuesta {
+  status: number;
+  cuerpo: Record<string, unknown>;
+}
+
+const error = (status: number, mensaje: string): Respuesta => ({ status, cuerpo: { error: mensaje } });
+
+export const procesarMarcacion = async (e: EntradaMarcacion, d: DepsMarcacion): Promise<Respuesta> => {
+  // 401 = la tablet no puede operar ahora: la cola sin conexión se conserva hasta que se resuelva.
+  if (!d.dispositivo) return error(401, 'Esta tablet no está emparejada.');
+  if (!d.dispositivo.proyecto_id || !d.proyecto) return error(401, 'Esta tablet no tiene obra asignada.');
+  if (!UUID.test(e.id) || !UUID.test(e.empleadoId)) return error(400, 'Marcación inválida.');
+  if (e.foto.length === 0 || e.foto.length > MAX_FOTO_BYTES) return error(400, 'La foto no llegó bien. Intenta de nuevo.');
+
+  const horaDispositivo = new Date(e.horaDispositivo);
+  if (Number.isNaN(horaDispositivo.getTime())) return error(400, 'Marcación inválida.');
+  if (e.offline) {
+    const atraso = d.ahora.getTime() - horaDispositivo.getTime();
+    // Un reloj adelantado no invalida la marcación (queda en revisión); solo se descarta lo absurdo.
+    if (atraso > MAX_ATRASO_OFFLINE_MS || atraso < -24 * 60 * 60_000) return error(400, 'La marcación guardada es demasiado antigua o tiene la hora mal.');
+  } else if (!e.pin || !pinValido(e.pin)) {
+    return error(400, 'Escribe tu PIN de 4 dígitos.');
+  }
+
+  const proyectoId = d.dispositivo.proyecto_id;
+  // Sin conexión el día es el del dispositivo; en línea, el del servidor.
+  const fecha = e.offline ? hoyBogota(horaDispositivo) : hoyBogota(d.ahora);
+  if (!(await d.asignadoHoy(e.empleadoId, proyectoId, fecha))) return error(403, 'No estás asignado a esta obra hoy.');
+
+  if (!e.offline) {
+    if (!(await d.reservarIntento(e.empleadoId))) return error(423, 'PIN bloqueado por intentos. Pide ayuda al encargado.');
+    const ok = await d.verificar(e.pin as string, await d.buscarPinHash(e.empleadoId));
+    if (!ok) return error(403, 'PIN incorrecto.');
+    await d.confirmarIntento(e.empleadoId);
+  }
+
+  const fotoPath = `${fecha}/${proyectoId}/${e.id}.jpg`;
+  await d.subirFoto(fotoPath, e.foto);
+
+  let r: Registro;
+  try {
+    r = await d.registrar({
+      id: e.id,
+      empleadoId: e.empleadoId,
+      proyectoId,
+      dispositivoId: d.dispositivo.id,
+      horaDispositivo: e.horaDispositivo,
+      offline: e.offline,
+      fotoPath,
+    });
+  } catch (err) {
+    if (err instanceof ErrorNegocio) return error(409, err.message);
+    throw err;
+  }
+
+  const hora = horaBogota(r.hora);
+  return {
+    status: 200,
+    cuerpo: {
+      tipo: r.tipo,
+      hora,
+      ...(r.tipo === 'entrada' ? { llegada: ETIQUETA_LLEGADA[clasificarLlegada(hora, d.proyecto)] } : {}),
+      estado: r.estado,
+      nueva: r.nueva,
+    },
+  };
+};

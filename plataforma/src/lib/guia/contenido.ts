@@ -1,0 +1,306 @@
+/**
+ * Contenido de la guía de uso de los portales (/guia en admin).
+ * Son datos, no pantallas: al terminar cada fase se actualiza aquí y se pasa
+ * la sección de 'proximamente' a 'disponible'.
+ */
+
+export type EstadoSeccion = 'disponible' | 'proximamente';
+
+export interface SeccionGuia {
+  id: string;
+  titulo: string;
+  estado: EstadoSeccion;
+  /** Fase en la que llega, si aún no está disponible. */
+  fase?: string;
+  intro?: string;
+  pasos: string[];
+  enlaces?: { texto: string; ruta: string }[];
+}
+
+export interface PortalGuia {
+  id: 'admin' | 'obra' | 'somos';
+  titulo: string;
+  url: string;
+  paraQuien: string;
+  resumen: string;
+  secciones: SeccionGuia[];
+}
+
+/** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia'];
+
+export const GUIA: PortalGuia[] = [
+  {
+    id: 'admin',
+    titulo: 'Admin',
+    url: 'admin.arkava.com.co',
+    paraQuien: 'Administración de Arkava',
+    resumen:
+      'Aquí se carga y se controla todo: empleados, obras, equipos, actividades y festivos. Todos los administradores ven toda la información y cada cambio sensible queda registrado con quién lo hizo.',
+    secciones: [
+      {
+        id: 'entrar',
+        titulo: 'Entrar al panel',
+        estado: 'disponible',
+        pasos: [
+          'Abre admin.arkava.com.co y entra con tu correo y contraseña.',
+          'Después de 5 intentos fallidos la cuenta se bloquea 15 minutos.',
+          'La sesión dura 8 horas. Usa "Salir" al terminar si el computador es compartido.',
+          'Los administradores nuevos los crea quien tenga acceso técnico (comando crear-admin). Pronto se podrá hacer desde el panel.',
+        ],
+      },
+      {
+        id: 'empleados',
+        titulo: 'Crear y gestionar empleados',
+        estado: 'disponible',
+        intro: 'La ficha del empleado reúne todo lo que antes estaba regado en el Excel.',
+        pasos: [
+          'Empleados → "Nuevo empleado". Llena datos personales, tipo de pago (por día, destajo o mixto), contrato y tarifa. La cuenta de pago es opcional y se puede agregar después.',
+          'La cédula se puede escribir con o sin puntos. Si ya existe, el sistema avisa.',
+          'Las tarifas no se editan: en la ficha usa "Nueva tarifa" con la fecha desde la que aplica. Así queda el historial. Las casillas de hora extra, dominical y festivo vacías se calcularán por ley en la nómina.',
+          'Un contrato nuevo cierra el anterior el día previo a su inicio.',
+          'La cuenta de pago siempre debe ser del propio empleado. En Nequi el número es el celular (10 dígitos).',
+        ],
+        enlaces: [
+          { texto: 'Ver empleados', ruta: '/empleados' },
+          { texto: 'Nuevo empleado', ruta: '/empleados/nuevo' },
+        ],
+      },
+      {
+        id: 'pin',
+        titulo: 'Entregar el PIN a un empleado',
+        estado: 'disponible',
+        intro: 'El PIN de 4 dígitos sirve para marcar en la tablet y para entrar a Somos Arkava.',
+        pasos: [
+          'En la ficha del empleado, sección PIN → "Generar PIN" (o "Restablecer PIN" si ya tenía).',
+          'El PIN aparece una sola vez en pantalla. Entrégaselo al empleado en persona y luego pulsa "Ya lo entregué".',
+          'Nadie más puede volver a verlo: si lo olvida, se genera uno nuevo.',
+          'Restablecer el PIN también desbloquea al empleado y cierra sus sesiones abiertas.',
+        ],
+      },
+      {
+        id: 'horarios',
+        titulo: 'Horarios especiales',
+        estado: 'disponible',
+        pasos: [
+          'Para alguien que entra o sale a otra hora de forma permanente (por ejemplo, estudia los martes): ficha del empleado → "Agregar horario".',
+          'Elige los días, la hora de entrada y/o salida, el motivo y desde cuándo aplica.',
+          'Mientras esté vigente no se le restan puntos por ese horario.',
+          '"Terminar" lo deja sin efecto desde hoy; uno programado a futuro se cancela.',
+        ],
+      },
+      {
+        id: 'retiro',
+        titulo: 'Retirar o reactivar a un empleado',
+        estado: 'disponible',
+        pasos: [
+          'Ficha del empleado → "Retirar empleado", con fecha y motivo.',
+          'Retirar no borra nada: cierra su contrato, su asignación a obra, su PIN y sus sesiones. El historial se conserva.',
+          'Para reactivarlo: "Reactivar empleado". Vuelve sin contrato ni PIN: regístrale un contrato y genérale un PIN nuevo.',
+        ],
+      },
+      {
+        id: 'obras',
+        titulo: 'Crear una obra y su horario',
+        estado: 'disponible',
+        pasos: [
+          'Obras → "Nueva obra". El código (ARK-año-número) se asigna solo.',
+          'Por defecto la entrada es a las 7:00 y la salida a las 16:30, con cortes de 10, 20 y 30 minutos: hasta las 7:10 suma puntos, desde las 7:20 resta por minuto y después de las 7:30 hay llamado de atención. Todo se puede cambiar por obra.',
+          'Marcar la obra como "Terminado" cierra hoy la asignación de todo su equipo.',
+        ],
+        enlaces: [
+          { texto: 'Ver obras', ruta: '/proyectos' },
+          { texto: 'Nueva obra', ruta: '/proyectos/nuevo' },
+        ],
+      },
+      {
+        id: 'equipo',
+        titulo: 'Asignar el equipo y el encargado',
+        estado: 'disponible',
+        pasos: [
+          'Ficha de la obra → "Asignar empleado". El selector muestra en qué obra está hoy cada persona.',
+          'Elige la fecha desde la que trabaja ahí y el rol (trabajador o encargado). Si estaba en otra obra, esa se cierra sola el día anterior.',
+          'Una persona está en una sola obra por día y cada obra tiene un solo encargado. Si las fechas chocan, el sistema avisa.',
+          'Una asignación a futuro aparece en "Programadas" y se puede cancelar. Para sacar a alguien de la obra usa "Terminar" con su último día.',
+        ],
+        enlaces: [{ texto: 'Ver obras', ruta: '/proyectos' }],
+      },
+      {
+        id: 'actividades',
+        titulo: 'Actividades y valores de destajo',
+        estado: 'disponible',
+        pasos: [
+          'Actividades: crea el catálogo general (por ejemplo "Pintura de muros", en m²). No se borran, se desactivan.',
+          'En la ficha de cada obra → "Agregar actividad", con su meta y su valor unitario para esa obra. Si aún no tienes el valor, déjalo vacío: queda "Por definir".',
+          'Para repetir una actividad en la misma obra, usa una descripción distinta (por ejemplo "piso 2").',
+          'El encargado reportará cantidades sin ver los precios.',
+        ],
+        enlaces: [{ texto: 'Catálogo de actividades', ruta: '/actividades' }],
+      },
+      {
+        id: 'festivos',
+        titulo: 'Festivos',
+        estado: 'disponible',
+        pasos: [
+          'Festivos → elige el año → "Generar festivos". Se calculan con las reglas de Colombia (Ley Emiliani y Semana Santa).',
+          'Puedes agregar un día extra (por ejemplo un día cívico) o quitar uno.',
+          'Los festivos funcionan como el domingo: trabajar suma puntos y no trabajar nunca resta.',
+        ],
+        enlaces: [{ texto: 'Festivos', ruta: '/festivos' }],
+      },
+      {
+        id: 'tablets',
+        titulo: 'Emparejar y desactivar tablets',
+        estado: 'proximamente',
+        fase: 'F2c',
+        pasos: [
+          'Mientras llega al panel, la tablet la crea quien tenga acceso técnico (comando crear-dispositivo), que entrega un código de 8 caracteres válido por 15 minutos.',
+          'Pronto: crear la tablet, generar el código, cambiarla de obra y desactivarla (si se pierde) desde el panel.',
+        ],
+      },
+      {
+        id: 'revision',
+        titulo: 'Revisar marcaciones, jornadas y avances',
+        estado: 'proximamente',
+        fase: 'F2c',
+        pasos: [
+          'Marcaciones del día por obra con su foto, y las hechas sin internet para aprobarlas o rechazarlas.',
+          'Medición de avances: lo que reportó el encargado frente a lo que mide administración.',
+        ],
+      },
+      {
+        id: 'puntos',
+        titulo: 'Puntos, memorandos y alertas',
+        estado: 'proximamente',
+        fase: 'F3',
+        pasos: ['Cada noche el sistema cerrará el día: puntos, tardanzas, ausencias y llamados de atención propuestos para revisar.'],
+      },
+    ],
+  },
+  {
+    id: 'obra',
+    titulo: 'Obra (tablet)',
+    url: 'obra.arkava.com.co',
+    paraQuien: 'Tablet fija en cada obra, a cargo del encargado',
+    resumen:
+      'Cada obra tiene una tablet donde su equipo marca entrada y salida con el PIN; la tablet toma una foto en cada marcación. El encargado también la usará para reportar avances y novedades.',
+    secciones: [
+      {
+        id: 'emparejar',
+        titulo: 'Preparar la tablet (una sola vez)',
+        estado: 'disponible',
+        pasos: [
+          'En la tablet, abre obra.arkava.com.co con Chrome y escribe el código de emparejamiento (vence en 15 minutos).',
+          'La tablet queda ligada a su obra durante un año.',
+          'Instálala como app: menú de Chrome → "Agregar a pantalla de inicio". Así abre a pantalla completa. Para que abra sin internet, ábrela al menos una vez más con conexión después de emparejarla.',
+          'La primera vez, permite el uso de la cámara.',
+        ],
+      },
+      {
+        id: 'marcar',
+        titulo: 'Marcar entrada y salida',
+        estado: 'disponible',
+        pasos: [
+          'La pantalla muestra a quienes están asignados hoy a esa obra. Cada uno toca su nombre.',
+          'Escribe su PIN de 4 dígitos. Al cuarto dígito la tablet toma la foto y registra.',
+          'La primera marcación del día es la entrada y la segunda la salida. Una tercera no se permite.',
+          'La pantalla confirma, por ejemplo "Entrada 06:58" y debajo el nombre y "A tiempo". Si alguien no aparece en la lista, no está asignado hoy a esa obra: asígnalo desde admin y en máximo 5 minutos aparece en la tablet (o recárgala).',
+        ],
+      },
+      {
+        id: 'mensajes',
+        titulo: 'Qué significa cada mensaje',
+        estado: 'disponible',
+        pasos: [
+          '"A tiempo": llegó hasta el corte de puntos (por defecto 7:10).',
+          '"A tiempo, sin puntos": llegó entre los dos primeros cortes (7:10 a 7:20).',
+          '"Tarde": llegó después del corte de tardanza (7:20); resta un punto por minuto.',
+          '"Tarde: habrá llamado de atención": llegó después del último corte (7:30).',
+          '"PIN incorrecto": puede intentar de nuevo. Tras 5 intentos fallidos el PIN se bloquea 15 minutos; tras 10 en el mismo día queda bloqueado hasta que administración lo restablezca.',
+        ],
+      },
+      {
+        id: 'sin-internet',
+        titulo: 'Si se va el internet',
+        estado: 'disponible',
+        pasos: [
+          'Si la tablet detecta que no hay red, lo indica arriba ("Sin conexión") y sigue funcionando. Si hay WiFi pero el internet no responde, la marcación se guarda igual automáticamente.',
+          'Se toca el nombre y luego "Tomar foto y marcar". Sin internet no se pide PIN.',
+          'La marcación queda guardada en la tablet y se envía sola cuando vuelve la red. Arriba se ve cuántas faltan por enviar. Si alguna no se puede registrar (por ejemplo, la persona no estaba asignada ese día), la tablet muestra un aviso con el nombre y el motivo.',
+          'Esas marcaciones quedan en revisión: administración las confirma con la foto.',
+        ],
+      },
+      {
+        id: 'encargado',
+        titulo: 'Modo encargado: avances y novedades',
+        estado: 'proximamente',
+        fase: 'F2b',
+        pasos: [
+          'El encargado abrirá un modo especial con su propio PIN (solo funciona el PIN del encargado de esa obra).',
+          'Reportará avances (actividad, cantidad, quiénes trabajaron y fotos) y novedades. No verá precios.',
+          'Lo reportado no se puede editar después: administración lo mide y lo compara.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'somos',
+    titulo: 'Somos Arkava',
+    url: 'somos.arkava.com.co',
+    paraQuien: 'Cada empleado, desde su celular',
+    resumen: 'El portal del empleado: "El talento nos une". Aquí verá sus puntos, sus jornadas y hará sus solicitudes.',
+    secciones: [
+      {
+        id: 'entrar',
+        titulo: 'Entrar',
+        estado: 'disponible',
+        pasos: [
+          'El empleado abre somos.arkava.com.co en su celular y entra con su cédula y el mismo PIN que usa en la tablet.',
+          'La sesión dura 30 días en ese celular.',
+          'Si olvidó el PIN o quedó bloqueado, administración le genera uno nuevo desde su ficha.',
+        ],
+      },
+      {
+        id: 'portal',
+        titulo: 'Puntos, canjes y solicitudes',
+        estado: 'proximamente',
+        fase: 'F4',
+        pasos: [
+          'Verá su saldo de puntos y cuánto vale en pesos, su historial, sus jornadas y sus llamados de atención.',
+          'Podrá canjear puntos y pedir permisos, préstamos (adelantos sin interés) y reportar incapacidades. Administración aprueba desde el panel.',
+        ],
+      },
+    ],
+  },
+];
+
+export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
+  {
+    pregunta: 'Un empleado olvidó su PIN o quedó bloqueado',
+    respuesta: 'Abre su ficha → PIN → "Restablecer PIN" y entrégale el nuevo en persona. Restablecerlo también lo desbloquea.',
+  },
+  {
+    pregunta: 'En la tablet alguien no aparece en la lista',
+    respuesta: 'No está asignado hoy a esa obra. Entra a la ficha de la obra → "Asignar empleado" con la fecha de hoy.',
+  },
+  {
+    pregunta: 'Asigné a alguien a la obra equivocada',
+    respuesta:
+      'Si la asignación empieza en el futuro, cancélala en "Programadas". Si ya empezó, usa "Terminar" con el último día correcto y asígnalo a la obra que corresponde desde el día siguiente.',
+  },
+  {
+    pregunta: '¿Cómo se ganan y se pierden puntos?',
+    respuesta:
+      'Llegar hasta las 7:10 y marcar la salida suma 10 puntos. De 7:10 a 7:20 no suma ni resta. De 7:20 a 7:30 resta un punto por minuto. Después de las 7:30 resta 10 (tope por confirmar) y hay llamado de atención. No marcar salida hace perder los 10 del día. Domingos y festivos suman si trabaja a tiempo y nunca restan. Los puntos vencen el 31 de diciembre.',
+  },
+  {
+    pregunta: 'Se robaron o se perdió una tablet',
+    respuesta:
+      'Pide que la desactiven de inmediato (pronto se hará desde el panel). La tablet no guarda los PIN de nadie, así que no expone el acceso de los empleados.',
+  },
+  {
+    pregunta: '¿Qué pasa si se borra algo por error?',
+    respuesta:
+      'En el panel casi nada se borra: los empleados se retiran, las actividades se desactivan y las tarifas se reemplazan por otras nuevas. Todo cambio importante queda en la auditoría con quién lo hizo y cuándo.',
+  },
+];
