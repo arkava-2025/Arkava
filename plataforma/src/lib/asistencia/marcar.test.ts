@@ -31,8 +31,14 @@ const entrada = (cambios = {}) => ({
 });
 
 describe('procesarMarcacion', () => {
-  it('sin tablet emparejada es 401', async () => {
+  it('tablet no emparejada o sin obra es 401 (la tablet debe conservar su cola)', async () => {
     expect((await procesarMarcacion(entrada(), deps({ dispositivo: null }))).status).toBe(401);
+    expect((await procesarMarcacion(entrada(), deps({ dispositivo: { id: 'd1', proyecto_id: null }, proyecto: null }))).status).toBe(401);
+  });
+
+  it('sin conexión con el reloj de la tablet adelantado se acepta (queda en revisión)', async () => {
+    const r = await procesarMarcacion(entrada({ pin: undefined, offline: true, horaDispositivo: '2027-02-01T13:30:00Z' }), deps());
+    expect(r.status).toBe(200);
   });
 
   it('id o foto inválidos son 400', async () => {

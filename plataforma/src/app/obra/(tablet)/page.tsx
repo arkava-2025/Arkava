@@ -16,6 +16,7 @@ export default async function InicioTablet() {
       </main>
     );
   }
-  const equipo = await equipoDeHoy(tablet.proyecto_id, hoyBogota());
-  return <Tablet obra={tablet.proyecto_nombre ?? 'Obra'} tablet={tablet.nombre} equipoInicial={equipo} />;
+  const fecha = hoyBogota();
+  const equipo = await equipoDeHoy(tablet.proyecto_id, fecha);
+  return <Tablet obra={tablet.proyecto_nombre ?? 'Obra'} tablet={tablet.nombre} fecha={fecha} equipoInicial={equipo} />;
 }

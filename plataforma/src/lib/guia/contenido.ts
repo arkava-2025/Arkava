@@ -192,7 +192,7 @@ export const GUIA: PortalGuia[] = [
         pasos: [
           'En la tablet, abre obra.arkava.com.co con Chrome y escribe el código de emparejamiento (vence en 15 minutos).',
           'La tablet queda ligada a su obra durante un año.',
-          'Instálala como app: menú de Chrome → "Agregar a pantalla de inicio". Así abre a pantalla completa y funciona aunque se vaya el internet.',
+          'Instálala como app: menú de Chrome → "Agregar a pantalla de inicio". Así abre a pantalla completa. Para que abra sin internet, ábrela al menos una vez más con conexión después de emparejarla.',
           'La primera vez, permite el uso de la cámara.',
         ],
       },
@@ -204,7 +204,7 @@ export const GUIA: PortalGuia[] = [
           'La pantalla muestra a quienes están asignados hoy a esa obra. Cada uno toca su nombre.',
           'Escribe su PIN de 4 dígitos. Al cuarto dígito la tablet toma la foto y registra.',
           'La primera marcación del día es la entrada y la segunda la salida. Una tercera no se permite.',
-          'La pantalla confirma, por ejemplo "Entrada 6:58 · A tiempo". Si alguien no aparece en la lista, no está asignado hoy a esa obra: hay que asignarlo desde admin.',
+          'La pantalla confirma, por ejemplo "Entrada 06:58" y debajo el nombre y "A tiempo". Si alguien no aparece en la lista, no está asignado hoy a esa obra: asígnalo desde admin y en máximo 5 minutos aparece en la tablet (o recárgala).',
         ],
       },
       {
@@ -224,9 +224,9 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Si se va el internet',
         estado: 'disponible',
         pasos: [
-          'La tablet lo indica arriba ("Sin conexión") y sigue funcionando.',
+          'Si la tablet detecta que no hay red, lo indica arriba ("Sin conexión") y sigue funcionando. Si hay WiFi pero el internet no responde, la marcación se guarda igual automáticamente.',
           'Se toca el nombre y luego "Tomar foto y marcar". Sin internet no se pide PIN.',
-          'La marcación queda guardada en la tablet y se envía sola cuando vuelve la red. Arriba se ve cuántas faltan por enviar.',
+          'La marcación queda guardada en la tablet y se envía sola cuando vuelve la red. Arriba se ve cuántas faltan por enviar. Si alguna no se puede registrar (por ejemplo, la persona no estaba asignada ese día), la tablet muestra un aviso con el nombre y el motivo.',
           'Esas marcaciones quedan en revisión: administración las confirma con la foto.',
         ],
       },

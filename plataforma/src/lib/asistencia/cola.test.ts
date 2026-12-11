@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sincronizarCola, type Almacen, type Pendiente } from './cola';
+import { resultadoDeEnvio, sincronizarCola, type Almacen, type Pendiente } from './cola';
 
 const p = (id: string, hora: string): Pendiente => ({ id, empleadoId: 'e', nombre: 'N', foto: 'x', horaDispositivo: hora });
 
@@ -40,5 +40,15 @@ describe('sincronizarCola', () => {
 
   it('cola vacía no envía nada', async () => {
     expect(await sincronizarCola(memoria([]), async () => 'ok')).toEqual({ enviadas: 0, rechazadas: [], pendientes: 0 });
+  });
+});
+
+describe('resultadoDeEnvio', () => {
+  it('solo descarta lo definitivo para esa marcación', () => {
+    expect(resultadoDeEnvio(true, 200)).toBe('ok');
+    for (const s of [400, 403, 409]) expect(resultadoDeEnvio(true, s)).toBe('rechazada');
+    // Tablet desemparejada o sin obra, límites, servidor caído o sin red: se conserva.
+    for (const s of [401, 429, 500, 503]) expect(resultadoDeEnvio(true, s)).toBe('sin_red');
+    expect(resultadoDeEnvio(false, 0)).toBe('sin_red');
   });
 });

@@ -1,7 +1,8 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { sincronizarCola, type Pendiente, type ResultadoEnvio } from '@/lib/asistencia/cola';
+import { resultadoDeEnvio, sincronizarCola, type Pendiente, type ResultadoEnvio } from '@/lib/asistencia/cola';
 import { horaBogota } from '@/lib/asistencia/llegada';
 import type { MiembroEquipo } from '@/lib/db/marcaciones';
 import { almacenIdb } from './almacen-idb';
@@ -18,7 +19,8 @@ type Pantalla =
   | { tipo: 'enviando'; miembro: MiembroEquipo }
   | { tipo: 'resultado'; ok: boolean; titulo: string; detalle?: string };
 
-const CLAVE_EQUIPO = 'arkava-obra-equipo';
+/** Cada cuánto se recarga el equipo del día (asignaciones nuevas, cambio de día). */
+const REFRESCO_MS = 5 * 60_000;
 
 const iniciales = (nombre: string) =>
   nombre
@@ -42,6 +44,8 @@ const enviar = async (cuerpo: Record<string, unknown>): Promise<{ red: boolean; 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo),
+      // Una red colgada no puede dejar la pantalla en "Registrando…": se trata como sin conexión.
+      signal: AbortSignal.timeout(15_000),
     });
     return { red: true, status: res.status, datos: await res.json().catch(() => ({})) };
   } catch {
@@ -86,8 +90,26 @@ const TecladoPin = ({ largo, alTocar, alBorrar, deshabilitado }: { largo: number
   </div>
 );
 
-export const Tablet = ({ obra, tablet, equipoInicial }: { obra: string; tablet: string; equipoInicial: MiembroEquipo[] }) => {
+export const Tablet = ({
+  obra,
+  tablet,
+  fecha,
+  equipoInicial,
+}: {
+  obra: string;
+  tablet: string;
+  fecha: string;
+  equipoInicial: MiembroEquipo[];
+}) => {
+  const router = useRouter();
   const [equipo, setEquipo] = useState(equipoInicial);
+  // El equipo llega del servidor; cada recarga (router.refresh) trae uno nuevo y lo reemplaza.
+  const [equipoRecibido, setEquipoRecibido] = useState(equipoInicial);
+  if (equipoRecibido !== equipoInicial) {
+    setEquipoRecibido(equipoInicial);
+    setEquipo(equipoInicial);
+  }
+  const [rechazadas, setRechazadas] = useState<{ nombre: string; motivo: string }[]>([]);
   const [pantalla, setPantalla] = useState<Pantalla>({ tipo: 'lista' });
   const [pin, setPin] = useState('');
   const [enLinea, setEnLinea] = useState(true);
@@ -97,20 +119,33 @@ export const Tablet = ({ obra, tablet, equipoInicial }: { obra: string; tablet: 
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
 
-  // Equipo guardado para poder abrir sin internet; service worker para el shell.
+  // Service worker: la pantalla abre aunque no haya internet.
   useEffect(() => {
-    localStorage.setItem(CLAVE_EQUIPO, JSON.stringify({ obra, equipo: equipoInicial }));
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw-obra.js').catch(() => {});
-  }, [obra, equipoInicial]);
+  }, []);
+
+
+  // La tablet queda encendida por días: recarga el equipo cada 5 minutos y al cambiar el día.
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (navigator.onLine) router.refresh();
+    }, REFRESCO_MS);
+    return () => clearInterval(t);
+  }, [router]);
 
   const sincronizar = useCallback(async () => {
+    const motivos = new Map<string, string>();
     const enviarPendiente = async (p: Pendiente): Promise<ResultadoEnvio> => {
       const r = await enviar({ id: p.id, empleadoId: p.empleadoId, foto: p.foto, horaDispositivo: p.horaDispositivo, offline: true });
-      if (!r.red || r.status >= 500) return 'sin_red';
-      return r.status === 200 ? 'ok' : 'rechazada';
+      const resultado = resultadoDeEnvio(r.red, r.status);
+      if (resultado === 'rechazada') motivos.set(p.id, r.datos.error ?? 'Rechazada');
+      return resultado;
     };
     try {
-      await sincronizarCola(almacenIdb, enviarPendiente);
+      const r = await sincronizarCola(almacenIdb, enviarPendiente);
+      if (r.rechazadas.length) {
+        setRechazadas((prev) => [...prev, ...r.rechazadas.map((p) => ({ nombre: p.nombre, motivo: motivos.get(p.id) ?? 'Rechazada' }))]);
+      }
     } finally {
       setPendientes(await almacenIdb.contar().catch(() => 0));
     }
@@ -151,6 +186,15 @@ export const Tablet = ({ obra, tablet, equipoInicial }: { obra: string; tablet: 
     };
   }, [pantalla]);
 
+  // Si la tablet sigue abierta cuando cambia el día, recarga para traer el equipo nuevo.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+      if (hoy !== fecha && navigator.onLine) router.refresh();
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [fecha, router]);
+
   // La pantalla de resultado vuelve sola a la lista.
   useEffect(() => {
     if (pantalla.tipo !== 'resultado') return;
@@ -164,8 +208,17 @@ export const Tablet = ({ obra, tablet, equipoInicial }: { obra: string; tablet: 
     setPantalla({ tipo: 'marcar', miembro });
   };
 
-  const guardarSinConexion = async (miembro: MiembroEquipo, foto: string) => {
-    await almacenIdb.guardar({ id: crypto.randomUUID(), empleadoId: miembro.id, nombre: miembro.nombre, foto, horaDispositivo: new Date().toISOString() });
+  /**
+   * Guarda en la cola local. Usa el MISMO id del intento en línea: si ese envío sí
+   * llegó al servidor, al sincronizar no se duplica (el registro es idempotente).
+   */
+  const guardarSinConexion = async (miembro: MiembroEquipo, foto: string, id: string, horaDispositivo: string) => {
+    try {
+      await almacenIdb.guardar({ id, empleadoId: miembro.id, nombre: miembro.nombre, foto, horaDispositivo });
+    } catch {
+      setPantalla({ tipo: 'resultado', ok: false, titulo: 'No se pudo guardar la marcación', detalle: 'Intenta de nuevo. Si sigue fallando, avisa a administración.' });
+      return;
+    }
     setPendientes(await almacenIdb.contar());
     setPantalla({
       tipo: 'resultado',
@@ -181,13 +234,18 @@ export const Tablet = ({ obra, tablet, equipoInicial }: { obra: string; tablet: 
       return;
     }
     const foto = tomarFoto(video.current);
+    const id = crypto.randomUUID();
+    const horaDispositivo = new Date().toISOString();
     setPantalla({ tipo: 'enviando', miembro });
 
-    if (pinIngresado === null) return guardarSinConexion(miembro, foto);
+    if (pinIngresado === null) return guardarSinConexion(miembro, foto, id, horaDispositivo);
 
-    const r = await enviar({ id: crypto.randomUUID(), empleadoId: miembro.id, pin: pinIngresado, foto, horaDispositivo: new Date().toISOString(), offline: false });
+    // Lo pendiente sale primero, para que el servidor vea las marcaciones en orden.
+    if (pendientes > 0) await sincronizar();
+
+    const r = await enviar({ id, empleadoId: miembro.id, pin: pinIngresado, foto, horaDispositivo, offline: false });
     // Se cayó la red justo al enviar: se guarda sin PIN para no perder la marcación.
-    if (!r.red) return guardarSinConexion(miembro, foto);
+    if (!r.red) return guardarSinConexion(miembro, foto, id, horaDispositivo);
 
     if (r.status === 200) {
       const tipo = r.datos.tipo === 'salida' ? 'Salida' : 'Entrada';
@@ -242,6 +300,25 @@ export const Tablet = ({ obra, tablet, equipoInicial }: { obra: string; tablet: 
           <Reloj />
         </div>
       </header>
+
+      {rechazadas.length > 0 && pantalla.tipo === 'lista' ? (
+        <div role="alert" className="flex flex-wrap items-start justify-between gap-3 bg-red-50 px-6 py-3 text-red-800">
+          <div>
+            <p className="font-semibold">Marcaciones guardadas sin conexión que no se pudieron registrar:</p>
+            <ul className="mt-1 text-sm">
+              {rechazadas.map((r, i) => (
+                <li key={i}>
+                  {r.nombre}: {r.motivo}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-sm">Avisa a administración.</p>
+          </div>
+          <button type="button" onClick={() => setRechazadas([])} className="rounded-lg px-3 py-2 text-sm font-medium ring-1 ring-red-300">
+            Entendido
+          </button>
+        </div>
+      ) : null}
 
       {pantalla.tipo === 'lista' ? (
         <main className="flex-1 p-6">

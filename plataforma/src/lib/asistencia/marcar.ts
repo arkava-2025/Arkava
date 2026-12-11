@@ -59,8 +59,9 @@ export interface Respuesta {
 const error = (status: number, mensaje: string): Respuesta => ({ status, cuerpo: { error: mensaje } });
 
 export const procesarMarcacion = async (e: EntradaMarcacion, d: DepsMarcacion): Promise<Respuesta> => {
+  // 401 = la tablet no puede operar ahora: la cola sin conexión se conserva hasta que se resuelva.
   if (!d.dispositivo) return error(401, 'Esta tablet no está emparejada.');
-  if (!d.dispositivo.proyecto_id || !d.proyecto) return error(409, 'Esta tablet no tiene obra asignada.');
+  if (!d.dispositivo.proyecto_id || !d.proyecto) return error(401, 'Esta tablet no tiene obra asignada.');
   if (!UUID.test(e.id) || !UUID.test(e.empleadoId)) return error(400, 'Marcación inválida.');
   if (e.foto.length === 0 || e.foto.length > MAX_FOTO_BYTES) return error(400, 'La foto no llegó bien. Intenta de nuevo.');
 
@@ -68,7 +69,8 @@ export const procesarMarcacion = async (e: EntradaMarcacion, d: DepsMarcacion): 
   if (Number.isNaN(horaDispositivo.getTime())) return error(400, 'Marcación inválida.');
   if (e.offline) {
     const atraso = d.ahora.getTime() - horaDispositivo.getTime();
-    if (atraso > MAX_ATRASO_OFFLINE_MS || atraso < -5 * 60_000) return error(400, 'La marcación guardada es demasiado antigua o tiene la hora mal.');
+    // Un reloj adelantado no invalida la marcación (queda en revisión); solo se descarta lo absurdo.
+    if (atraso > MAX_ATRASO_OFFLINE_MS || atraso < -24 * 60 * 60_000) return error(400, 'La marcación guardada es demasiado antigua o tiene la hora mal.');
   } else if (!e.pin || !pinValido(e.pin)) {
     return error(400, 'Escribe tu PIN de 4 dígitos.');
   }

@@ -624,3 +624,21 @@ describe('marcaciones (F2a)', () => {
     expect((await marcar(c, uuid(2), '2027-02-01T12:05:00Z')).rows[0].tipo).toBe('entrada');
   });
 });
+
+describe('marcaciones en orden cronológico (revisión F2a)', () => {
+  it('una entrada sin conexión que llega después de la salida queda como entrada', async () => {
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    const marcar = (id: string, ahora: string, offline: boolean, horaDispositivo: string) =>
+      db.query<{ tipo: string }>(`select * from registrar_marcacion($1, $2, $3, $4, $5, $6, 'x.jpg', $7)`, [id, e, p, d, horaDispositivo, offline, ahora]);
+    // 17:00 en línea llega primero; la de las 7:00 (sin conexión) llega después.
+    expect((await marcar('00000000-0000-4000-8000-000000000001', '2027-02-01T22:00:00Z', false, '2027-02-01T22:00:00Z')).rows[0].tipo).toBe('entrada');
+    expect((await marcar('00000000-0000-4000-8000-000000000002', '2027-02-01T22:05:00Z', true, '2027-02-01T12:00:00Z')).rows[0].tipo).toBe('entrada');
+    const { rows } = await db.query<{ tipo: string; h: string }>(`select tipo, to_char(hora at time zone 'America/Bogota', 'HH24:MI') as h from marcaciones order by hora`);
+    expect(rows).toEqual([
+      { tipo: 'entrada', h: '07:00' },
+      { tipo: 'salida', h: '17:00' },
+    ]);
+  });
+});

@@ -36,3 +36,15 @@ export const sincronizarCola = async (
   }
   return { enviadas, rechazadas, pendientes: 0 };
 };
+
+/**
+ * Qué hacer con la respuesta del servidor a una marcación de la cola. Solo se
+ * descarta lo definitivo para esa marcación (400, 403, 409). La tablet sin obra
+ * o desemparejada (401), los límites (429), los errores del servidor y la falta
+ * de red se reintentan: la marcación no se pierde.
+ */
+export const resultadoDeEnvio = (red: boolean, status: number): ResultadoEnvio => {
+  if (!red) return 'sin_red';
+  if (status === 200) return 'ok';
+  return [400, 403, 409].includes(status) ? 'rechazada' : 'sin_red';
+};
