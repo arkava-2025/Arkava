@@ -642,3 +642,90 @@ describe('marcaciones en orden cronológico (revisión F2a)', () => {
     ]);
   });
 });
+
+describe('avances y novedades (F2b)', () => {
+  const HOY = '2027-02-10';
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+  const escenario = async () => {
+    const encargado = await crearEmpleado('100001');
+    const t1 = await crearEmpleado('100002');
+    const t2 = await crearEmpleado('100003');
+    const ajeno = await crearEmpleado('100004');
+    const obra = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const otra = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('B', 'residencial') returning id`)).rows[0].id;
+    const asignar = (e: string, p: string, rol = 'trabajador') =>
+      db.query(`select asignar_empleado($1, $2, '2027-02-01', $3, null)`, [e, p, rol]);
+    await asignar(encargado, obra, 'encargado');
+    await asignar(t1, obra);
+    await asignar(t2, obra);
+    await asignar(ajeno, otra);
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id) values ($1, $2) returning id`, [obra, act])).rows[0].id;
+    const paOtra = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id) values ($1, $2) returning id`, [otra, act])).rows[0].id;
+    return { encargado, t1, t2, ajeno, obra, pa, paOtra };
+  };
+
+  const avance = (s: Awaited<ReturnType<typeof escenario>>, cambios: Partial<{ id: string; encargado: string; pa: string; fecha: string; participantes: string[] }> = {}) =>
+    db.query<{ nueva: boolean }>(
+      `select registrar_avance($1, $2, $3, $4, $5, 40, 'muro norte', '{}', $6::uuid[], $7) as nueva`,
+      [cambios.id ?? uuid(1), s.obra, cambios.encargado ?? s.encargado, cambios.pa ?? s.pa, cambios.fecha ?? HOY, cambios.participantes ?? [s.encargado, s.t1, s.t2], HOY],
+    );
+
+  it('un avance válido reparte la cuadrilla en partes iguales que suman 100', async () => {
+    const s = await escenario();
+    expect((await avance(s)).rows[0].nueva).toBe(true);
+    const { rows } = await db.query<{ porcentaje: string }>(`select porcentaje::text from avance_participantes order by porcentaje desc`);
+    expect(rows.map((r) => r.porcentaje)).toEqual(['33.34', '33.33', '33.33']);
+    const { rows: a } = await db.query(`select estado, cantidad_reportada::text from avances`);
+    expect(a[0]).toEqual({ estado: 'reportado', cantidad_reportada: '40.00' });
+  });
+
+  it('el mismo id dos veces deja un solo avance', async () => {
+    const s = await escenario();
+    await avance(s);
+    expect((await avance(s)).rows[0].nueva).toBe(false);
+    expect(await contar('avances')).toBe(1);
+  });
+
+  it('solo el encargado vigente de la obra reporta', async () => {
+    const s = await escenario();
+    await expect(avance(s, { encargado: s.t1 })).rejects.toThrow();
+  });
+
+  it('la actividad debe ser de la obra', async () => {
+    const s = await escenario();
+    await expect(avance(s, { pa: s.paOtra })).rejects.toThrow();
+  });
+
+  it('los participantes deben estar asignados a la obra en esa fecha', async () => {
+    const s = await escenario();
+    await expect(avance(s, { participantes: [s.t1, s.ajeno] })).rejects.toThrow();
+    await expect(avance(s, { participantes: [] })).rejects.toThrow();
+  });
+
+  it('la fecha va de hoy hasta 2 días atrás', async () => {
+    const s = await escenario();
+    await avance(s, { fecha: '2027-02-08' });
+    await expect(avance(s, { id: uuid(2), fecha: '2027-02-07' })).rejects.toThrow();
+    await expect(avance(s, { id: uuid(3), fecha: '2027-02-11' })).rejects.toThrow();
+  });
+
+  it('la diferencia se calcula al medir', async () => {
+    const s = await escenario();
+    await avance(s);
+    await db.query(`update avances set cantidad_medida = 34`);
+    expect((await db.query(`select diferencia::text from avances`)).rows[0]).toEqual({ diferencia: '6.00' });
+  });
+
+  it('novedades: válida, y con persona no asignada se rechaza', async () => {
+    const s = await escenario();
+    const novedad = (id: string, empleado: string | null) =>
+      db.query(`select registrar_novedad($1, $2, $3, 'material', $4, 'Faltó estuco', '{}', $5) as nueva`, [id, s.obra, s.encargado, empleado, HOY]);
+    await novedad(uuid(10), s.t1);
+    await novedad(uuid(11), null);
+    await expect(novedad(uuid(12), s.ajeno)).rejects.toThrow();
+    const { rows } = await db.query(`select origen, estado, reportada_por from novedades order by creado_en limit 1`);
+    expect(rows[0]).toEqual({ origen: 'dispositivo', estado: 'abierta', reportada_por: s.encargado });
+  });
+});

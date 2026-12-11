@@ -257,6 +257,8 @@ Lo que reporta el encargado **no se edita nunca**: queda como evidencia. Admin r
 ### `avance_participantes`
 Quiénes hicieron el trabajo y cómo se reparte (cuadrillas): `avance_id`, `empleado_id`, `porcentaje` (suma 100). Cada persona cobra su parte en su propia cuenta.
 
+`registrar_avance(...)` y `registrar_novedad(...)` (F2b): idempotentes por id; exigen al encargado vigente de la obra; el avance exige actividad de la obra, fecha de hoy o hasta 2 días atrás y participantes asignados a la obra ese día; la cuadrilla se reparte en partes iguales que suman exactamente 100 (las centésimas que sobran al primero). Fotos en bucket privado `obra` (`<obra>/<avances|novedades>/<id>/<n>.jpg`, máx. 3, 300 KB).
+
 % de avance = suma de `cantidad_medida` (o `cantidad_reportada` mientras no se mida) / `cantidad_meta`.
 
 ### `llamados_atencion`
