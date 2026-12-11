@@ -12,7 +12,10 @@ export interface AvanceAdmin {
   cantidad_reportada: number;
   cantidad_medida: number | null;
   diferencia: number | null;
+  /** Valor guardado en el avance al medirlo (el que se paga). */
   valor_unitario: number | null;
+  /** Precio actual de la actividad en la obra (referencia mientras no se mide). */
+  valor_obra: number | null;
   nota: string | null;
   nota_medicion: string | null;
   fotos_paths: string[];
@@ -28,16 +31,24 @@ export interface AvanceAdmin {
 
 const num = (v: number | string | null) => (v === null ? null : Number(v));
 
-export const listarAvances = async (): Promise<AvanceAdmin[]> => {
-  const filas = revisar(
-    await supabaseAdmin()
-      .from('avances')
-      .select(
-        'id, fecha, estado, cantidad_reportada, cantidad_medida, diferencia, valor_unitario, nota, nota_medicion, fotos_paths, reportado_por, encargado:empleados!avances_reportado_por_fkey(nombres, apellidos), proyecto_actividades(proyecto_id, descripcion, valor_unitario, actividades(nombre, unidad), proyectos(nombre)), avance_participantes(porcentaje, empleados(nombres, apellidos))',
-      )
-      .order('fecha', { ascending: false })
-      .limit(300),
-  ) as unknown as {
+export type FiltroAvances = 'pendientes' | 'diferencia' | 'todos';
+
+/**
+ * Los pendientes de medir y los con diferencia se traen completos (nada se queda
+ * sin medir por estar viejo); "todos" muestra los 300 más recientes.
+ */
+export const listarAvances = async (filtro: FiltroAvances, obraId?: string): Promise<AvanceAdmin[]> => {
+  let q = supabaseAdmin()
+    .from('avances')
+    .select(
+      'id, fecha, estado, cantidad_reportada, cantidad_medida, diferencia, valor_unitario, nota, nota_medicion, fotos_paths, reportado_por, encargado:empleados!avances_reportado_por_fkey(nombres, apellidos), proyecto_actividades!inner(proyecto_id, descripcion, valor_unitario, actividades(nombre, unidad), proyectos(nombre)), avance_participantes(porcentaje, empleados(nombres, apellidos))',
+    )
+    .order('fecha', { ascending: filtro === 'pendientes' });
+  if (filtro === 'pendientes') q = q.eq('estado', 'reportado');
+  else if (filtro === 'diferencia') q = q.eq('estado', 'con_diferencia');
+  else q = q.limit(300);
+  if (obraId) q = q.eq('proyecto_actividades.proyecto_id', obraId);
+  const filas = revisar(await q) as unknown as {
     id: string;
     fecha: string;
     estado: AvanceAdmin['estado'];
@@ -66,7 +77,8 @@ export const listarAvances = async (): Promise<AvanceAdmin[]> => {
     cantidad_reportada: Number(f.cantidad_reportada),
     cantidad_medida: num(f.cantidad_medida),
     diferencia: num(f.diferencia),
-    valor_unitario: num(f.valor_unitario ?? f.proyecto_actividades.valor_unitario),
+    valor_unitario: num(f.valor_unitario),
+    valor_obra: num(f.proyecto_actividades.valor_unitario),
     nota: f.nota,
     nota_medicion: f.nota_medicion,
     fotos_paths: f.fotos_paths,
@@ -94,6 +106,24 @@ export const medirAvance = (id: string, cantidad: number, nota: string | null, a
 export const rechazarAvance = (id: string, nota: string, adminId: string) =>
   rpcNegocio('rechazar_avance', { p_id: id, p_nota: nota, p_admin: adminId });
 
+/** Todos los avances (columnas mínimas) para la precisión por encargado, sin límite. */
+export const avancesParaPrecision = async (): Promise<
+  { encargado_id: string; encargado: string; estado: string; cantidad_reportada: number; cantidad_medida: number | null }[]
+> => {
+  const filas = revisar(
+    await supabaseAdmin()
+      .from('avances')
+      .select('estado, cantidad_reportada, cantidad_medida, reportado_por, encargado:empleados!avances_reportado_por_fkey(nombres, apellidos)'),
+  ) as unknown as { estado: string; cantidad_reportada: string; cantidad_medida: string | null; reportado_por: string; encargado: { nombres: string; apellidos: string } }[];
+  return filas.map((f) => ({
+    encargado_id: f.reportado_por,
+    encargado: `${f.encargado.nombres} ${f.encargado.apellidos}`,
+    estado: f.estado,
+    cantidad_reportada: Number(f.cantidad_reportada),
+    cantidad_medida: num(f.cantidad_medida),
+  }));
+};
+
 export interface NovedadAdmin {
   id: string;
   fecha: string;
@@ -108,16 +138,16 @@ export interface NovedadAdmin {
   reportada_por: string | null;
 }
 
-export const listarNovedades = async (): Promise<NovedadAdmin[]> => {
-  const filas = revisar(
-    await supabaseAdmin()
-      .from('novedades')
-      .select(
-        'id, fecha, tipo, origen, descripcion, fotos_paths, estado, resolucion, proyectos(nombre), persona:empleados!novedades_empleado_id_fkey(nombres, apellidos), reportante:empleados!novedades_reportada_por_fkey(nombres, apellidos)',
-      )
-      .order('creado_en', { ascending: false })
-      .limit(300),
-  ) as unknown as (Omit<NovedadAdmin, 'obra' | 'persona' | 'reportada_por'> & {
+/** Las abiertas se traen completas; "todas" muestra las 300 más recientes. */
+export const listarNovedades = async (soloAbiertas: boolean): Promise<NovedadAdmin[]> => {
+  let q = supabaseAdmin()
+    .from('novedades')
+    .select(
+      'id, fecha, tipo, origen, descripcion, fotos_paths, estado, resolucion, proyectos(nombre), persona:empleados!novedades_empleado_id_fkey(nombres, apellidos), reportante:empleados!novedades_reportada_por_fkey(nombres, apellidos)',
+    )
+    .order('creado_en', { ascending: !soloAbiertas });
+  q = soloAbiertas ? q.in('estado', ['abierta', 'en_revision']) : q.limit(300);
+  const filas = revisar(await q) as unknown as (Omit<NovedadAdmin, 'obra' | 'persona' | 'reportada_por'> & {
     proyectos: { nombre: string };
     persona: { nombres: string; apellidos: string } | null;
     reportante: { nombres: string; apellidos: string } | null;
@@ -144,7 +174,7 @@ export const contarPendientes = async (): Promise<{ marcaciones: number; avances
   const [marcaciones, avances, novedades] = await Promise.all([
     contar(db.from('marcaciones').select('id', { count: 'exact', head: true }).eq('estado', 'en_revision')),
     contar(db.from('avances').select('id', { count: 'exact', head: true }).eq('estado', 'reportado')),
-    contar(db.from('novedades').select('id', { count: 'exact', head: true }).eq('estado', 'abierta')),
+    contar(db.from('novedades').select('id', { count: 'exact', head: true }).in('estado', ['abierta', 'en_revision'])),
   ]);
   return { marcaciones, avances, novedades };
 };

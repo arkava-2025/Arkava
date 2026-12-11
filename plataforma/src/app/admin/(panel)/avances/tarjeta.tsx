@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { Aviso, BotonPeligro, BotonPrimario, CampoTexto, Etiqueta, claseBotonSecundario } from '@/components/panel/ui';
+import { montoAPagar } from '@/lib/avances/pago';
 import { formatoCOP } from '@/lib/dinero';
 import type { AvanceAdmin } from '@/lib/db/revision';
 import { formatoFecha } from '@/lib/fechas';
@@ -27,7 +28,8 @@ export const TarjetaAvance = ({ a, urls }: { a: AvanceAdmin; urls: Record<string
   const [estadoRechazar, accionRechazar] = useActionState<EstadoMedicion, FormData>(rechazar.bind(null, a.id), {});
   const unidad = ETIQUETAS_PROYECTO[a.unidad];
   const medible = a.estado !== 'rechazado' && a.estado !== 'liquidado';
-  const pago = a.cantidad_medida !== null && a.valor_unitario !== null ? a.cantidad_medida * a.valor_unitario : null;
+  const pago = montoAPagar(a);
+  const medido = a.cantidad_medida !== null;
 
   return (
     <article className="rounded-2xl border border-neutral-200 bg-white p-4">
@@ -46,8 +48,26 @@ export const TarjetaAvance = ({ a, urls }: { a: AvanceAdmin; urls: Record<string
       <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-4">
         <div><dt className="text-neutral-500">Reportado</dt><dd className="font-medium">{a.cantidad_reportada} {unidad}</dd></div>
         <div><dt className="text-neutral-500">Medido</dt><dd className="font-medium">{a.cantidad_medida ?? '—'} {a.cantidad_medida !== null ? unidad : ''}</dd></div>
-        <div><dt className="text-neutral-500">Valor unitario</dt><dd>{a.valor_unitario === null ? <span className="text-amber-700">Por definir</span> : formatoCOP(a.valor_unitario)}</dd></div>
-        <div><dt className="text-neutral-500">A pagar (sobre lo medido)</dt><dd className="font-medium">{formatoCOP(pago)}</dd></div>
+        <div>
+          <dt className="text-neutral-500">Valor unitario</dt>
+          <dd>
+            {medido ? (
+              a.valor_unitario === null ? (
+                <span className="text-amber-700">Por definir: fija el precio en la obra y vuelve a medir</span>
+              ) : (
+                formatoCOP(a.valor_unitario)
+              )
+            ) : a.valor_obra === null ? (
+              <span className="text-amber-700">Por definir en la obra</span>
+            ) : (
+              <span>{formatoCOP(a.valor_obra)} <span className="text-xs text-neutral-500">(se fija al medir)</span></span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-neutral-500">A pagar (sobre lo medido)</dt>
+          <dd className="font-medium">{a.estado === 'rechazado' ? 'No se paga' : formatoCOP(pago)}</dd>
+        </div>
       </dl>
       <p className="mt-2 text-sm text-neutral-600">
         Cuadrilla: {a.participantes.map((p) => `${p.nombre} (${p.porcentaje}%)`).join(', ')}

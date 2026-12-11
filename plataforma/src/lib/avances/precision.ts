@@ -16,7 +16,8 @@ export interface Precision {
 export const precisionEncargado = (
   avances: readonly { estado: string; cantidad_reportada: number; cantidad_medida: number | null }[],
 ): Precision => {
-  const medidos = avances.filter((a) => (a.estado === 'medido' || a.estado === 'con_diferencia') && a.cantidad_medida !== null);
+  // Medidos = con cantidad medida y no rechazados (incluye los ya liquidados en nómina: el historial se conserva).
+  const medidos = avances.filter((a) => a.cantidad_medida !== null && a.estado !== 'rechazado');
   const difs = medidos.map((a) => a.cantidad_reportada - (a.cantidad_medida as number));
   const pct = medidos.map((a, i) => Math.abs(difs[i]) / a.cantidad_reportada);
   return {

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { Seccion } from '@/components/panel/ui';
 import { precisionEncargado } from '@/lib/avances/precision';
 import { urlsFirmadas } from '@/lib/db/asistencia';
-import { listarAvances } from '@/lib/db/revision';
+import { listarProyectos } from '@/lib/db/proyectos';
+import { avancesParaPrecision, listarAvances, type FiltroAvances } from '@/lib/db/revision';
 import { requireAdmin } from '@/lib/guardias';
 import { TarjetaAvance } from './tarjeta';
 
@@ -16,17 +17,17 @@ const FILTROS = [
 
 export default async function Avances({ searchParams }: { searchParams: Promise<{ ver?: string; obra?: string }> }) {
   await requireAdmin();
-  const { ver = 'pendientes', obra } = await searchParams;
-  const todos = await listarAvances();
-  const obras = [...new Map(todos.map((a) => [a.obra_id, a.obra])).entries()];
-  const lista = todos
-    .filter((a) => !obra || a.obra_id === obra)
-    .filter((a) => (ver === 'pendientes' ? a.estado === 'reportado' : ver === 'diferencia' ? a.estado === 'con_diferencia' : true));
+  const params = await searchParams;
+  const ver: FiltroAvances = params.ver === 'diferencia' || params.ver === 'todos' ? params.ver : 'pendientes';
+  const obra = params.obra && /^[0-9a-f-]{36}$/i.test(params.obra) ? params.obra : undefined;
+  const [lista, historial, proyectos] = await Promise.all([listarAvances(ver, obra), avancesParaPrecision(), listarProyectos()]);
+  const obras = proyectos.map((p) => [p.id, p.nombre] as const);
   const urls = await urlsFirmadas('obra', lista.flatMap((a) => a.fotos_paths));
 
-  const encargados = [...new Map(todos.map((a) => [a.encargado_id, a.encargado])).entries()].map(([id, nombre]) => ({
+  const encargados = [...new Map(historial.map((a) => [a.encargado_id, a.encargado])).entries()].map(([id, nombre]) => ({
+    id,
     nombre,
-    ...precisionEncargado(todos.filter((a) => a.encargado_id === id)),
+    ...precisionEncargado(historial.filter((a) => a.encargado_id === id)),
   }));
 
   return (
@@ -77,7 +78,7 @@ export default async function Avances({ searchParams }: { searchParams: Promise<
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {encargados.map((e) => (
-                  <tr key={e.nombre}>
+                  <tr key={e.id}>
                     <td className="py-2 pr-3 font-medium">{e.nombre}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{e.reportados}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{e.medidos}</td>

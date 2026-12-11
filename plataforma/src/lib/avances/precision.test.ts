@@ -13,3 +13,10 @@ describe('precisionEncargado', () => {
     expect(precisionEncargado([a('reportado', 10, null)]).diferenciaPromedioPct).toBeNull();
   });
 });
+
+describe('precisión con avances liquidados', () => {
+  it('un avance liquidado sigue contando en el historial', () => {
+    const r = precisionEncargado([a('liquidado', 50, 40), a('medido', 10, 10)]);
+    expect(r).toMatchObject({ medidos: 2, deMas: 1, coinciden: 1 });
+  });
+});

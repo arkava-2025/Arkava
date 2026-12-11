@@ -10,6 +10,8 @@ export interface Pendiente {
   /** JPEG en base64. */
   foto: string;
   horaDispositivo: string;
+  /** Obra de la tablet al momento de marcar. */
+  proyectoId?: string;
 }
 
 export interface Almacen {

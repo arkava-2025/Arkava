@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Etiqueta, Seccion } from '@/components/panel/ui';
 import { armarJornadas } from '@/lib/asistencia/jornadas';
 import { ETIQUETA_LLEGADA, horaBogota } from '@/lib/asistencia/llegada';
-import { marcacionesDelDia, sinMarcar, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
+import { marcacionesDelDia, marcacionesEnRevision, sinMarcar, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
 import { esFechaValida, formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { BotonesRevision, Foto } from './revision';
@@ -31,6 +31,42 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
   await requireAdmin();
   const { fecha: pedida, revision } = await searchParams;
   const hoy = hoyBogota();
+
+  // "Solo en revisión" sin fecha elegida: todas las pendientes, de cualquier día.
+  if (revision === '1' && !pedida) {
+    const pendientes = await marcacionesEnRevision();
+    const urlsPend = await urlsFirmadas('marcaciones', pendientes.map((m) => m.foto_path).filter((p): p is string => Boolean(p)));
+    const fechas = [...new Set(pendientes.map((m) => m.fecha))];
+    return (
+      <div className="max-w-5xl">
+        <h1 className="text-2xl font-semibold text-tinta">Marcaciones en revisión</h1>
+        <p className="mt-1 text-sm text-neutral-500">Hechas sin internet, de todas las fechas. Revisa la foto y aprueba o rechaza.</p>
+        <a href="/asistencia" className="mt-2 inline-block text-sm text-marca underline">Ver la asistencia de hoy</a>
+        <div className="mt-5 flex flex-col gap-5">
+          {pendientes.length === 0 ? <p className="text-sm text-neutral-500">No hay marcaciones pendientes de revisión.</p> : null}
+          {fechas.map((f) => (
+            <Seccion key={f} titulo={formatoFecha(f)}>
+              <ul className="flex flex-col gap-3 text-sm">
+                {pendientes
+                  .filter((m) => m.fecha === f)
+                  .map((m) => (
+                    <li key={m.id} className="flex flex-wrap items-center gap-3">
+                      <Foto url={m.foto_path ? urlsPend[m.foto_path] : undefined} alt={`${m.nombre} ${m.tipo}`} />
+                      <span className="font-medium">{m.nombre}</span>
+                      <span className="text-neutral-500">
+                        {m.tipo === 'entrada' ? 'Entrada' : 'Salida'} {horaBogota(m.hora)} · {m.obra}
+                      </span>
+                      <BotonesRevision id={m.id} />
+                    </li>
+                  ))}
+              </ul>
+            </Seccion>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const fecha = pedida && esFechaValida(pedida) && pedida <= hoy ? pedida : hoy;
   const soloRevision = revision === '1';
 

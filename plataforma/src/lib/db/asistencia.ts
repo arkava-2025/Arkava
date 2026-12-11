@@ -84,3 +84,27 @@ export const revisarMarcacion = async (id: string, estado: 'valida' | 'rechazada
   if (error.code === 'P0001') return error.message;
   throw new Error(error.message);
 };
+
+/** Todas las marcaciones en revisión, de cualquier fecha (las sin internet suelen llegar días después). */
+export const marcacionesEnRevision = async (): Promise<(MarcacionAdmin & { fecha: string; obra: string })[]> => {
+  const filas = revisar(
+    await supabaseAdmin()
+      .from('marcaciones')
+      .select('id, empleado_id, proyecto_id, tipo, hora, fecha, estado, offline, foto_path, empleados(nombres, apellidos), proyectos(nombre)')
+      .eq('estado', 'en_revision')
+      .order('hora'),
+  ) as unknown as (Omit<MarcacionAdmin, 'nombre'> & { fecha: string; empleados: { nombres: string; apellidos: string }; proyectos: { nombre: string } })[];
+  return filas.map((f) => ({
+    id: f.id,
+    empleado_id: f.empleado_id,
+    nombre: `${f.empleados.nombres} ${f.empleados.apellidos}`,
+    proyecto_id: f.proyecto_id,
+    tipo: f.tipo,
+    hora: f.hora,
+    estado: f.estado,
+    offline: f.offline,
+    foto_path: f.foto_path,
+    fecha: f.fecha,
+    obra: f.proyectos.nombre,
+  }));
+};

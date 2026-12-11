@@ -93,11 +93,13 @@ const TecladoPin = ({ largo, alTocar, alBorrar, deshabilitado }: { largo: number
 
 export const Tablet = ({
   obra,
+  proyectoId,
   tablet,
   fecha,
   equipoInicial,
 }: {
   obra: string;
+  proyectoId: string;
   tablet: string;
   fecha: string;
   equipoInicial: MiembroEquipo[];
@@ -137,7 +139,7 @@ export const Tablet = ({
   const sincronizar = useCallback(async () => {
     const motivos = new Map<string, string>();
     const enviarPendiente = async (p: Pendiente): Promise<ResultadoEnvio> => {
-      const r = await enviar({ id: p.id, empleadoId: p.empleadoId, foto: p.foto, horaDispositivo: p.horaDispositivo, offline: true });
+      const r = await enviar({ id: p.id, empleadoId: p.empleadoId, foto: p.foto, horaDispositivo: p.horaDispositivo, offline: true, proyectoId: p.proyectoId });
       const resultado = resultadoDeEnvio(r.red, r.status);
       if (resultado === 'rechazada') motivos.set(p.id, r.datos.error ?? 'Rechazada');
       return resultado;
@@ -215,7 +217,7 @@ export const Tablet = ({
    */
   const guardarSinConexion = async (miembro: MiembroEquipo, foto: string, id: string, horaDispositivo: string) => {
     try {
-      await almacenIdb.guardar({ id, empleadoId: miembro.id, nombre: miembro.nombre, foto, horaDispositivo });
+      await almacenIdb.guardar({ id, empleadoId: miembro.id, nombre: miembro.nombre, foto, horaDispositivo, proyectoId });
     } catch {
       setPantalla({ tipo: 'resultado', ok: false, titulo: 'No se pudo guardar la marcación', detalle: 'Intenta de nuevo. Si sigue fallando, avisa a administración.' });
       return;

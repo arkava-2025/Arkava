@@ -9,8 +9,7 @@ export const metadata: Metadata = { title: 'Novedades — Admin Arkava' };
 export default async function Novedades({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   await requireAdmin();
   const { ver = 'abiertas' } = await searchParams;
-  const todas = await listarNovedades();
-  const lista = ver === 'todas' ? todas : todas.filter((n) => n.estado === 'abierta' || n.estado === 'en_revision');
+  const lista = await listarNovedades(ver !== 'todas');
   const urls = await urlsFirmadas('obra', lista.flatMap((n) => n.fotos_paths));
   return (
     <div className="max-w-4xl">

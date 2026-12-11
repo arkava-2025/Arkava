@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { Aviso, BotonPrimario, CampoSelect, CampoTexto, Etiqueta, Seccion, claseBotonSecundario } from '@/components/panel/ui';
 import type { TabletFila } from '@/lib/db/dispositivos';
 import { ETIQUETA_TABLET } from '@/lib/dispositivo-estado';
@@ -27,6 +27,17 @@ const Codigo = ({ estado, alCerrar }: { estado: EstadoTablets; alCerrar: () => v
 const Fila = ({ t, obras }: { t: TabletFila; obras: [string, string][] }) => {
   const [codigo, setCodigo] = useState<EstadoTablets>({});
   const [confirmar, setConfirmar] = useState(false);
+  const [confirmarCodigo, setConfirmarCodigo] = useState(false);
+  const [generando, iniciar] = useTransition();
+  const generar = () =>
+    iniciar(async () => {
+      setConfirmarCodigo(false);
+      try {
+        setCodigo(await nuevoCodigo(t.id, t.nombre));
+      } catch {
+        setCodigo({ error: 'No se pudo generar el código. Intenta de nuevo.' });
+      }
+    });
   const estado = t.estado;
   return (
     <li className="flex flex-col gap-3 px-4 py-3">
@@ -49,9 +60,22 @@ const Fila = ({ t, obras }: { t: TabletFila; obras: [string, string][] }) => {
             </select>
             <button type="submit" className="text-marca underline">Cambiar obra</button>
           </form>
-          <button type="button" onClick={async () => setCodigo(await nuevoCodigo(t.id, t.nombre))} className="text-marca underline">
-            {estado === 'emparejada' ? 'Re-emparejar' : 'Generar código'}
-          </button>
+          {confirmarCodigo ? (
+            <span className="flex items-center gap-2">
+              <span className="text-amber-800">La tablet se desconecta hasta escribir el código nuevo. ¿Seguir?</span>
+              <button type="button" disabled={generando} onClick={generar} className="font-medium text-marca underline">Sí</button>
+              <button type="button" onClick={() => setConfirmarCodigo(false)} className="underline">No</button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              disabled={generando}
+              onClick={() => (estado === 'emparejada' ? setConfirmarCodigo(true) : generar())}
+              className="text-marca underline disabled:opacity-50"
+            >
+              {generando ? 'Generando…' : estado === 'emparejada' ? 'Re-emparejar' : 'Generar código'}
+            </button>
+          )}
           {t.activo ? (
             confirmar ? (
               <form action={desactivar.bind(null, t.id)} className="flex items-center gap-2">
@@ -65,6 +89,7 @@ const Fila = ({ t, obras }: { t: TabletFila; obras: [string, string][] }) => {
           ) : null}
         </div>
       </div>
+      {codigo.error ? <Aviso>{codigo.error}</Aviso> : null}
       <Codigo estado={codigo} alCerrar={() => setCodigo({})} />
     </li>
   );
