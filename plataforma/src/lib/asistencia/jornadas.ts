@@ -10,11 +10,11 @@ export interface MarcacionDia {
   estado: string;
 }
 
-export interface Jornada {
+export interface Jornada<M extends MarcacionDia = MarcacionDia> {
   empleado_id: string;
   nombre: string;
-  entrada: MarcacionDia | null;
-  salida: MarcacionDia | null;
+  entrada: M | null;
+  salida: M | null;
   llegada: EstadoLlegada | null;
   /** Horas entre entrada y salida, con 2 decimales; null si falta alguna. */
   horas: number | null;
@@ -22,11 +22,11 @@ export interface Jornada {
   enRevision: boolean;
 }
 
-export const armarJornadas = (
-  marcaciones: readonly MarcacionDia[],
+export const armarJornadas = <M extends MarcacionDia>(
+  marcaciones: readonly M[],
   cortes: { hora_entrada: string; corte_puntos_min: number; corte_tarde_min: number; corte_grave_min: number },
-): Jornada[] => {
-  const porEmpleado = new Map<string, MarcacionDia[]>();
+): Jornada<M>[] => {
+  const porEmpleado = new Map<string, M[]>();
   for (const m of marcaciones) {
     if (m.estado === 'rechazada') continue;
     porEmpleado.set(m.empleado_id, [...(porEmpleado.get(m.empleado_id) ?? []), m]);
