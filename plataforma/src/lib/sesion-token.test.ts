@@ -1,6 +1,6 @@
 import { SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
-import { firmarSesion, verificarSesion } from './sesion-token';
+import { DURACION_SEGUNDOS, firmarSesion, verificarSesion } from './sesion-token';
 
 const SECRETO = 'x'.repeat(40);
 
@@ -31,5 +31,18 @@ describe('sesion-token', () => {
 
   it('sin token devuelve null', async () => {
     expect(await verificarSesion(undefined, 'admin', SECRETO)).toBeNull();
+  });
+});
+
+describe('sesión de encargado', () => {
+  it('dura 10 minutos y lleva el dispositivo', async () => {
+    const token = await firmarSesion({ sub: 'e1', portal: 'encargado', v: 2, d: 'tablet-1' }, SECRETO);
+    expect(await verificarSesion(token, 'encargado', SECRETO)).toEqual({ sub: 'e1', portal: 'encargado', v: 2, d: 'tablet-1' });
+    expect(DURACION_SEGUNDOS.encargado).toBe(600);
+  });
+
+  it('un token de encargado no sirve como admin ni somos', async () => {
+    const token = await firmarSesion({ sub: 'e1', portal: 'encargado', v: 1, d: 't' }, SECRETO);
+    expect(await verificarSesion(token, 'somos', SECRETO)).toBeNull();
   });
 });
