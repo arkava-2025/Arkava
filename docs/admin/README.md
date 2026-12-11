@@ -13,6 +13,10 @@ Un solo rol `admin`: todos los administradores ven toda la información (incluid
 ## 3. Funcionalidades (borrador V1)
 - **Empleados** (hecho en F1a): lista con búsqueda por nombre o cédula y filtros; alta; ficha con datos personales, tipo de pago (día / destajo / mixto), tarifas con historial (diaria y recargos opcionales: vacíos = por ley), contrato (obra o labor / prestación de servicios), cuenta de pago, PIN (se genera y se muestra una sola vez), horarios especiales y retiro / reactivación. Todo cambio sensible queda en `auditoria`.
 - **Obras** (hecho en F1b): lista con encargado y equipo de hoy; alta con código automático; ficha con equipo (asignar, terminar, historial; una obra por día y un encargado por obra), actividades con meta y valor unitario propio, horario y cortes de puntualidad.
+- **Tablets** (F2c): crear con código de emparejamiento (se muestra una vez), re-emparejar, cambiar de obra y desactivar.
+- **Asistencia** (F2c): por fecha, jornadas por obra con fotos (URL firmada de 5 min), aprobar o rechazar las marcaciones hechas sin internet, asignados sin marcar.
+- **Avances** (F2c): medir (tolerancia exacta) o rechazar; lo que se pagaría sobre lo medido; precisión por encargado.
+- **Novedades** (F2c): resolver o descartar con resolución.
 - **Catálogo de actividades** y **festivos** (generados con las reglas de Colombia, corregibles a mano).
 - Marcaciones diarias de entrada y salida: quién, en qué obra, a qué hora, horas trabajadas.
 - Revisión de novedades: ausencias, tardanzas, marcaciones offline o dudosas (con la foto de la marcación).

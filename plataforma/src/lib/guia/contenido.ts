@@ -27,7 +27,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -162,14 +162,41 @@ export const GUIA: PortalGuia[] = [
         enlaces: [{ texto: 'Tablets', ruta: '/tablets' }],
       },
       {
-        id: 'revision',
-        titulo: 'Revisar marcaciones, jornadas y avances',
-        estado: 'proximamente',
-        fase: 'F2c',
+        id: 'asistencia',
+        titulo: 'Revisar la asistencia del día',
+        estado: 'disponible',
         pasos: [
-          'Marcaciones del día por obra con su foto, y las hechas sin internet para aprobarlas o rechazarlas.',
-          'Medición de avances: lo que reportó el encargado frente a lo que mide administración.',
+          'Asistencia: elige la fecha. Arriba ves cuántos marcaron, cuántas marcaciones están en revisión y quiénes estaban asignados y no marcaron.',
+          'Por obra: entrada, estado de llegada, salida y horas de cada persona, con la foto de cada marcación (tócala para ampliarla).',
+          'Las hechas sin internet aparecen "en revisión": mira la foto y pulsa Aprobar o Rechazar. Al rechazar una, las demás del día se reordenan (la más temprana queda como entrada).',
+          'Si alguien no marcó salida, aparece "Sin salida" desde el día siguiente.',
+          'Una rechazada por error se puede volver a aprobar desde la lista de rechazadas.',
         ],
+        enlaces: [{ texto: 'Asistencia', ruta: '/asistencia' }],
+      },
+      {
+        id: 'avances',
+        titulo: 'Medir los avances',
+        estado: 'disponible',
+        intro: 'Todo avance se mide en obra antes de pagar, y se paga sobre lo medido.',
+        pasos: [
+          'Avances → "Por medir": cada reporte con la cantidad, la cuadrilla, la nota y las fotos del encargado.',
+          'Mide en obra y pulsa "Medir" con la cantidad real. Si coincide exactamente queda "Medido"; cualquier diferencia queda marcada ("Reportó de más" en rojo, "de menos" en ámbar).',
+          'Si el trabajo no se hizo o quedó mal, "Rechazar" con el motivo: no se paga.',
+          'Al final está la precisión de cada encargado: cuántos avances coincidieron y cuántas veces reportó de más.',
+        ],
+        enlaces: [{ texto: 'Avances', ruta: '/avances' }],
+      },
+      {
+        id: 'novedades',
+        titulo: 'Atender las novedades',
+        estado: 'disponible',
+        pasos: [
+          'Novedades muestra lo que reportan los encargados (incidentes, equipo, material, ausencias…) con sus fotos.',
+          'Cuando se atiende, "Resolver" y escribe cómo se resolvió; si no aplica, márcala como descartada.',
+          'El inicio del panel muestra cuántas siguen abiertas.',
+        ],
+        enlaces: [{ texto: 'Novedades', ruta: '/novedades' }],
       },
       {
         id: 'puntos',
@@ -245,7 +272,7 @@ export const GUIA: PortalGuia[] = [
           'Novedad: elige el tipo (incidente, equipo, material, ausencia u otro), la persona si aplica, describe qué pasó y agrega fotos si sirven.',
           '"Hoy" muestra lo que reportaste. Lo reportado no se puede editar: si hay un error, avisa a administración.',
           'El modo se cierra con "Salir" o solo, tras 10 minutos sin tocar la pantalla.',
-          'Administración mide cada avance antes de pagar y lo compara con lo reportado (próximamente en el panel, F2c).',
+          'Administración mide cada avance antes de pagar y lo compara con lo reportado.',
         ],
       },
     ],
