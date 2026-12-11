@@ -6,8 +6,22 @@
 
 export type EstadoSeccion = 'disponible' | 'proximamente';
 
+export type CategoriaGuia = 'acceso' | 'personas' | 'obras' | 'asistencia' | 'avances' | 'configuracion' | 'puntos';
+
+/** Temas para navegar la guía por funcionalidad, cruzando los tres portales. */
+export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: string }[] = [
+  { id: 'acceso', titulo: 'Entrar y seguridad', descripcion: 'Cómo entra cada quien a su portal y qué protege su cuenta.' },
+  { id: 'personas', titulo: 'Empleados y PIN', descripcion: 'Fichas, tarifas, contratos, PIN, horarios especiales y retiros.' },
+  { id: 'obras', titulo: 'Obras y equipos', descripcion: 'Crear obras, su horario, asignar el equipo y el encargado.' },
+  { id: 'asistencia', titulo: 'Asistencia y tablets', descripcion: 'Preparar la tablet, marcar entrada y salida, y revisar la asistencia.' },
+  { id: 'avances', titulo: 'Avances, destajo y novedades', descripcion: 'Actividades y valores, lo que reporta el encargado y cómo se mide.' },
+  { id: 'configuracion', titulo: 'Calendario y configuración', descripcion: 'Festivos y ajustes generales.' },
+  { id: 'puntos', titulo: 'Puntos y beneficios', descripcion: 'Cómo se ganan y se canjean los puntos.' },
+];
+
 export interface SeccionGuia {
   id: string;
+  categoria: CategoriaGuia;
   titulo: string;
   estado: EstadoSeccion;
   /** Fase en la que llega, si aún no está disponible. */
@@ -40,6 +54,7 @@ export const GUIA: PortalGuia[] = [
     secciones: [
       {
         id: 'entrar',
+        categoria: 'acceso',
         titulo: 'Entrar al panel',
         estado: 'disponible',
         pasos: [
@@ -51,6 +66,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'empleados',
+        categoria: 'personas',
         titulo: 'Crear y gestionar empleados',
         estado: 'disponible',
         intro: 'La ficha del empleado reúne todo lo que antes estaba regado en el Excel.',
@@ -68,6 +84,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'pin',
+        categoria: 'personas',
         titulo: 'Entregar el PIN a un empleado',
         estado: 'disponible',
         intro: 'El PIN de 4 dígitos sirve para marcar en la tablet y para entrar a Somos Arkava.',
@@ -80,6 +97,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'horarios',
+        categoria: 'personas',
         titulo: 'Horarios especiales',
         estado: 'disponible',
         pasos: [
@@ -91,6 +109,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'retiro',
+        categoria: 'personas',
         titulo: 'Retirar o reactivar a un empleado',
         estado: 'disponible',
         pasos: [
@@ -101,6 +120,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'obras',
+        categoria: 'obras',
         titulo: 'Crear una obra y su horario',
         estado: 'disponible',
         pasos: [
@@ -115,6 +135,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'equipo',
+        categoria: 'obras',
         titulo: 'Asignar el equipo y el encargado',
         estado: 'disponible',
         pasos: [
@@ -127,6 +148,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'actividades',
+        categoria: 'avances',
         titulo: 'Actividades y valores de destajo',
         estado: 'disponible',
         pasos: [
@@ -139,6 +161,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'festivos',
+        categoria: 'configuracion',
         titulo: 'Festivos',
         estado: 'disponible',
         pasos: [
@@ -150,6 +173,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'tablets',
+        categoria: 'asistencia',
         titulo: 'Emparejar y desactivar tablets',
         estado: 'disponible',
         pasos: [
@@ -163,6 +187,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'asistencia',
+        categoria: 'asistencia',
         titulo: 'Revisar la asistencia del día',
         estado: 'disponible',
         pasos: [
@@ -176,6 +201,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'avances',
+        categoria: 'avances',
         titulo: 'Medir los avances',
         estado: 'disponible',
         intro: 'Todo avance se mide en obra antes de pagar, y se paga sobre lo medido.',
@@ -189,6 +215,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'novedades',
+        categoria: 'avances',
         titulo: 'Atender las novedades',
         estado: 'disponible',
         pasos: [
@@ -200,6 +227,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'puntos',
+        categoria: 'puntos',
         titulo: 'Puntos, memorandos y alertas',
         estado: 'proximamente',
         fase: 'F3',
@@ -217,6 +245,7 @@ export const GUIA: PortalGuia[] = [
     secciones: [
       {
         id: 'emparejar',
+        categoria: 'asistencia',
         titulo: 'Preparar la tablet (una sola vez)',
         estado: 'disponible',
         pasos: [
@@ -228,6 +257,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'marcar',
+        categoria: 'asistencia',
         titulo: 'Marcar entrada y salida',
         estado: 'disponible',
         pasos: [
@@ -239,6 +269,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'mensajes',
+        categoria: 'asistencia',
         titulo: 'Qué significa cada mensaje',
         estado: 'disponible',
         pasos: [
@@ -251,6 +282,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'sin-internet',
+        categoria: 'asistencia',
         titulo: 'Si se va el internet',
         estado: 'disponible',
         pasos: [
@@ -262,6 +294,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'encargado',
+        categoria: 'avances',
         titulo: 'Modo encargado: avances y novedades',
         estado: 'disponible',
         intro: 'Solo el encargado asignado hoy a la obra puede entrar, con su propio PIN. Necesita internet.',
@@ -286,6 +319,7 @@ export const GUIA: PortalGuia[] = [
     secciones: [
       {
         id: 'entrar',
+        categoria: 'acceso',
         titulo: 'Entrar',
         estado: 'disponible',
         pasos: [
@@ -296,6 +330,7 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'portal',
+        categoria: 'puntos',
         titulo: 'Puntos, canjes y solicitudes',
         estado: 'proximamente',
         fase: 'F4',
@@ -343,3 +378,28 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
       'En el panel casi nada se borra: los empleados se retiran, las actividades se desactivan y las tarifas se reemplazan por otras nuevas. Todo cambio importante queda en la auditoría con quién lo hizo y cuándo.',
   },
 ];
+
+export interface SeccionConPortal {
+  portal: PortalGuia;
+  seccion: SeccionGuia;
+}
+
+/** Secciones de un tema, de todos los portales, en el orden de la guía. */
+export const seccionesPorCategoria = (categoria: CategoriaGuia): (SeccionGuia & { portal: PortalGuia })[] =>
+  GUIA.flatMap((portal) => portal.secciones.filter((s) => s.categoria === categoria).map((s) => ({ ...s, portal })));
+
+const plano = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/** Búsqueda simple: todas las palabras deben aparecer en el título, la intro o los pasos. */
+export const buscarEnGuia = (consulta: string): SeccionConPortal[] => {
+  const palabras = plano(consulta).split(/\s+/).filter((p) => p.length > 1);
+  if (palabras.length === 0) return [];
+  return GUIA.flatMap((portal) =>
+    portal.secciones
+      .filter((s) => {
+        const texto = plano([s.titulo, s.intro ?? '', ...s.pasos].join(' '));
+        return palabras.every((p) => texto.includes(p));
+      })
+      .map((seccion) => ({ portal, seccion })),
+  );
+};
