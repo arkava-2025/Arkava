@@ -729,3 +729,84 @@ describe('avances y novedades (F2b)', () => {
     expect(rows[0]).toEqual({ origen: 'dispositivo', estado: 'abierta', reportada_por: s.encargado });
   });
 });
+
+describe('revisión y medición (F2c)', () => {
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+  const base = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    return { admin, e, p, d };
+  };
+
+  const marcar = (b: { e: string; p: string; d: string }, id: string, hora: string, offline = false) =>
+    db.query(`select * from registrar_marcacion($1, $2, $3, $4, $5, $6, 'x.jpg', $5)`, [id, b.e, b.p, b.d, hora, offline]);
+
+  const tipos = async () =>
+    (await db.query<{ id: string; tipo: string; estado: string }>(`select id, tipo, estado from marcaciones order by hora`)).rows;
+
+  it('rechazar la entrada convierte la salida en entrada; aprobar restaura el orden', async () => {
+    const b = await base();
+    await marcar(b, uuid(1), '2027-02-01T12:00:00Z', true);
+    await marcar(b, uuid(2), '2027-02-01T21:30:00Z');
+    await db.query(`select revisar_marcacion($1, 'rechazada', $2)`, [uuid(1), b.admin]);
+    expect((await tipos()).find((m) => m.id === uuid(2))?.tipo).toBe('entrada');
+    await db.query(`select revisar_marcacion($1, 'valida', $2)`, [uuid(1), b.admin]);
+    expect((await tipos()).map((m) => [m.id, m.tipo, m.estado])).toEqual([
+      [uuid(1), 'entrada', 'valida'],
+      [uuid(2), 'salida', 'valida'],
+    ]);
+  });
+
+  it('aprobar no puede dejar más de 2 marcaciones válidas en el día', async () => {
+    const b = await base();
+    await marcar(b, uuid(1), '2027-02-01T12:00:00Z', true);
+    await db.query(`select revisar_marcacion($1, 'rechazada', $2)`, [uuid(1), b.admin]);
+    await marcar(b, uuid(2), '2027-02-01T12:05:00Z');
+    await marcar(b, uuid(3), '2027-02-01T21:30:00Z');
+    await expect(db.query(`select revisar_marcacion($1, 'valida', $2)`, [uuid(1), b.admin])).rejects.toThrow();
+  });
+
+  const avanceMedible = async () => {
+    const b = await base();
+    await db.query(`select asignar_empleado($1, $2, '2027-02-01', 'encargado', null)`, [b.e, b.p]);
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id, valor_unitario) values ($1, $2, 5000) returning id`, [b.p, act])).rows[0].id;
+    await db.query(`select registrar_avance($1, $2, $3, $4, '2027-02-10', 40, '', '{}', $5::uuid[], '2027-02-10')`, [uuid(9), b.p, b.e, pa, [b.e]]);
+    return b;
+  };
+
+  const avance = async () =>
+    (await db.query(`select estado, cantidad_medida::text as medida, diferencia::text as dif, valor_unitario::text as vu from avances`)).rows[0];
+
+  it('medir igual = medido y copia el valor unitario', async () => {
+    const b = await avanceMedible();
+    await db.query(`select medir_avance($1, 40, null, $2)`, [uuid(9), b.admin]);
+    expect(await avance()).toEqual({ estado: 'medido', medida: '40.00', dif: '0.00', vu: '5000.00' });
+  });
+
+  it('medir distinto = con diferencia; medir de nuevo actualiza', async () => {
+    const b = await avanceMedible();
+    await db.query(`select medir_avance($1, 34, 'faltó una mano', $2)`, [uuid(9), b.admin]);
+    expect(await avance()).toMatchObject({ estado: 'con_diferencia', dif: '6.00' });
+    await db.query(`select medir_avance($1, 40, null, $2)`, [uuid(9), b.admin]);
+    expect((await avance()).estado).toBe('medido');
+  });
+
+  it('un avance rechazado no se mide', async () => {
+    const b = await avanceMedible();
+    await db.query(`select rechazar_avance($1, 'No se hizo', $2)`, [uuid(9), b.admin]);
+    expect((await avance()).estado).toBe('rechazado');
+    await expect(db.query(`select medir_avance($1, 40, null, $2)`, [uuid(9), b.admin])).rejects.toThrow();
+  });
+
+  it('resolver una novedad exige texto', async () => {
+    const b = await avanceMedible();
+    await db.query(`select registrar_novedad($1, $2, $3, 'material', null, 'Faltó estuco', '{}', '2027-02-10')`, [uuid(20), b.p, b.e]);
+    await expect(db.query(`select resolver_novedad($1, 'resuelta', ' ', $2)`, [uuid(20), b.admin])).rejects.toThrow();
+    await db.query(`select resolver_novedad($1, 'resuelta', 'Llegó el estuco', $2)`, [uuid(20), b.admin]);
+    expect((await db.query(`select estado, resolucion from novedades`)).rows[0]).toEqual({ estado: 'resuelta', resolucion: 'Llegó el estuco' });
+  });
+});
