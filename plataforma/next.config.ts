@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
     },
   },
   devIndicators: false,
+  // El encargado envía hasta 3 fotos comprimidas por reporte (en base64).
+  experimental: { serverActions: { bodySizeLimit: '2mb' } },
 };
 
 export default nextConfig;

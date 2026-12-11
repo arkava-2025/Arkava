@@ -7,7 +7,7 @@ import type { ActividadObra, ReporteDelDia } from '@/lib/db/encargado';
 import type { MiembroEquipo } from '@/lib/db/marcaciones';
 import { ETIQUETA_NOVEDAD, MAX_FOTOS, TIPOS_NOVEDAD_ENCARGADO } from '@/lib/asistencia/reportes';
 import { ETIQUETAS_PROYECTO } from '@/lib/proyectos/tipos';
-import { entrar, reportarAvance, reportarNovedad, salir, type EstadoEncargado } from './acciones';
+import { entrar, mantenerSesion, reportarAvance, reportarNovedad, salir, type EstadoEncargado } from './acciones';
 import { comprimirFoto } from './fotos';
 
 /** La sesión del encargado se cierra sola tras 10 minutos sin tocar la pantalla. */
@@ -131,6 +131,25 @@ const Fotos = ({ fotos, setFotos }: { fotos: string[]; setFotos: (f: string[]) =
   );
 };
 
+/** Un error de red o del servidor no tumba la pantalla ni borra lo escrito: se muestra y se puede reintentar con el mismo id. */
+const seguro = async (fn: () => Promise<EstadoEncargado>): Promise<EstadoEncargado> => {
+  try {
+    return await fn();
+  } catch {
+    return { error: 'No se pudo enviar (sin conexión o error del servidor). Revisa la red e intenta de nuevo; no se duplicará.' };
+  }
+};
+
+/**
+ * Envía sin pasar por <form action>: React 19 vacía los campos en cada envío
+ * por esa vía, también cuando hay errores. Así solo se limpian al registrar bien.
+ */
+const alEnviar = (despachar: (fd: FormData) => void, iniciar: (cb: () => void) => void) => (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const fd = new FormData(e.currentTarget);
+  iniciar(() => despachar(fd));
+};
+
 const Mensajes = ({ estado }: { estado: EstadoEncargado }) =>
   estado.error ? (
     <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-lg text-red-700">{estado.error}</p>
@@ -147,9 +166,10 @@ const Mensajes = ({ estado }: { estado: EstadoEncargado }) =>
 const FormAvance = ({ actividades, equipo, hoy, alExpirar }: { actividades: ActividadObra[]; equipo: MiembroEquipo[]; hoy: string; alExpirar: () => void }) => {
   const [id, setId] = useState(() => crypto.randomUUID());
   const [fotos, setFotos] = useState<string[]>([]);
+  const [, iniciar] = useTransition();
   const [estado, accion, enviando] = useActionState<EstadoEncargado, FormData>(async (p, fd) => {
     for (const f of fotos) fd.append('foto', f);
-    const r = await reportarAvance(p, fd);
+    const r = await seguro(() => reportarAvance(p, fd));
     if (r.expirada) alExpirar();
     if (r.exito) {
       setId(crypto.randomUUID());
@@ -165,7 +185,7 @@ const FormAvance = ({ actividades, equipo, hoy, alExpirar }: { actividades: Acti
   }
 
   return (
-    <form action={accion} className="flex flex-col gap-5" key={id}>
+    <form onSubmit={alEnviar(accion, iniciar)} className="flex flex-col gap-5" key={id}>
       <input type="hidden" name="id" value={id} />
       <label className="flex flex-col gap-2 text-lg font-medium text-neutral-700">
         Actividad
@@ -217,9 +237,10 @@ const FormAvance = ({ actividades, equipo, hoy, alExpirar }: { actividades: Acti
 const FormNovedad = ({ equipo, alExpirar }: { equipo: MiembroEquipo[]; alExpirar: () => void }) => {
   const [id, setId] = useState(() => crypto.randomUUID());
   const [fotos, setFotos] = useState<string[]>([]);
+  const [, iniciar] = useTransition();
   const [estado, accion, enviando] = useActionState<EstadoEncargado, FormData>(async (p, fd) => {
     for (const f of fotos) fd.append('foto', f);
-    const r = await reportarNovedad(p, fd);
+    const r = await seguro(() => reportarNovedad(p, fd));
     if (r.expirada) alExpirar();
     if (r.exito) {
       setId(crypto.randomUUID());
@@ -228,7 +249,7 @@ const FormNovedad = ({ equipo, alExpirar }: { equipo: MiembroEquipo[]; alExpirar
     return r;
   }, {});
   return (
-    <form action={accion} className="flex flex-col gap-5" key={id}>
+    <form onSubmit={alEnviar(accion, iniciar)} className="flex flex-col gap-5" key={id}>
       <input type="hidden" name="id" value={id} />
       <label className="flex flex-col gap-2 text-lg font-medium text-neutral-700">
         Tipo de novedad
@@ -280,9 +301,15 @@ export const PanelEncargado = ({
 
   // Cualquier toque reinicia los 10 minutos; al vencer, sale del modo.
   useEffect(() => {
+    let ultimaRenovacion = Date.now();
     const reiniciar = () => {
       if (temporizador.current) clearTimeout(temporizador.current);
       temporizador.current = setTimeout(() => void salir(), INACTIVIDAD_MS);
+      // Renueva la sesión del servidor como mucho una vez por minuto mientras se usa la pantalla.
+      if (Date.now() - ultimaRenovacion > 60_000) {
+        ultimaRenovacion = Date.now();
+        void mantenerSesion().catch(() => {});
+      }
     };
     reiniciar();
     window.addEventListener('pointerdown', reiniciar);

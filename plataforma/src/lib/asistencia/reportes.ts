@@ -25,6 +25,22 @@ const texto = (fd: FormData, campo: string) => String(fd.get(campo) ?? '').trim(
 const resultado = <T>(errores: Record<string, string>, datos: () => T): Resultado<T> =>
   Object.keys(errores).length > 0 ? { ok: false, errores } : { ok: true, datos: datos() };
 
+/**
+ * Cantidad en formato colombiano: "1.500" = mil quinientos (punto de miles),
+ * "40,5" = cuarenta y medio. Un punto seguido de 1–2 dígitos se toma como decimal
+ * ("40.5"). Se redondea a centésimas, como la guarda la base; null si no es válida.
+ */
+export const leerCantidad = (entrada: string): number | null => {
+  const s = entrada.replace(/\s/g, '');
+  let normal: string;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) normal = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d+(,\d+)?$/.test(s)) normal = s.replace(',', '.');
+  else if (/^\d+(\.\d+)?$/.test(s)) normal = s;
+  else return null;
+  const valor = Math.round(Number(normal) * 100) / 100;
+  return valor >= 0.01 && valor < 1e12 ? valor : null;
+};
+
 const restarDias = (fecha: string, n: number) => new Date(Date.parse(`${fecha}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
 const leerFotos = (fd: FormData, errores: Record<string, string>): Uint8Array[] => {
@@ -54,15 +70,14 @@ export const validarAvanceForm = (fd: FormData, hoy: string): Resultado<AvanceFo
   if (!UUID.test(id)) errores.id = 'Reporte inválido.';
   const proyectoActividadId = texto(fd, 'proyecto_actividad_id');
   if (!UUID.test(proyectoActividadId)) errores.proyecto_actividad_id = 'Elige la actividad.';
-  const crudo = texto(fd, 'cantidad').replace(',', '.');
-  const cantidad = Number(crudo);
-  if (!crudo || !(cantidad > 0)) errores.cantidad = 'Escribe la cantidad (mayor que cero).';
+  const cantidad = leerCantidad(texto(fd, 'cantidad'));
+  if (cantidad === null) errores.cantidad = 'Escribe la cantidad, por ejemplo 40 o 40,5.';
   const fecha = texto(fd, 'fecha') || hoy;
   if (!esFechaValida(fecha) || fecha > hoy || fecha < restarDias(hoy, 2)) errores.fecha = 'Puede ser de hoy o de hasta 2 días atrás.';
   const participantes = [...new Set(fd.getAll('participantes').map(String))].filter((x) => UUID.test(x));
   if (participantes.length === 0) errores.participantes = 'Marca quiénes hicieron el trabajo.';
   const fotos = leerFotos(fd, errores);
-  return resultado(errores, () => ({ id, proyectoActividadId, cantidad, fecha, participantes, nota: texto(fd, 'nota') || null, fotos }));
+  return resultado(errores, () => ({ id, proyectoActividadId, cantidad: cantidad as number, fecha, participantes, nota: texto(fd, 'nota') || null, fotos }));
 };
 
 export interface NovedadForm {

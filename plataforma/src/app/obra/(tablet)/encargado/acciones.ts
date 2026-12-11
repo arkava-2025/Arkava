@@ -6,7 +6,7 @@ import { resolverModoEncargado } from '@/lib/asistencia/encargado';
 import { ErrorNegocio } from '@/lib/asistencia/marcar';
 import { validarAvanceForm, validarNovedadForm } from '@/lib/asistencia/reportes';
 import { verificarSecreto } from '@/lib/credenciales';
-import { encargadoHoy, registrarAvance, registrarNovedad, subirFotoObra } from '@/lib/db/encargado';
+import { encargadoHoy, existeReporte, registrarAvance, registrarNovedad, subirFotoObra } from '@/lib/db/encargado';
 import { confirmarIntentoPin, reservarIntentoPin } from '@/lib/db/identidad';
 import { pinHashDeEmpleado } from '@/lib/db/marcaciones';
 import { hoyBogota } from '@/lib/fechas';
@@ -59,6 +59,8 @@ export const reportarAvance = async (_p: EstadoEncargado, fd: FormData): Promise
   const r = validarAvanceForm(fd, hoy);
   if (!r.ok) return { errores: r.errores };
   const proyectoId = sesion.dispositivo.proyecto_id;
+  // Un reporte que ya existe no se toca: sus fotos son evidencia.
+  if (await existeReporte('avances', r.datos.id)) return { exito: 'Ese avance ya estaba registrado.' };
   try {
     const fotos = await subirFotos(`${proyectoId}/avances/${r.datos.id}`, r.datos.fotos);
     await registrarAvance({ ...r.datos, fotos, proyectoId, encargadoId: sesion.encargadoId, hoy });
@@ -76,6 +78,7 @@ export const reportarNovedad = async (_p: EstadoEncargado, fd: FormData): Promis
   const r = validarNovedadForm(fd);
   if (!r.ok) return { errores: r.errores };
   const proyectoId = sesion.dispositivo.proyecto_id;
+  if (await existeReporte('novedades', r.datos.id)) return { exito: 'Esa novedad ya estaba registrada.' };
   try {
     const fotos = await subirFotos(`${proyectoId}/novedades/${r.datos.id}`, r.datos.fotos);
     await registrarNovedad({ ...r.datos, fotos, proyectoId, encargadoId: sesion.encargadoId, hoy: hoyBogota() });
@@ -86,3 +89,6 @@ export const reportarNovedad = async (_p: EstadoEncargado, fd: FormData): Promis
   revalidatePath('/obra/encargado');
   return { exito: 'Novedad registrada.' };
 };
+
+/** Mientras el encargado usa la pantalla, renueva sus 10 minutos (las páginas no pueden escribir cookies). */
+export const mantenerSesion = async (): Promise<boolean> => (await sesionEncargado()) !== null;

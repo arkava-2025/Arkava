@@ -56,10 +56,16 @@ const rpc = async (fn: string, args: Record<string, unknown>): Promise<boolean> 
   const { data, error } = await supabaseAdmin().rpc(fn, args);
   if (error) {
     if (error.code === 'P0001') throw new ErrorNegocio(error.message);
+    // Dos envíos simultáneos del mismo id: el segundo encuentra el primero ya guardado.
+    if (error.code === '23505') return false;
     throw new Error(error.message);
   }
   return data === true;
 };
+
+/** ¿Ya existe ese reporte? Si existe no se suben fotos: la evidencia nunca se reemplaza. */
+export const existeReporte = async (tabla: 'avances' | 'novedades', id: string): Promise<boolean> =>
+  (revisar(await supabaseAdmin().from(tabla).select('id').eq('id', id).maybeSingle()) as { id: string } | null) !== null;
 
 export const registrarAvance = (a: {
   id: string;
@@ -108,7 +114,9 @@ export const registrarNovedad = (n: {
   });
 
 export const subirFotoObra = async (ruta: string, foto: Uint8Array): Promise<void> => {
-  const { error } = await supabaseAdmin().storage.from('obra').upload(ruta, foto, { contentType: 'image/jpeg', upsert: true });
+  const { error } = await supabaseAdmin().storage.from('obra').upload(ruta, foto, { contentType: 'image/jpeg', upsert: false });
+  // Un reintento del mismo reporte encuentra la foto ya subida: no se reemplaza.
+  if (error && /exists|duplicate/i.test(error.message)) return;
   if (error) throw new Error(error.message);
 };
 

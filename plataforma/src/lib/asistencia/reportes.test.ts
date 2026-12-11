@@ -54,3 +54,25 @@ describe('validarNovedadForm', () => {
     expect(r.ok && r.datos.empleadoId).toBe(UUID2);
   });
 });
+
+describe('cantidad del avance en formato colombiano', () => {
+  const base = { id: UUID, proyecto_actividad_id: UUID, fecha: HOY, participantes: [UUID] };
+  const cantidad = (c: string) => {
+    const r = validarAvanceForm(fd({ ...base, cantidad: c }), HOY);
+    return r.ok ? r.datos.cantidad : null;
+  };
+
+  it('punto de miles y coma decimal', () => {
+    expect(cantidad('1.500')).toBe(1500);
+    expect(cantidad('1.500,5')).toBe(1500.5);
+    expect(cantidad('40,5')).toBe(40.5);
+    expect(cantidad('40.5')).toBe(40.5);
+    expect(cantidad('320')).toBe(320);
+  });
+
+  it('rechaza lo que se guardaría como cero o no cabe', () => {
+    expect(cantidad('0,004')).toBeNull();
+    expect(cantidad('1000000000000')).toBeNull();
+    expect(cantidad('abc')).toBeNull();
+  });
+});
