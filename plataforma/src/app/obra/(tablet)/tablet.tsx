@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resultadoDeEnvio, sincronizarCola, type Pendiente, type ResultadoEnvio } from '@/lib/asistencia/cola';
@@ -298,6 +299,9 @@ export const Tablet = ({
             {pendientes > 0 ? ` · ${pendientes} por enviar` : ''}
           </span>
           <Reloj />
+          <Link href="/encargado" className="rounded-xl px-3 py-1.5 text-sm font-medium ring-1 ring-white/40 active:bg-white/10">
+            Modo encargado
+          </Link>
         </div>
       </header>
 

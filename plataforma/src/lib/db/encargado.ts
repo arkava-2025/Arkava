@@ -9,7 +9,7 @@ import type { UnidadMedida } from '@/lib/proyectos/tipos';
  * Capa Supabase del modo encargado. El portal obra nunca recibe precios: las
  * columnas de actividades no incluyen valor_unitario (lo comprueba un test).
  */
-export const COLUMNAS_ACTIVIDAD_OBRA = 'id, descripcion, cantidad_meta, actividades(nombre, unidad)';
+import { COLUMNAS_ACTIVIDAD_OBRA } from '@/lib/asistencia/reportes';
 
 export const encargadoHoy = async (proyectoId: string, fecha: string): Promise<EncargadoActual | null> => {
   const fila = revisar(
