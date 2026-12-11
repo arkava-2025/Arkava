@@ -3,10 +3,10 @@
 Lista única de decisiones pendientes. Al responder una, se actualiza el documento correspondiente y se borra de aquí.
 
 ## Asistencia y puntos
-1. **Hora de salida**: ¿16:30 de lunes a viernes? ¿El sábado tiene otra hora?
-2. **Salida temprana**: ¿tiene tope (ej. −10 como la tardanza) o resta todos los minutos? ¿Genera llamado de atención?
-3. Después de las **7:30**, ¿la resta se queda en −10 (tope)?
-4. **Formato de memorando**: compartir la plantilla actual. ¿Quién lo firma por Arkava?
+1. **Hora de salida real** de cada obra entre semana y el sábado (el panel ya tiene ambos campos; por defecto 16:30 y 12:00).
+4. **Formato de memorando**: compartir la plantilla actual (F3 usa una provisional). ¿Quién lo firma por Arkava?
+12. **Ausencias**: ¿una ausencia sin permiso genera llamado de atención además de perder los +10? (F3 propone el llamado como pendiente y admin lo anula si estaba justificada.)
+13. **Fecha de arranque oficial de los puntos** (ej. 1 de enero o 1 de febrero de 2027). Antes de esa fecha los puntos corren en modo prueba, visibles solo para admin.
 
 ## Puntos y premios
 5. **Catálogo inicial** de premios (Bronce / Plata / Oro).
