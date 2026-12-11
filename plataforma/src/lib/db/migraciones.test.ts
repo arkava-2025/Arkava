@@ -779,7 +779,9 @@ describe('revisión y medición (F2c)', () => {
   };
 
   const avance = async () =>
-    (await db.query(`select estado, cantidad_medida::text as medida, diferencia::text as dif, valor_unitario::text as vu from avances`)).rows[0];
+    (await db.query<{ estado: string; medida: string; dif: string; vu: string }>(
+      `select estado, cantidad_medida::text as medida, diferencia::text as dif, valor_unitario::text as vu from avances`,
+    )).rows[0];
 
   it('medir igual = medido y copia el valor unitario', async () => {
     const b = await avanceMedible();

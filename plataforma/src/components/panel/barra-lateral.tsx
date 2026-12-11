@@ -10,6 +10,7 @@ const ENLACES: [string, string][] = [
   ['/proyectos', 'Obras'],
   ['/actividades', 'Actividades'],
   ['/festivos', 'Festivos'],
+  ['/tablets', 'Tablets'],
   ['/guia', 'Guía'],
 ];
 

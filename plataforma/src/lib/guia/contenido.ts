@@ -27,7 +27,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -151,12 +151,15 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'tablets',
         titulo: 'Emparejar y desactivar tablets',
-        estado: 'proximamente',
-        fase: 'F2c',
+        estado: 'disponible',
         pasos: [
-          'Mientras llega al panel, la tablet la crea quien tenga acceso técnico (comando crear-dispositivo), que entrega un código de 8 caracteres válido por 15 minutos.',
-          'Pronto: crear la tablet, generar el código, cambiarla de obra y desactivarla (si se pierde) desde el panel.',
+          'Tablets → "Nueva tablet": ponle un nombre (ej. Tablet 01) y elige su obra. Aparece un código de 8 caracteres (XXXX-XXXX) que vence en 15 minutos y se muestra una sola vez.',
+          'En la tablet abre obra.arkava.com.co y escribe el código. Queda emparejada por un año.',
+          'Si la tablet pasa a otra obra, usa "Cambiar obra": no hace falta emparejarla de nuevo.',
+          'Si se pierde o la roban, "Desactivar": deja de marcar al instante. Para volver a usarla, "Generar código" y emparejarla otra vez.',
+          '"Re-emparejar" genera un código nuevo y desconecta la tablet actual (útil si se reinstaló o se borraron sus datos).',
         ],
+        enlaces: [{ texto: 'Tablets', ruta: '/tablets' }],
       },
       {
         id: 'revision',
@@ -305,7 +308,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   {
     pregunta: 'Se robaron o se perdió una tablet',
     respuesta:
-      'Pide que la desactiven de inmediato (pronto se hará desde el panel). La tablet no guarda los PIN de nadie, así que no expone el acceso de los empleados.',
+      'Entra a Tablets y pulsa "Desactivar": deja de marcar al instante. La tablet no guarda los PIN de nadie, así que no expone el acceso de los empleados.',
   },
   {
     pregunta: '¿Qué pasa si se borra algo por error?',
