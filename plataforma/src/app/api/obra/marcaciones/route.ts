@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Origen no permitido.' }, { status: 403 });
   }
 
-  let cuerpo: { id?: unknown; empleadoId?: unknown; pin?: unknown; foto?: unknown; horaDispositivo?: unknown; offline?: unknown };
+  let cuerpo: { id?: unknown; empleadoId?: unknown; pin?: unknown; foto?: unknown; horaDispositivo?: unknown; offline?: unknown; proyectoId?: unknown };
   try {
     cuerpo = await request.json();
   } catch {
@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       foto,
       horaDispositivo: String(cuerpo.horaDispositivo ?? ''),
       offline: cuerpo.offline === true,
+      proyectoId: typeof cuerpo.proyectoId === 'string' ? cuerpo.proyectoId : undefined,
     },
     {
       dispositivo: activo,

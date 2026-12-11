@@ -27,7 +27,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -151,22 +151,52 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'tablets',
         titulo: 'Emparejar y desactivar tablets',
-        estado: 'proximamente',
-        fase: 'F2c',
+        estado: 'disponible',
         pasos: [
-          'Mientras llega al panel, la tablet la crea quien tenga acceso técnico (comando crear-dispositivo), que entrega un código de 8 caracteres válido por 15 minutos.',
-          'Pronto: crear la tablet, generar el código, cambiarla de obra y desactivarla (si se pierde) desde el panel.',
+          'Tablets → "Nueva tablet": ponle un nombre (ej. Tablet 01) y elige su obra. Aparece un código de 8 caracteres (XXXX-XXXX) que vence en 15 minutos y se muestra una sola vez.',
+          'En la tablet abre obra.arkava.com.co y escribe el código. Queda emparejada por un año.',
+          'Si la tablet pasa a otra obra, usa "Cambiar obra": no hace falta emparejarla de nuevo.',
+          'Si se pierde o la roban, "Desactivar": deja de marcar al instante. Para volver a usarla, "Generar código" y emparejarla otra vez.',
+          '"Re-emparejar" genera un código nuevo y desconecta la tablet actual (útil si se reinstaló o se borraron sus datos).',
         ],
+        enlaces: [{ texto: 'Tablets', ruta: '/tablets' }],
       },
       {
-        id: 'revision',
-        titulo: 'Revisar marcaciones, jornadas y avances',
-        estado: 'proximamente',
-        fase: 'F2c',
+        id: 'asistencia',
+        titulo: 'Revisar la asistencia del día',
+        estado: 'disponible',
         pasos: [
-          'Marcaciones del día por obra con su foto, y las hechas sin internet para aprobarlas o rechazarlas.',
-          'Medición de avances: lo que reportó el encargado frente a lo que mide administración.',
+          'Asistencia: elige la fecha. Arriba ves cuántos marcaron, cuántas marcaciones están en revisión y quiénes estaban asignados y no marcaron.',
+          'Por obra: entrada, estado de llegada, salida y horas de cada persona, con la foto de cada marcación (tócala para ampliarla).',
+          'Las hechas sin internet aparecen "en revisión": mira la foto y pulsa Aprobar o Rechazar. Al rechazar una, las demás del día se reordenan (la más temprana queda como entrada).',
+          'Si alguien no marcó salida, aparece "Sin salida" desde el día siguiente.',
+          'Una rechazada por error se puede volver a aprobar desde la lista de rechazadas.',
         ],
+        enlaces: [{ texto: 'Asistencia', ruta: '/asistencia' }],
+      },
+      {
+        id: 'avances',
+        titulo: 'Medir los avances',
+        estado: 'disponible',
+        intro: 'Todo avance se mide en obra antes de pagar, y se paga sobre lo medido.',
+        pasos: [
+          'Avances → "Por medir": cada reporte con la cantidad, la cuadrilla, la nota y las fotos del encargado.',
+          'Mide en obra y pulsa "Medir" con la cantidad real. Si coincide exactamente queda "Medido"; cualquier diferencia queda marcada ("Reportó de más" en rojo, "de menos" en ámbar).',
+          'Si el trabajo no se hizo o quedó mal, "Rechazar" con el motivo: no se paga.',
+          'Al final está la precisión de cada encargado: cuántos avances coincidieron y cuántas veces reportó de más.',
+        ],
+        enlaces: [{ texto: 'Avances', ruta: '/avances' }],
+      },
+      {
+        id: 'novedades',
+        titulo: 'Atender las novedades',
+        estado: 'disponible',
+        pasos: [
+          'Novedades muestra lo que reportan los encargados (incidentes, equipo, material, ausencias…) con sus fotos.',
+          'Cuando se atiende, "Resolver" y escribe cómo se resolvió; si no aplica, márcala como descartada.',
+          'El inicio del panel muestra cuántas siguen abiertas.',
+        ],
+        enlaces: [{ texto: 'Novedades', ruta: '/novedades' }],
       },
       {
         id: 'puntos',
@@ -233,12 +263,16 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'encargado',
         titulo: 'Modo encargado: avances y novedades',
-        estado: 'proximamente',
-        fase: 'F2b',
+        estado: 'disponible',
+        intro: 'Solo el encargado asignado hoy a la obra puede entrar, con su propio PIN. Necesita internet.',
         pasos: [
-          'El encargado abrirá un modo especial con su propio PIN (solo funciona el PIN del encargado de esa obra).',
-          'Reportará avances (actividad, cantidad, quiénes trabajaron y fotos) y novedades. No verá precios.',
-          'Lo reportado no se puede editar después: administración lo mide y lo compara.',
+          'En la tablet, arriba a la derecha: "Modo encargado" → escribe tu PIN de 4 dígitos.',
+          'Avance: elige la actividad, escribe la cantidad (en su unidad: m², ml…), la fecha del trabajo (hoy o hasta 2 días atrás) y marca quiénes lo hicieron. Quienes marcaron entrada hoy ya vienen seleccionados. Puedes agregar una nota y hasta 3 fotos.',
+          'El pago del avance se reparte en partes iguales entre los marcados. La tablet nunca muestra precios.',
+          'Novedad: elige el tipo (incidente, equipo, material, ausencia u otro), la persona si aplica, describe qué pasó y agrega fotos si sirven.',
+          '"Hoy" muestra lo que reportaste. Lo reportado no se puede editar: si hay un error, avisa a administración.',
+          'El modo se cierra con "Salir" o solo, tras 10 minutos sin tocar la pantalla.',
+          'Administración mide cada avance antes de pagar y lo compara con lo reportado.',
         ],
       },
     ],
@@ -294,9 +328,14 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
       'Llegar hasta las 7:10 y marcar la salida suma 10 puntos. De 7:10 a 7:20 no suma ni resta. De 7:20 a 7:30 resta un punto por minuto. Después de las 7:30 resta 10 (tope por confirmar) y hay llamado de atención. No marcar salida hace perder los 10 del día. Domingos y festivos suman si trabaja a tiempo y nunca restan. Los puntos vencen el 31 de diciembre.',
   },
   {
+    pregunta: 'El encargado no puede entrar al modo encargado',
+    respuesta:
+      'Revisa en la ficha de la obra que esté asignado hoy con rol Encargado (cada obra tiene uno solo). Si dice "PIN incorrecto" o "bloqueado", restablece su PIN desde su ficha. El modo necesita internet.',
+  },
+  {
     pregunta: 'Se robaron o se perdió una tablet',
     respuesta:
-      'Pide que la desactiven de inmediato (pronto se hará desde el panel). La tablet no guarda los PIN de nadie, así que no expone el acceso de los empleados.',
+      'Entra a Tablets y pulsa "Desactivar": deja de marcar al instante. La tablet no guarda los PIN de nadie, así que no expone el acceso de los empleados.',
   },
   {
     pregunta: '¿Qué pasa si se borra algo por error?',

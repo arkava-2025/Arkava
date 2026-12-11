@@ -20,6 +20,8 @@ export interface EntradaMarcacion {
   foto: Uint8Array;
   horaDispositivo: string;
   offline: boolean;
+  /** Obra donde se tomó una marcación sin conexión (la tablet pudo cambiar de obra antes de sincronizar). */
+  proyectoId?: string;
 }
 
 export interface Registro {
@@ -75,7 +77,8 @@ export const procesarMarcacion = async (e: EntradaMarcacion, d: DepsMarcacion): 
     return error(400, 'Escribe tu PIN de 4 dígitos.');
   }
 
-  const proyectoId = d.dispositivo.proyecto_id;
+  // Sin conexión manda la obra donde se marcó; en línea, siempre la obra actual de la tablet.
+  const proyectoId = e.offline && e.proyectoId && UUID.test(e.proyectoId) ? e.proyectoId : d.dispositivo.proyecto_id;
   // Sin conexión el día es el del dispositivo; en línea, el del servidor.
   const fecha = e.offline ? hoyBogota(horaDispositivo) : hoyBogota(d.ahora);
   if (!(await d.asignadoHoy(e.empleadoId, proyectoId, fecha))) return error(403, 'No estás asignado a esta obra hoy.');

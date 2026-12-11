@@ -90,6 +90,24 @@ describe('procesarMarcacion', () => {
     expect(d.registrar).toHaveBeenCalledWith(expect.objectContaining({ offline: true }));
   });
 
+  it('sin conexión usa la obra donde se marcó, aunque la tablet ya esté en otra', async () => {
+    const d = deps({ dispositivo: { id: 'd1', proyecto_id: 'p2' } });
+    const OTRA = '99999999-2222-4333-8444-555555555555';
+    const r = await procesarMarcacion(
+      entrada({ pin: undefined, offline: true, horaDispositivo: '2027-01-31T12:00:00Z', proyectoId: OTRA }),
+      d,
+    );
+    expect(r.status).toBe(200);
+    expect(d.asignadoHoy).toHaveBeenCalledWith(EMPLEADO, OTRA, '2027-01-31');
+    expect(d.registrar).toHaveBeenCalledWith(expect.objectContaining({ proyectoId: OTRA }));
+  });
+
+  it('en línea siempre manda la obra actual de la tablet', async () => {
+    const d = deps();
+    await procesarMarcacion(entrada({ proyectoId: '99999999-2222-4333-8444-555555555555' }), d);
+    expect(d.registrar).toHaveBeenCalledWith(expect.objectContaining({ proyectoId: 'p1' }));
+  });
+
   it('una marcación sin conexión de hace más de 7 días se rechaza', async () => {
     expect((await procesarMarcacion(entrada({ pin: undefined, offline: true, horaDispositivo: '2027-01-20T12:00:00Z' }), deps())).status).toBe(400);
   });

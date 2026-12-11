@@ -41,7 +41,11 @@ Se parte en tres entregas:
 ## Fase 2 — Obra: asistencia y reportes
 **Objetivo:** la tablet registra entrada y salida, y el encargado reporta.
 
-**F2a — Marcación** (2026-12-11, rama `feat/plataforma-f2a`, plan [`../superpowers/plans/2026-12-11-plataforma-f2a-marcacion.md`](../superpowers/plans/2026-12-11-plataforma-f2a-marcacion.md)): tarjetas del equipo, PIN + foto, entrada/salida automática, modo sin conexión con cola, app instalable. Siguen F2b (modo encargado) y F2c (revisión en admin y emparejar tablets desde el panel).
+**F2a — Marcación** (2026-12-11, rama `feat/plataforma-f2a`, plan [`../superpowers/plans/2026-12-11-plataforma-f2a-marcacion.md`](../superpowers/plans/2026-12-11-plataforma-f2a-marcacion.md)): tarjetas del equipo, PIN + foto, entrada/salida automática, modo sin conexión con cola, app instalable. 
+
+**F2b — Modo encargado** (2026-12-11, rama `feat/plataforma-f2b`, plan [`../superpowers/plans/2026-12-11-plataforma-f2b-encargado.md`](../superpowers/plans/2026-12-11-plataforma-f2b-encargado.md)): PIN del encargado, avances con cuadrilla y fotos, novedades, lista del día. 
+
+**F2c — La obra desde admin** (2026-12-11, rama `feat/plataforma-f2c`, plan [`../superpowers/plans/2026-12-11-plataforma-f2c-admin-obra.md`](../superpowers/plans/2026-12-11-plataforma-f2c-admin-obra.md)): tablets desde el panel, asistencia con fotos y revisión, medición de avances con precisión por encargado, novedades. Con esto la Fase 2 queda completa en código; sigue el **piloto** en una obra real.
 
 - PWA de la tablet: emparejamiento, tarjetas del equipo, PIN + foto, entrada y salida.
 - Modo sin internet (cola local, revisión posterior).
