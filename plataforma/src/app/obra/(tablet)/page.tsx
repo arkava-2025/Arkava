@@ -1,12 +1,21 @@
+import { equipoDeHoy } from '@/lib/db/marcaciones';
+import { hoyBogota } from '@/lib/fechas';
 import { requireDispositivo } from '@/lib/guardias';
+import { Tablet } from './tablet';
+
+export const dynamic = 'force-dynamic';
 
 export default async function InicioTablet() {
   const tablet = await requireDispositivo();
-  return (
-    <div className="text-center">
-      <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">Arkava · Obra</p>
-      <h1 className="mt-3 text-2xl font-semibold text-neutral-900">Tablet emparejada: {tablet.nombre}</h1>
-      <p className="mt-1 text-neutral-600">{tablet.proyecto_nombre ?? 'Sin proyecto asignado'}</p>
-    </div>
-  );
+  if (!tablet.proyecto_id) {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-crema p-6 text-center">
+        <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">Arkava · {tablet.nombre}</p>
+        <h1 className="text-2xl font-semibold text-tinta">Esta tablet no tiene obra asignada</h1>
+        <p className="text-neutral-600">Pide a administración que la asigne a una obra.</p>
+      </main>
+    );
+  }
+  const equipo = await equipoDeHoy(tablet.proyecto_id, hoyBogota());
+  return <Tablet obra={tablet.proyecto_nombre ?? 'Obra'} tablet={tablet.nombre} equipoInicial={equipo} />;
 }
