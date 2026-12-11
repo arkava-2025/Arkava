@@ -571,3 +571,56 @@ describe('ajustes de asignaciones (revisión F1b)', () => {
     expect(rows[0]).toEqual({ estado: 'terminado', fecha_fin_real: '2026-12-10' });
   });
 });
+
+describe('marcaciones (F2a)', () => {
+  const contexto = async () => {
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('Tablet 01', $1) returning id`, [p])).rows[0].id;
+    return { e, p, d };
+  };
+
+  const marcar = (c: { e: string; p: string; d: string }, id: string, ahora: string, offline = false, horaDispositivo = ahora) =>
+    db.query<{ id: string; tipo: string; hora: Date; estado: string; nueva: boolean }>(
+      `select * from registrar_marcacion($1, $2, $3, $4, $5, $6, 'marcaciones/x.jpg', $7)`,
+      [id, c.e, c.p, c.d, horaDispositivo, offline, ahora],
+    );
+
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+  it('primera es entrada, segunda salida y la tercera se rechaza', async () => {
+    const c = await contexto();
+    expect((await marcar(c, uuid(1), '2027-02-01T11:58:00Z')).rows[0]).toMatchObject({ tipo: 'entrada', estado: 'valida', nueva: true });
+    expect((await marcar(c, uuid(2), '2027-02-01T21:35:00Z')).rows[0]).toMatchObject({ tipo: 'salida' });
+    await expect(marcar(c, uuid(3), '2027-02-01T22:00:00Z')).rejects.toThrow();
+  });
+
+  it('el mismo id dos veces deja una sola fila', async () => {
+    const c = await contexto();
+    await marcar(c, uuid(1), '2027-02-01T11:58:00Z');
+    const r = await marcar(c, uuid(1), '2027-02-01T11:59:00Z');
+    expect(r.rows[0]).toMatchObject({ tipo: 'entrada', nueva: false });
+    expect(await contar('marcaciones')).toBe(1);
+  });
+
+  it('offline queda en revisión con la hora del dispositivo', async () => {
+    const c = await contexto();
+    const r = await marcar(c, uuid(1), '2027-02-01T15:00:00Z', true, '2027-02-01T11:55:00Z');
+    expect(r.rows[0]).toMatchObject({ estado: 'en_revision' });
+    expect(new Date(r.rows[0].hora).toISOString()).toBe('2027-02-01T11:55:00.000Z');
+  });
+
+  it('la fecha es el día de Bogotá, no el de UTC', async () => {
+    const c = await contexto();
+    await marcar(c, uuid(1), '2027-02-02T04:30:00Z'); // 23:30 del 1 de feb en Bogotá
+    const { rows } = await db.query<{ fecha: string }>(`select fecha::text from marcaciones`);
+    expect(rows[0].fecha).toBe('2027-02-01');
+  });
+
+  it('una marcación rechazada no cuenta para el orden', async () => {
+    const c = await contexto();
+    await marcar(c, uuid(1), '2027-02-01T11:58:00Z');
+    await db.query(`update marcaciones set estado = 'rechazada' where id = $1`, [uuid(1)]);
+    expect((await marcar(c, uuid(2), '2027-02-01T12:05:00Z')).rows[0].tipo).toBe('entrada');
+  });
+});
