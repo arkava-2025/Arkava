@@ -183,6 +183,8 @@ Hechos crudos que llegan del dispositivo. El `id` lo genera el dispositivo: si u
 | `metodo` | enum `pin`, `facial` | V1 = `pin`; `facial` desde V1.5 |
 | `hora_dispositivo` | timestamptz | Hora del reloj del dispositivo |
 | `recibida_en` | timestamptz, default `now()` | Hora del servidor |
+| `hora` | timestamptz | Hora oficial: `recibida_en` en línea, `hora_dispositivo` sin conexión |
+| `fecha` | date | Día de la jornada en Bogotá (de la hora oficial) |
 | `offline` | boolean | Se marcó sin conexión |
 | `similitud` | numeric, opcional | Puntaje del reconocimiento (solo V1.5 / piloto) |
 | `foto_path` | text | Foto automática de la marcación. Bucket `marcaciones/`, se borra a los 90 días |
@@ -192,6 +194,8 @@ Hechos crudos que llegan del dispositivo. El `id` lo genera el dispositivo: si u
 **Verificación del PIN:** en línea la valida el servidor. Sin conexión la tablet **no valida el PIN** (no guarda hashes, ver [`acceso.md`](acceso.md)): guarda tarjeta, hora y foto, y la marcación queda `en_revision` hasta que admin la valide con la foto.
 
 Hora oficial: `recibida_en` si se marcó en línea; si fue offline, `hora_dispositivo` queda `en_revision` hasta que admin la valide.
+
+`registrar_marcacion(...)` (F2a): idempotente por `id`; la primera marcación no rechazada del día es **entrada**, la segunda **salida**, una tercera se rechaza. Foto en bucket privado `marcaciones` (`<fecha>/<obra>/<id>.jpg`, máx. 200 KB, JPEG).
 
 ### `jornadas` (vista)
 Una fila por empleado y día, calculada desde `marcaciones` válidas:
