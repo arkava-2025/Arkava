@@ -30,6 +30,12 @@ Portal de obra. URL: `obra.arkava.com.co` (redirección desde `www.arkava.com.co
 5. **Sin internet:** tarjeta → "Tomar foto y marcar", sin PIN. Queda guardada en la tablet y se envía sola al volver la red, en revisión.
 6. La tablet se puede instalar como app ("Agregar a pantalla de inicio") y abre aunque no haya internet.
 
+### Modo encargado (F2b, construido)
+- Botón "Modo encargado" en la tablet → PIN del encargado vigente de la obra (mismo bloqueo que la marcación y Somos). Requiere internet. Sesión de 10 minutos que se renueva con cada reporte y se cierra sola sin uso.
+- **Avance**: actividad (sin precio), cantidad en su unidad, fecha (hoy o hasta 2 días atrás), cuadrilla (preseleccionados quienes marcaron entrada), nota y hasta 3 fotos. Reparto en partes iguales.
+- **Novedad**: incidente, equipo, material, ausencia u otro; persona opcional; descripción y fotos.
+- **Hoy**: lo reportado, sin editar.
+
 ## 4. Cómo está construido
 Datos en Supabase (ver [VISION-2027](../VISION-2027.md#stack)). Fotos en bucket privado.
 
