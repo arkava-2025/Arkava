@@ -41,7 +41,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -228,10 +228,39 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'puntos',
         categoria: 'puntos',
-        titulo: 'Puntos, memorandos y alertas',
+        titulo: 'Puntos: cómo se calculan y se revisan',
+        estado: 'disponible',
+        intro: 'Cada noche (1:00 a. m.) el sistema revisa los últimos 7 días y calcula los puntos desde la asistencia. Nadie tiene que digitarlos.',
+        pasos: [
+          'Llegar hasta el corte de puntos (7:10) y marcar salida suma 10. De 7:10 a 7:20 no suma ni resta. Desde 7:20 resta 1 por minuto, hasta −10. Después de 7:30 también hay llamado de atención.',
+          'Salir antes de la hora sin permiso resta 1 por minuto, hasta −10, con llamado. El sábado se usa la hora de salida del sábado de la obra.',
+          'Domingos y festivos suman si se trabaja a tiempo y nunca restan.',
+          'Si un día cambia (llega una marcación sin internet o revisas una), el sistema corrige solo: anula lo anterior y registra lo nuevo. Los puntos nunca se editan.',
+          'Puntos muestra el saldo de cada empleado, cuánto vale hoy con la escala y el pasivo total. Al entrar a un empleado ves sus movimientos y puedes hacer un ajuste manual con motivo (bonos o correcciones).',
+          'Antes de la fecha de arranque oficial todo queda en modo prueba: tú lo ves, al empleado no le cuenta. Configúrala en Puntos → Arranque oficial.',
+        ],
+        enlaces: [{ texto: 'Puntos', ruta: '/puntos' }],
+      },
+      {
+        id: 'permisos',
+        categoria: 'personas',
+        titulo: 'Registrar permisos',
+        estado: 'disponible',
+        pasos: [
+          'Permisos → elige el empleado y el tipo: día(s) completo(s), salida temprana (con la hora) o llegada tarde (con la hora), y el motivo.',
+          'Con el permiso no se resta por ese motivo ni se propone llamado; un permiso de día evita la ausencia.',
+          'Si el permiso cubre días que ya pasaron, esos días se corrigen de inmediato. Anularlo también recalcula.',
+          'Para algo permanente (por ejemplo, estudia los martes) usa mejor un horario especial en la ficha del empleado.',
+        ],
+        enlaces: [{ texto: 'Permisos', ruta: '/permisos' }],
+      },
+      {
+        id: 'llamados',
+        categoria: 'personas',
+        titulo: 'Llamados de atención',
         estado: 'proximamente',
-        fase: 'F3',
-        pasos: ['Cada noche el sistema cerrará el día: puntos, tardanzas, ausencias y llamados de atención propuestos para revisar.'],
+        fase: 'F3b',
+        pasos: ['El cierre propondrá los llamados (tardanza después de 7:30, sin salida, salida temprana, ausencia y avance inflado) para que los emitas como memorando en PDF.'],
       },
     ],
   },
@@ -277,6 +306,8 @@ export const GUIA: PortalGuia[] = [
           '"A tiempo, sin puntos": llegó entre los dos primeros cortes (7:10 a 7:20).',
           '"Tarde": llegó después del corte de tardanza (7:20); resta un punto por minuto.',
           '"Tarde: habrá llamado de atención": llegó después del último corte (7:30).',
+          '"Día opcional: sin puntos": domingo o festivo llegando tarde; no suma pero tampoco resta.',
+          'Si la persona tiene un horario especial de entrada, los cortes se cuentan desde esa hora.',
           '"PIN incorrecto": puede intentar de nuevo. Tras 5 intentos fallidos el PIN se bloquea 15 minutos; tras 10 en el mismo día queda bloqueado hasta que administración lo restablezca.',
         ],
       },

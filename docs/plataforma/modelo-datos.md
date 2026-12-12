@@ -334,7 +334,7 @@ Restricción única (`empleado_id`, `regla_id`, `referencia`): la misma jornada 
 - Entrada después de 7:30 → llamado de atención.
 - Salida temprana sin permiso → llamado de atención.
 
-**Proceso diario:** un job nocturno lee `jornadas` del día y crea los movimientos de puntualidad y tardanza. El 31 de diciembre crea el movimiento `vencimiento` por el saldo de cada empleado.
+**Proceso diario (F3a):** `/api/cron/cierre` (01:00 Bogotá) recalcula los últimos 7 días cerrados con el motor `src/lib/reglas/jornada.ts` y `aplicar_jornadas(lote)`: idempotente; si un día cambia, reversa el movimiento anterior (`anulado_por`) y crea el nuevo; `solicitado` guarda lo pedido antes del tope de 2.400; `prueba` = antes de `parametros.puntos_arranque`. Un día con marcaciones en revisión no se evalúa hasta revisarlas. Novedades del sistema únicas por (empleado, fecha, tipo); se descartan solas al corregirse y no repiten la ausencia que reportó el encargado. Revisar una marcación o registrar/anular un permiso recalcula de inmediato. El 31 de diciembre (F3c) crea el `vencimiento`.
 
 ### `premios`
 | Columna | Tipo | Notas |
