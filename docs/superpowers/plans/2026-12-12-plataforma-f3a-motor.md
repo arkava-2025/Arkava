@@ -29,8 +29,18 @@
 
 ## Tasks
 
-1. **Motor puro** — tests (FAIL→PASS) de todos los casos del plan F3 (7:00/16:30 → +10; 7:15 → 0; 7:25 → −5; 7:45 → −10 + llamado; sin salida; salida 16:20 → −10 + llamado; con permiso → 0; especial 15:00 → sin resta; sábado 12:00; domingo a tiempo +10 / tarde 0; festivo sin trabajar → nada; ausente → novedad + llamado; permiso de día → nada; `llegada_tarde` exime tardanza). Commit.
-2. **Migración** — tests PGlite: aplicar dos veces = mismo estado; cambio de resultado reversa y crea; tope 2.400; saldo negativo; prueba separada; novedad del sistema no duplica la del encargado y se descarta al corregirse; ajuste manual con motivo obligatorio; `valor_puntos(2000) = 560000`. Commit.
-3. **Cierre** — `armarDias` puro con tests (sin asignación → nada; marcaciones en revisión no cuentan; varias obras); capa de datos, ruta cron, `vercel.json`, recálculo en revisar marcación. Commit.
-4. **Admin** — Puntos (saldos, valor, pasivo, modo prueba, detalle y ajuste), Permisos (registrar/anular con recálculo), Parámetros (fecha de arranque, valores de reglas), hora de salida del sábado en la obra; etiqueta de llegada de la tablet con el horario del día. Commit.
-5. **Guía, docs y Supabase** — `supabase db push`; guía (Puntos, Permisos) con su tema; docs. Commit.
+### Task 1: Motor puro
+
+- [ ] tests (FAIL→PASS) de todos los casos del plan F3 (7:00/16:30 → +10; 7:15 → 0; 7:25 → −5; 7:45 → −10 + llamado; sin salida; salida 16:20 → −10 + llamado; con permiso → 0; especial 15:00 → sin resta; sábado 12:00; domingo a tiempo +10 / tarde 0; festivo sin trabajar → nada; ausente → novedad + llamado; permiso de día → nada; `llegada_tarde` exime tardanza). Commit.
+### Task 2: Migración
+
+- [ ] tests PGlite: aplicar dos veces = mismo estado; cambio de resultado reversa y crea; tope 2.400; saldo negativo; prueba separada; novedad del sistema no duplica la del encargado y se descarta al corregirse; ajuste manual con motivo obligatorio; `valor_puntos(2000) = 560000`. Commit.
+### Task 3: Cierre
+
+- [ ] `armarDias` puro con tests (sin asignación → nada; marcaciones en revisión no cuentan; varias obras); capa de datos, ruta cron, `vercel.json`, recálculo en revisar marcación. Commit.
+### Task 4: Admin
+
+- [ ] Puntos (saldos, valor, pasivo, modo prueba, detalle y ajuste), Permisos (registrar/anular con recálculo), Parámetros (fecha de arranque, valores de reglas), hora de salida del sábado en la obra; etiqueta de llegada de la tablet con el horario del día. Commit.
+### Task 5: Guía, docs y Supabase
+
+- [ ] `supabase db push`; guía (Puntos, Permisos) con su tema; docs. Commit.
