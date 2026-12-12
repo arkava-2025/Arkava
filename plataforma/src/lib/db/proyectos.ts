@@ -55,7 +55,7 @@ export interface ProyectoResumen {
 }
 
 const COLUMNAS_PROYECTO =
-  'id, codigo, nombre, cliente, direccion, tipo, estado, fecha_inicio, fecha_fin_estimada, hora_entrada, hora_salida, corte_puntos_min, corte_tarde_min, corte_grave_min';
+  'id, codigo, nombre, cliente, direccion, tipo, estado, fecha_inicio, fecha_fin_estimada, hora_entrada, hora_salida, hora_salida_sabado, corte_puntos_min, corte_tarde_min, corte_grave_min';
 
 type FilaAsignacionCruda = Omit<AsignacionFila, 'nombre'> & {
   empleados?: { nombres: string; apellidos: string } | null;
@@ -120,7 +120,7 @@ export const obtenerProyecto = async (id: string): Promise<FichaProyecto | null>
   ]);
   type PaCruda = Omit<ProyectoActividadFila, 'nombre' | 'unidad'> & { actividades: { nombre: string; unidad: UnidadMedida } };
   return {
-    proyecto: { ...proyecto, hora_entrada: hora(proyecto.hora_entrada), hora_salida: hora(proyecto.hora_salida) },
+    proyecto: { ...proyecto, hora_entrada: hora(proyecto.hora_entrada), hora_salida: hora(proyecto.hora_salida), hora_salida_sabado: hora(proyecto.hora_salida_sabado) },
     actividades: (revisar(actividades) as unknown as PaCruda[]).map(({ actividades: a, ...pa }) => ({
       ...pa,
       nombre: a.nombre,

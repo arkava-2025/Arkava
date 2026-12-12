@@ -39,7 +39,7 @@ export const SeccionHorarioObra = ({ ficha }: { ficha: FichaProyecto }) => {
   return (
     <Seccion titulo="Horario y puntualidad" descripcion={describirCortes(p)}>
       <p className="mb-4 text-sm">
-        Entrada <strong>{p.hora_entrada}</strong> · Salida <strong>{p.hora_salida}</strong>
+        Entrada <strong>{p.hora_entrada}</strong> · Salida <strong>{p.hora_salida}</strong> · Sábado sale <strong>{p.hora_salida_sabado}</strong>
       </p>
       <Desplegable boton="Cambiar horario" accion={guardarHorario.bind(null, p.id)} enviar="Guardar horario">
         {(estado) => <CamposHorario valores={estado.valores ?? comoTexto(p)} errores={estado.errores} />}

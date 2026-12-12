@@ -11,6 +11,8 @@ const ENLACES: [string, string][] = [
   ['/asistencia', 'Asistencia'],
   ['/avances', 'Avances'],
   ['/novedades', 'Novedades'],
+  ['/puntos', 'Puntos'],
+  ['/permisos', 'Permisos'],
   ['/actividades', 'Actividades'],
   ['/festivos', 'Festivos'],
   ['/tablets', 'Tablets'],
