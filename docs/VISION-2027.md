@@ -61,11 +61,12 @@ Plan de ejecución por fases: [`plataforma/plan-v1.md`](plataforma/plan-v1.md).
   | Hasta 7:10 | **+10** | A tiempo |
   | 7:10 – 7:20 | 0 | A tiempo (sin puntos) |
   | 7:20 – 7:30 | **−1 por minuto** (7:30 = −10) | Tarde |
-  | Después de 7:30 | −10 (tope, por confirmar) | Tarde + **llamado de atención / memorando** |
+  | Después de 7:30 | **−10 (tope)** | Tarde + **llamado de atención / memorando** |
 
   - Lunes a sábado: hasta **60 puntos por semana**. El **domingo es opcional**: si se trabaja y se llega a tiempo suma; si no se trabaja, no resta.
   - Si no marca **salida**, pierde los +10 del día y se genera **llamado de atención / memorando**.
-  - **Salida temprana sin permiso:** −1 por minuto antes de la hora de salida (ej. salir 4:20 = −10).
+  - **Salida temprana sin permiso:** −1 por minuto antes de la hora de salida, **tope −10** (ej. salir 4:20 = −10), y se propone **llamado de atención** (decidido 2026-12-11).
+  - **Sábados:** cada obra tiene su propia hora de salida del sábado, editable en el panel (decidido 2026-12-11).
   - **Permisos de salida:** con permiso aprobado para ese día, o un **horario especial** en el perfil del empleado, no se resta.
   - El **saldo puede quedar negativo** por penalizaciones.
   - **Domingos y festivos** son opcionales: suman si trabaja a tiempo, nunca restan.
@@ -85,7 +86,7 @@ Plan de ejecución por fases: [`plataforma/plan-v1.md`](plataforma/plan-v1.md).
 - **Modo encargado (F2b, 2026-12-11):** cuadrilla repartida en partes iguales (admin podrá ajustarla en F2c); fecha del avance hoy o hasta 2 días atrás; el encargado reporta novedades de incidente, equipo, material, ausencia u otro (tardanzas y "sin salida" las crea el sistema).
 - **Admin de obra (F2c, 2026-12-11):** desactivar una tablet borra su emparejamiento; rechazar una marcación reordena la entrada y la salida del día; "reportó de más" se marca en rojo y su alerta y llamado de atención llegan con F3; el reparto de la cuadrilla sigue en partes iguales (se revisará con la nómina).
 - **Avances: reportado vs. medido** (decidido 2026-12-10). Solo el encargado designado reporta, con su PIN. Lo reportado no se edita. Admin mide **todos** los avances antes de pagar; tolerancia **exacta** (cualquier diferencia se marca). Si reportó de más: alerta + llamado de atención propuesto; siempre queda en el historial de precisión del encargado. Se paga sobre lo medido.
-- **Llamados de atención:** se usa el formato de memorando actual de Arkava; el empleado ve cuántos tiene en Somos Arkava.
+- **Llamados de atención:** se usa el formato de memorando actual de Arkava; mientras llega la plantilla, F3 genera un PDF formal provisional con el mismo flujo (decidido 2026-12-11). El empleado ve cuántos tiene en Somos Arkava.
 - **Acceso:** mismo patrón que Comfort (sesión propia, Supabase solo desde el servidor). Detalle en [`plataforma/acceso.md`](plataforma/acceso.md).
 - **Base de datos: Supabase** (Postgres + Auth + Storage + RLS). Ver detalle en "Stack".
 

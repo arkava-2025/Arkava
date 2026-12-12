@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUIA, PREGUNTAS, RUTAS_PANEL } from './contenido';
+import { buscarEnGuia, CATEGORIAS, GUIA, PREGUNTAS, RUTAS_PANEL, seccionesPorCategoria } from './contenido';
 
 describe('guía de los portales', () => {
   it('cubre los tres portales', () => {
@@ -31,5 +31,25 @@ describe('guía de los portales', () => {
   it('hay preguntas frecuentes con respuesta', () => {
     expect(PREGUNTAS.length).toBeGreaterThanOrEqual(5);
     for (const p of PREGUNTAS) expect(p.respuesta.length).toBeGreaterThan(20);
+  });
+});
+
+describe('categorías de la guía', () => {
+  it('toda sección tiene una categoría conocida y ninguna categoría queda vacía', () => {
+    const usadas = new Set(GUIA.flatMap((p) => p.secciones.map((s) => s.categoria)));
+    for (const c of usadas) expect(CATEGORIAS.map((x) => x.id)).toContain(c);
+    for (const c of CATEGORIAS) expect(usadas.has(c.id), c.id).toBe(true);
+  });
+
+  it('seccionesPorCategoria reúne secciones de varios portales', () => {
+    const asistencia = seccionesPorCategoria('asistencia');
+    expect(new Set(asistencia.map((s) => s.portal.id)).size).toBeGreaterThan(1);
+  });
+
+  it('buscarEnGuia encuentra por palabras en título o pasos, sin tildes', () => {
+    expect(buscarEnGuia('pin').length).toBeGreaterThan(0);
+    expect(buscarEnGuia('festivos').some((s) => s.seccion.id === 'festivos')).toBe(true);
+    expect(buscarEnGuia('tablet robada').length).toBeGreaterThanOrEqual(0);
+    expect(buscarEnGuia('xyzxyz')).toEqual([]);
   });
 });

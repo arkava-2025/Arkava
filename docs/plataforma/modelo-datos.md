@@ -324,7 +324,7 @@ Restricción única (`empleado_id`, `regla_id`, `referencia`): la misma jornada 
 |---|---|---|
 | `puntualidad_diaria` | Entrada válida ≤ 7:10 **y** salida marcada | +10 |
 | `tardanza_minuto` | Entrada después de 7:20 | −1 por minuto, tope −10 (7:30) |
-| `salida_temprana_minuto` | Salida antes de `hora_salida` sin permiso ni horario especial | −1 por minuto (ej. 4:20 = −10). Tope por confirmar |
+| `salida_temprana_minuto` | Salida antes de `hora_salida` (o `hora_salida_sabado`) sin permiso ni horario especial | −1 por minuto, tope −10 (ej. 4:20 = −10) |
 | `vencimiento_anual` | 31 de diciembre | −saldo restante |
 | `liquidacion_retiro` | Retiro del empleado | −saldo; se paga en pesos con la escala en su última nómina |
 
@@ -332,7 +332,7 @@ Restricción única (`empleado_id`, `regla_id`, `referencia`): la misma jornada 
 - Salida temprana con permiso aprobado u horario especial vigente: no resta.
 - Sin salida marcada → no se otorgan los +10 del día (la resta por tardanza sí aplica) y se crea un llamado de atención.
 - Entrada después de 7:30 → llamado de atención.
-- Salida temprana sin permiso → llamado de atención (por confirmar).
+- Salida temprana sin permiso → llamado de atención.
 
 **Proceso diario:** un job nocturno lee `jornadas` del día y crea los movimientos de puntualidad y tardanza. El 31 de diciembre crea el movimiento `vencimiento` por el saldo de cada empleado.
 
