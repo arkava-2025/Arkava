@@ -60,10 +60,10 @@ export default async function Puntos() {
       </div>
 
       <div className="mt-6 flex flex-col gap-5">
-        <Seccion titulo="Arranque oficial" descripcion="Antes de esta fecha los puntos son de prueba (solo los ve administración).">
+        <Seccion titulo="Arranque oficial" descripcion="Antes de esta fecha los puntos son de prueba (solo los ve administración). Debe ser hoy o una fecha futura.">
           <FormArranque actual={arranque ?? null} />
         </Seccion>
-        <Seccion titulo="Reglas" descripcion="Valores que usa el cierre diario. Los cambios aplican desde el próximo cierre.">
+        <Seccion titulo="Reglas" descripcion="Valores que usa el cierre diario. Los cambios aplican desde el próximo cierre; los días ya cerrados no cambian.">
           <div className="divide-y divide-neutral-100">
             {reglas.filter((r) => ['puntualidad_diaria', 'tardanza_minuto', 'salida_temprana_minuto'].includes(r.codigo)).map((r) => (
               <FormRegla key={r.id} r={r} />

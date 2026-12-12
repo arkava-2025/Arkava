@@ -25,8 +25,12 @@ export interface EntradaDia {
   obra: ObraHorario;
   /** Horario especial vigente ese día (reemplaza entrada y/o salida). */
   especial: { hora_entrada?: string | null; hora_salida?: string | null } | null;
-  /** Permisos aprobados que cubren el día. */
-  permisos: { tipo: TipoPermiso }[];
+  /**
+   * Permisos aprobados que cubren el día. Con hora, la hora del permiso pasa a ser
+   * la entrada (llegada tarde) o la salida (salida temprana) de ese día; sin hora
+   * (o de día completo) exime del todo.
+   */
+  permisos: { tipo: TipoPermiso; hora?: string | null }[];
   /** Horas 'HH:MM' de Bogotá de la entrada y la salida válidas. */
   entrada?: string;
   salida?: string;
@@ -58,17 +62,20 @@ const minutos = (hhmm: string) => {
   return h * 60 + m;
 };
 
-/** Hora de entrada y salida que aplican ese día. */
-export const horarioDelDia = (e: Pick<EntradaDia, 'diaSemana' | 'obra' | 'especial'>) => ({
-  entrada: (e.especial?.hora_entrada ?? e.obra.hora_entrada).slice(0, 5),
-  salida: (e.especial?.hora_salida ?? (e.diaSemana === 6 ? e.obra.hora_salida_sabado : e.obra.hora_salida)).slice(0, 5),
+const horaPermiso = (e: Pick<EntradaDia, 'permisos'>, tipo: TipoPermiso) => e.permisos.find((p) => p.tipo === tipo && p.hora)?.hora ?? null;
+
+/** Hora de entrada y salida que aplican ese día: permiso con hora > horario especial > obra (sábado aparte). */
+export const horarioDelDia = (e: Pick<EntradaDia, 'diaSemana' | 'obra' | 'especial' | 'permisos'>) => ({
+  entrada: (horaPermiso(e, 'llegada_tarde') ?? e.especial?.hora_entrada ?? e.obra.hora_entrada).slice(0, 5),
+  salida: (horaPermiso(e, 'salida_temprana') ?? e.especial?.hora_salida ?? (e.diaSemana === 6 ? e.obra.hora_salida_sabado : e.obra.hora_salida)).slice(0, 5),
 });
 
 export const evaluarDia = (e: EntradaDia, r: ReglasPuntos): ResultadoDia => {
   const resultado: ResultadoDia = { llegada: null, movimientos: [], novedades: [], llamados: [] };
   // Domingos y festivos son opcionales: suman si se trabaja a tiempo, nunca restan.
   const opcional = e.diaSemana === 7 || e.festivo;
-  const permiso = (t: TipoPermiso) => e.permisos.some((p) => p.tipo === t || p.tipo === 'dias');
+  // Exime del todo: permiso de día completo o permiso del tipo sin hora.
+  const permiso = (t: TipoPermiso) => e.permisos.some((p) => p.tipo === 'dias' || (p.tipo === t && !p.hora));
   const horario = horarioDelDia(e);
 
   if (!e.entrada) {

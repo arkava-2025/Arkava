@@ -11,7 +11,7 @@ export interface DatosCierre {
   festivos: string[];
   especiales: { empleado_id: string; dias_semana: number[]; hora_entrada: string | null; hora_salida: string | null; desde: string; hasta: string | null }[];
   /** Solo permisos aprobados. */
-  permisos: { empleado_id: string; tipo: TipoPermiso; fecha_inicio: string; fecha_fin: string }[];
+  permisos: { empleado_id: string; tipo: TipoPermiso; fecha_inicio: string; fecha_fin: string; hora: string | null }[];
   obras: Record<string, ObraHorario>;
   /** Fecha de arranque oficial de los puntos; antes (o sin fecha) los puntos son de prueba. */
   arranque: string | null;
@@ -62,7 +62,7 @@ export const armarDias = (fechas: string[], d: DatosCierre): DiaAEvaluar[] => {
           especial: especial ? { hora_entrada: especial.hora_entrada, hora_salida: especial.hora_salida } : null,
           permisos: d.permisos
             .filter((p) => p.empleado_id === a.empleado_id && p.fecha_inicio <= fecha && p.fecha_fin >= fecha)
-            .map((p) => ({ tipo: p.tipo })),
+            .map((p) => ({ tipo: p.tipo, hora: p.hora?.slice(0, 5) ?? null })),
           entrada: entrada ? horaBogota(entrada.hora) : undefined,
           salida: salida ? horaBogota(salida.hora) : undefined,
         },
@@ -77,3 +77,18 @@ export const restarDias = (fecha: string, n: number): string =>
 
 /** Los últimos 7 días cerrados, de ayer hacia atrás (las marcaciones sin internet llegan hasta 7 días después). */
 export const ventanaDeCierre = (hoy: string): string[] => Array.from({ length: 7 }, (_, i) => restarDias(hoy, i + 1));
+
+/**
+ * Días que el cierre nocturno debe evaluar: los que aún no se han cerrado,
+ * normalmente solo ayer. Si alguna noche falló, recupera los que faltan (máx. 7).
+ * No re-puntúa días ya cerrados: así un cambio de horario o de reglas nunca se
+ * aplica hacia atrás. Las correcciones de días pasados las hacen la revisión de
+ * marcaciones y los permisos, recalculando ese día puntual.
+ */
+export const fechasPorCerrar = (ultimoCerrado: string | null, hoy: string): string[] => {
+  const minimo = restarDias(hoy, 7);
+  const desde = ultimoCerrado === null ? restarDias(hoy, 1) : ultimoCerrado >= minimo ? restarDias(ultimoCerrado, -1) : minimo;
+  const fechas: string[] = [];
+  for (let f = desde; f < hoy; f = restarDias(f, -1)) fechas.push(f);
+  return fechas;
+};

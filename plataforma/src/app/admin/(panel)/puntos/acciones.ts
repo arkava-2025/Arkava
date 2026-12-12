@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache';
 import { auditar } from '@/lib/db/auditoria';
-import { ejecutarCierre, ventanaDeCierre } from '@/lib/db/cierre';
 import { actualizarRegla, ajustarPuntos, guardarParametro } from '@/lib/db/puntos';
 import { esFechaValida, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
@@ -31,10 +30,10 @@ export const guardarArranque = async (_p: EstadoPuntos, fd: FormData): Promise<E
   const admin = await requireAdmin();
   const fecha = String(fd.get('arranque') ?? '').trim();
   if (fecha && !esFechaValida(fecha)) return { error: 'Fecha inválida.' };
+  // Solo hacia adelante: los días ya cerrados no cambian de prueba a reales.
+  if (fecha && fecha < hoyBogota()) return { error: 'La fecha de arranque debe ser hoy o una fecha futura.' };
   await guardarParametro('puntos_arranque', fecha || null);
   await auditar({ actorId: admin.id, accion: 'puntos_arranque', tabla: 'parametros', registroId: admin.id, datos: { fecha: fecha || null } });
-  // Los días ya cerrados pasan de prueba a reales (o al revés) en el próximo recálculo; se adelanta la ventana actual.
-  await ejecutarCierre(ventanaDeCierre(hoyBogota()));
   revalidatePath('/admin/puntos');
   return { exito: fecha ? 'Fecha de arranque guardada.' : 'Sin fecha de arranque: todo queda en modo prueba.' };
 };
@@ -50,5 +49,5 @@ export const guardarRegla = async (id: string, _p: EstadoPuntos, fd: FormData): 
   await actualizarRegla(id, puntos, tope);
   await auditar({ actorId: admin.id, accion: 'regla_puntos', tabla: 'puntos_reglas', registroId: id, datos: { puntos, tope } });
   revalidatePath('/admin/puntos');
-  return { exito: 'Regla actualizada. Aplica desde el próximo cierre.' };
+  return { exito: 'Regla actualizada. Aplica desde el próximo cierre; los días ya cerrados no cambian.' };
 };

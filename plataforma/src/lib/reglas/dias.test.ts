@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarDias, diaSemanaIso, ventanaDeCierre, type DatosCierre } from './dias';
+import { armarDias, diaSemanaIso, fechasPorCerrar, ventanaDeCierre, type DatosCierre } from './dias';
 
 const OBRA = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 };
 
@@ -52,12 +52,12 @@ describe('armarDias', () => {
       festivos: ['2027-02-02'],
       especiales: [{ empleado_id: 'e1', dias_semana: [2], hora_entrada: null, hora_salida: '15:00', desde: '2027-01-01', hasta: null }],
       permisos: [
-        { empleado_id: 'e1', tipo: 'salida_temprana', fecha_inicio: '2027-02-02', fecha_fin: '2027-02-02' },
-        { empleado_id: 'e1', tipo: 'dias', fecha_inicio: '2027-03-01', fecha_fin: '2027-03-05' },
+        { empleado_id: 'e1', tipo: 'salida_temprana', fecha_inicio: '2027-02-02', fecha_fin: '2027-02-02', hora: '15:00' },
+        { empleado_id: 'e1', tipo: 'dias', fecha_inicio: '2027-03-01', fecha_fin: '2027-03-05', hora: null },
       ],
     });
     const [dia] = armarDias(['2027-02-02'], d);
-    expect(dia.entrada).toMatchObject({ festivo: true, especial: { hora_entrada: null, hora_salida: '15:00' }, permisos: [{ tipo: 'salida_temprana' }] });
+    expect(dia.entrada).toMatchObject({ festivo: true, especial: { hora_entrada: null, hora_salida: '15:00' }, permisos: [{ tipo: 'salida_temprana', hora: '15:00' }] });
   });
 
   it('antes de la fecha de arranque (o sin fecha) es prueba', () => {
@@ -85,5 +85,21 @@ describe('ventanaDeCierre', () => {
   it('los 7 días cerrados, de ayer hacia atrás, cruzando meses y años', () => {
     expect(ventanaDeCierre('2027-03-03')).toEqual(['2027-03-02', '2027-03-01', '2027-02-28', '2027-02-27', '2027-02-26', '2027-02-25', '2027-02-24']);
     expect(ventanaDeCierre('2027-01-01')[0]).toBe('2026-12-31');
+  });
+});
+
+describe('fechasPorCerrar', () => {
+  it('normalmente solo ayer', () => {
+    expect(fechasPorCerrar('2027-02-08', '2027-02-10')).toEqual(['2027-02-09']);
+  });
+
+  it('si alguna noche falló, recupera los días que faltan (máximo 7)', () => {
+    expect(fechasPorCerrar('2027-02-06', '2027-02-10')).toEqual(['2027-02-07', '2027-02-08', '2027-02-09']);
+    expect(fechasPorCerrar('2027-01-01', '2027-02-10')).toHaveLength(7);
+    expect(fechasPorCerrar(null, '2027-02-10')).toEqual(['2027-02-09']);
+  });
+
+  it('si ya se cerró ayer, no hay nada que cerrar', () => {
+    expect(fechasPorCerrar('2027-02-09', '2027-02-10')).toEqual([]);
   });
 });

@@ -125,3 +125,19 @@ describe('evaluarDia — reglas configurables', () => {
     expect(evaluarDia(dia(), { ...REGLAS_POR_DEFECTO, puntualidad: 15 }).movimientos).toEqual([{ regla: 'puntualidad_diaria', cantidad: 15 }]);
   });
 });
+
+describe('evaluarDia — la hora del permiso cuenta', () => {
+  it('permiso de salida a las 15:00: salir a las 15:00 no resta; a las 14:00 sí', () => {
+    const permiso = [{ tipo: 'salida_temprana' as const, hora: '15:00' }];
+    expect(puntos({ salida: '15:00', permisos: permiso })).toEqual([{ regla: 'puntualidad_diaria', cantidad: 10 }]);
+    expect(puntos({ salida: '14:00', permisos: permiso })).toContainEqual({ regla: 'salida_temprana_minuto', cantidad: -10 });
+    expect(motivos({ salida: '14:00', permisos: permiso })).toEqual(['salida_temprana']);
+  });
+
+  it('permiso de llegada a las 9:00: los cortes se cuentan desde esa hora', () => {
+    const permiso = [{ tipo: 'llegada_tarde' as const, hora: '09:00' }];
+    expect(puntos({ entrada: '09:05', permisos: permiso })).toEqual([{ regla: 'puntualidad_diaria', cantidad: 10 }]);
+    expect(puntos({ entrada: '09:25', permisos: permiso })).toEqual([{ regla: 'tardanza_minuto', cantidad: -5 }]);
+    expect(motivos({ entrada: '11:00', permisos: permiso })).toEqual(['tardanza_grave']);
+  });
+});

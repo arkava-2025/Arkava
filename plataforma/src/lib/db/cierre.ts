@@ -2,7 +2,7 @@ import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase';
 import { revisar } from '@/lib/db/empleados';
 import { armarDias, restarDias, type DatosCierre } from '@/lib/reglas/dias';
-export { ventanaDeCierre } from '@/lib/reglas/dias';
+export { fechasPorCerrar } from '@/lib/reglas/dias';
 import { evaluarDia, REGLAS_POR_DEFECTO, type ObraHorario, type ReglasPuntos } from '@/lib/reglas/jornada';
 import { hoyBogota } from '@/lib/fechas';
 
@@ -34,21 +34,37 @@ export const leerParametro = async <T>(clave: string): Promise<T | null> => {
   return fila?.valor ?? null;
 };
 
+/** Trae todas las filas de una consulta en páginas de 1.000 (el límite por defecto de Supabase). */
+const todas = async <T>(consulta: (desde: number, hasta: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> => {
+  const filas: T[] = [];
+  for (let desde = 0; ; desde += 1000) {
+    const pagina = revisar(await consulta(desde, desde + 999)) as T[];
+    filas.push(...pagina);
+    if (pagina.length < 1000) return filas;
+  }
+};
+
 const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): Promise<DatosCierre> => {
   const db = supabaseAdmin();
-  let qAsig = db.from('asignaciones').select('empleado_id, proyecto_id, desde, hasta').lte('desde', hasta).or(`hasta.is.null,hasta.gte.${desde}`);
-  let qMarc = db.from('marcaciones').select('empleado_id, fecha, tipo, hora, estado').gte('fecha', desde).lte('fecha', hasta).order('hora');
+  const asignaciones = () => {
+    let q = db.from('asignaciones').select('empleado_id, proyecto_id, desde, hasta').lte('desde', hasta).or(`hasta.is.null,hasta.gte.${desde}`);
+    if (empleadoId) q = q.eq('empleado_id', empleadoId);
+    return q.order('id');
+  };
+  const marcaciones = () => {
+    let q = db.from('marcaciones').select('empleado_id, fecha, tipo, hora, estado').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazada');
+    if (empleadoId) q = q.eq('empleado_id', empleadoId);
+    return q.order('id');
+  };
   let qEsp = db.from('horarios_especiales').select('empleado_id, dias_semana, hora_entrada, hora_salida, desde, hasta').lte('desde', hasta);
-  let qPerm = db.from('permisos').select('empleado_id, tipo, fecha_inicio, fecha_fin').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde);
+  let qPerm = db.from('permisos').select('empleado_id, tipo, fecha_inicio, fecha_fin, hora').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde);
   if (empleadoId) {
-    qAsig = qAsig.eq('empleado_id', empleadoId);
-    qMarc = qMarc.eq('empleado_id', empleadoId);
     qEsp = qEsp.eq('empleado_id', empleadoId);
     qPerm = qPerm.eq('empleado_id', empleadoId);
   }
-  const [asignaciones, marcaciones, festivos, especiales, permisos, obras, arranque] = await Promise.all([
-    qAsig,
-    qMarc,
+  const [asig, marc, festivos, especiales, permisos, obras, arranque] = await Promise.all([
+    todas<DatosCierre['asignaciones'][number]>((a, b) => asignaciones().range(a, b)),
+    todas<DatosCierre['marcaciones'][number]>((a, b) => marcaciones().range(a, b)),
     db.from('festivos').select('fecha').gte('fecha', desde).lte('fecha', hasta),
     qEsp,
     qPerm,
@@ -60,15 +76,15 @@ const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): P
     obrasMap[o.id] = { ...o, hora_entrada: o.hora_entrada.slice(0, 5), hora_salida: o.hora_salida.slice(0, 5), hora_salida_sabado: o.hora_salida_sabado.slice(0, 5) };
   }
   return {
-    asignaciones: revisar(asignaciones) as DatosCierre['asignaciones'],
-    marcaciones: revisar(marcaciones) as DatosCierre['marcaciones'],
+    asignaciones: asig,
+    marcaciones: marc,
     festivos: (revisar(festivos) as { fecha: string }[]).map((f) => f.fecha),
     especiales: (revisar(especiales) as DatosCierre['especiales']).map((h) => ({
       ...h,
       hora_entrada: h.hora_entrada?.slice(0, 5) ?? null,
       hora_salida: h.hora_salida?.slice(0, 5) ?? null,
     })),
-    permisos: revisar(permisos) as DatosCierre['permisos'],
+    permisos: (revisar(permisos) as DatosCierre['permisos']).map((p) => ({ ...p, hora: p.hora?.slice(0, 5) ?? null })),
     obras: obrasMap,
     arranque: typeof arranque === 'string' ? arranque : null,
   };
