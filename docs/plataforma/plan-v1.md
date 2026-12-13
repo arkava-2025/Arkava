@@ -70,7 +70,9 @@ Se parte en tres entregas:
 
 **Listo cuando:** al día siguiente, admin ve puntos, novedades y memorandos pendientes sin digitar nada.
 
-**F3a — Motor y puntos** (2026-12-12, rama `feat/plataforma-f3`, plan [`../superpowers/plans/2026-12-12-plataforma-f3a-motor.md`](../superpowers/plans/2026-12-12-plataforma-f3a-motor.md)): cierre diario de los últimos 7 días, puntos idempotentes con reversos, tope y modo prueba, novedades automáticas, permisos, hora del sábado, pantallas de Puntos y Permisos. Siguen F3b (llamados) y F3c (alertas, vencimiento, retiro, limpieza).
+**F3a — Motor y puntos** (2026-12-12, rama `feat/plataforma-f3`, plan [`../superpowers/plans/2026-12-12-plataforma-f3a-motor.md`](../superpowers/plans/2026-12-12-plataforma-f3a-motor.md)): cierre diario de los últimos 7 días, puntos idempotentes con reversos, tope y modo prueba, novedades automáticas, permisos, hora del sábado, pantallas de Puntos y Permisos. 
+
+**F3b — Llamados de atención** (2026-12-13, rama `feat/plataforma-f3b`, plan [`../superpowers/plans/2026-12-13-plataforma-f3b-llamados.md`](../superpowers/plans/2026-12-13-plataforma-f3b-llamados.md)): el cierre y la medición de avances proponen llamados; admin los emite como memorando PDF provisional, los marca firmados (con foto opcional) o los anula, y crea llamados manuales. Sigue F3c (alertas, vencimiento, retiro, limpieza).
 
 ## Fase 4 — Somos Arkava
 **Objetivo:** el empleado ve su información y pide cosas.
