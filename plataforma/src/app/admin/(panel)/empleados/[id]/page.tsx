@@ -25,6 +25,8 @@ import {
   SeccionRetiro,
 } from './secciones';
 
+const ESTADO_LLAMADO = { pendiente: 'Pendiente', emitido: 'Emitido', firmado: 'Firmado', anulado: 'Anulado' } as const;
+
 export const metadata: Metadata = { title: 'Empleado — Admin Arkava' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -100,7 +102,7 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
                   <Link href={`/llamados/${l.id}`} className="hover:underline">
                     {formatoFecha(l.fecha)} · {ETIQUETA_MOTIVO[l.motivo]}
                   </Link>{' '}
-                  <Etiqueta color={l.estado === 'pendiente' ? 'ambar' : l.estado === 'anulado' ? 'gris' : 'marca'}>{l.estado}</Etiqueta>
+                  <Etiqueta color={l.estado === 'pendiente' ? 'ambar' : l.estado === 'anulado' ? 'gris' : 'marca'}>{ESTADO_LLAMADO[l.estado]}</Etiqueta>
                 </li>
               ))}
             </ul>

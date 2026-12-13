@@ -141,3 +141,10 @@ describe('evaluarDia — la hora del permiso cuenta', () => {
     expect(motivos({ entrada: '11:00', permisos: permiso })).toEqual(['tardanza_grave']);
   });
 });
+
+describe('evaluarDia — descripciones para el memorando', () => {
+  it('la tardanza grave dice la hora de entrada y el límite', () => {
+    const r = ev({ entrada: '07:45' });
+    expect(r.llamados[0].descripcion).toBe('Llegó a las 07:45. La hora de entrada era las 07:00 y el límite sin llamado de atención, las 07:30.');
+  });
+});

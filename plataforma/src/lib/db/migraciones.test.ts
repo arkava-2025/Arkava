@@ -995,4 +995,51 @@ describe('llamados de atención (F3b)', () => {
     await db.query(`select medir_avance($1, 40, null, $2)`, [uuid(9), c.admin]);
     expect((await llamados())[0].estado).toBe('anulado');
   });
+
+  const avanceDeObra = async (c: { e: string; p: string }) => {
+    await db.query(`update proyectos set nombre = 'Edificio Norte' where id = $1`, [c.p]);
+    await db.query(`select asignar_empleado($1, $2, '2027-02-01', 'encargado', null)`, [c.e, c.p]);
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura de muros', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id, descripcion) values ($1, $2, 'piso 2') returning id`, [c.p, act])).rows[0].id;
+    await db.query(`select registrar_avance($1, $2, $3, $4, '2027-02-10', 40.5, '', '{}', $5::uuid[], '2027-02-10')`, [uuid(9), c.p, c.e, pa, [c.e]]);
+  };
+
+  it('el avance inflado describe actividad, obra y cantidades con coma decimal; se reabre y actualiza', async () => {
+    const c = await contexto();
+    await avanceDeObra(c);
+    await db.query(`select medir_avance($1, 34, null, $2)`, [uuid(9), c.admin]);
+    await db.query(`select medir_avance($1, 40.5, null, $2)`, [uuid(9), c.admin]);
+    await db.query(`select medir_avance($1, 30, null, $2)`, [uuid(9), c.admin]);
+    const { rows } = await db.query<{ estado: string; descripcion: string }>(`select estado::text, descripcion from llamados_atencion`);
+    expect(rows).toEqual([
+      {
+        estado: 'pendiente',
+        descripcion: 'Reportó 40,5 m2 de Pintura de muros (piso 2) en la obra Edificio Norte el 10/02/2027 y se midieron 30 m2: 10,5 m2 de más.',
+      },
+    ]);
+    await db.query(`select medir_avance($1, 45, null, $2)`, [uuid(9), c.admin]);
+    expect((await llamados())[0].estado).toBe('anulado');
+  });
+
+  it('si el motivo del día cambia, el anterior se retira y aparece el nuevo', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', [{ motivo: 'ausencia', descripcion: 'No vino.' }]);
+    await aplicar(c, '2027-02-02', [{ motivo: 'tardanza_grave', descripcion: 'Llegó 07:45.' }]);
+    expect((await llamados()).map((l) => [l.motivo, l.estado])).toEqual([
+      ['ausencia', 'anulado'],
+      ['tardanza_grave', 'pendiente'],
+    ]);
+  });
+
+  it('admin corrige la descripción de un pendiente y el cierre ya no la reescribe', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    const [l] = await llamados();
+    await db.query(`select editar_llamado($1, 'Se fue sin marcar la salida a las 3 p. m.', $2)`, [l.id, c.admin]);
+    await aplicar(c, '2027-02-02', [{ motivo: 'sin_salida', descripcion: 'Otra cosa.' }]);
+    expect((await db.query(`select descripcion from llamados_atencion`)).rows[0]).toEqual({ descripcion: 'Se fue sin marcar la salida a las 3 p. m.' });
+    await db.query(`select emitir_llamado($1, 'llamados/x/memorando.pdf', $2)`, [l.id, c.admin]);
+    await expect(db.query(`select editar_llamado($1, 'Cambio', $2)`, [l.id, c.admin])).rejects.toThrow();
+  });
 });
+

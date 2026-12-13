@@ -99,7 +99,12 @@ export const evaluarDia = (e: EntradaDia, r: ReglasPuntos): ResultadoDia => {
     resultado.movimientos.push({ regla: 'tardanza_minuto', cantidad: -resta });
     resultado.novedades.push({ tipo: 'tardanza', descripcion: `Entró a las ${e.entrada} (${minutosTarde} min después de las ${horario.entrada}).` });
     if (minutosTarde > e.obra.corte_grave_min) {
-      resultado.llamados.push({ motivo: 'tardanza_grave', descripcion: `Llegada a las ${e.entrada}, después del corte de las ${horario.entrada} + ${e.obra.corte_grave_min} min.` });
+      const limite = minutos(horario.entrada) + e.obra.corte_grave_min;
+      const hhmm = `${String(Math.floor(limite / 60)).padStart(2, '0')}:${String(limite % 60).padStart(2, '0')}`;
+      resultado.llamados.push({
+        motivo: 'tardanza_grave',
+        descripcion: `Llegó a las ${e.entrada}. La hora de entrada era las ${horario.entrada} y el límite sin llamado de atención, las ${hhmm}.`,
+      });
     }
   }
 

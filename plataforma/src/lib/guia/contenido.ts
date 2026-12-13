@@ -264,7 +264,7 @@ export const GUIA: PortalGuia[] = [
         intro: 'El sistema propone llamados; tú decides cuáles se emiten. Ninguno le llega al empleado sin que lo emitas.',
         pasos: [
           'Cada noche el cierre propone llamados por: llegar después del último corte (7:30), no marcar salida, salir antes sin permiso y faltar sin permiso. Al medir un avance con menos de lo reportado, propone uno al encargado.',
-          'Llamados → Pendientes: entra a cada uno. Si estaba justificado, anúlalo con el motivo. Si no, pulsa "Emitir memorando (PDF)".',
+          'Llamados → Pendientes: entra a cada uno. Si estaba justificado, anúlalo con el motivo. Si no, revisa el texto (es lo que dirá el memorando; puedes corregirlo) y pulsa "Emitir memorando (PDF)".',
           'Imprime el memorando, hazlo firmar y márcalo como firmado. Puedes subir la foto o el escaneo del firmado (opcional).',
           'Si el día se corrige (apruebas una marcación o registras un permiso), el llamado pendiente se retira solo. Los emitidos y firmados no cambian: si hace falta, anula el emitido.',
           'Para hechos que el sistema no detecta, crea un llamado manual con la fecha, el motivo y qué pasó.',

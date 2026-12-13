@@ -40,3 +40,15 @@ export const validarArchivoFirma = (
   if (valor.size > 1_500_000) return { ok: false, error: 'El archivo pesa más de 1,5 MB.' };
   return { ok: true, archivo: valor, extension, tipo: valor.type };
 };
+
+const FIRMAS: Record<string, number[]> = {
+  'application/pdf': [0x25, 0x50, 0x44, 0x46],
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+};
+
+/** El tipo que declara el navegador no basta: el contenido debe empezar con la firma del formato. */
+export const contenidoCoincide = (inicio: Uint8Array, tipo: string): boolean => {
+  const firma = FIRMAS[tipo];
+  return Boolean(firma) && firma.every((b, i) => inicio[i] === b);
+};

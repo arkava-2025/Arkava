@@ -88,31 +88,47 @@ export const crearLlamado = async (d: DatosLlamado, adminId: string) =>
   }>;
 
 const subir = async (ruta: string, cuerpo: Uint8Array | File, tipo: string) => {
-  const { error } = await supabaseAdmin().storage.from('documentos').upload(ruta, cuerpo, { contentType: tipo, upsert: true });
+  // Ruta única y sin sobrescribir: un documento ya guardado nunca se reemplaza.
+  const { error } = await supabaseAdmin().storage.from('documentos').upload(ruta, cuerpo, { contentType: tipo, upsert: false });
   if (error) throw new Error(error.message);
 };
 
-export const emitirLlamado = async (id: string, pdf: Uint8Array, adminId: string) => {
-  const ruta = `llamados/${id}/memorando.pdf`;
-  await subir(ruta, pdf, 'application/pdf');
-  return rpc('emitir_llamado', { p_id: id, p_documento: ruta, p_admin: adminId });
+const borrar = async (ruta: string) => {
+  await supabaseAdmin().storage.from('documentos').remove([ruta]);
 };
 
-export const firmarLlamado = async (id: string, archivo: { archivo: File; extension: string; tipo: string } | null, adminId: string) => {
-  let ruta: string | null = null;
-  if (archivo) {
-    ruta = `llamados/${id}/firma.${archivo.extension}`;
-    await subir(ruta, archivo.archivo, archivo.tipo);
+/** Sube el archivo y llama la función; si la función lo rechaza (estado cambió), borra el archivo. */
+const subirYConfirmar = async (ruta: string, cuerpo: Uint8Array | File, tipo: string, fn: string, args: Record<string, unknown>) => {
+  await subir(ruta, cuerpo, tipo);
+  try {
+    const r = await rpc(fn, args);
+    if (r.error) await borrar(ruta);
+    return r;
+  } catch (e) {
+    await borrar(ruta);
+    throw e;
   }
-  return rpc('firmar_llamado', { p_id: id, p_firma: ruta, p_admin: adminId });
 };
+
+export const emitirLlamado = (id: string, pdf: Uint8Array, adminId: string) => {
+  const ruta = `llamados/${id}/memorando-${Date.now()}.pdf`;
+  return subirYConfirmar(ruta, pdf, 'application/pdf', 'emitir_llamado', { p_id: id, p_documento: ruta, p_admin: adminId });
+};
+
+export const firmarLlamado = (id: string, archivo: { archivo: File; extension: string; tipo: string } | null, adminId: string) => {
+  if (!archivo) return rpc('firmar_llamado', { p_id: id, p_firma: null, p_admin: adminId });
+  const ruta = `llamados/${id}/firma-${Date.now()}.${archivo.extension}`;
+  return subirYConfirmar(ruta, archivo.archivo, archivo.tipo, 'firmar_llamado', { p_id: id, p_firma: ruta, p_admin: adminId });
+};
+
+export const editarLlamado = (id: string, descripcion: string, adminId: string) => rpc('editar_llamado', { p_id: id, p_descripcion: descripcion, p_admin: adminId });
 
 export const anularLlamado = (id: string, motivo: string, adminId: string) => rpc('anular_llamado', { p_id: id, p_motivo: motivo, p_admin: adminId });
 
-/** URL temporal (5 min) para ver un documento privado. */
+/** URL temporal (1 min) para abrir un documento privado; se pide al momento de abrirlo. */
 export const urlDocumento = async (ruta: string | null): Promise<string | null> => {
   if (!ruta) return null;
-  const { data, error } = await supabaseAdmin().storage.from('documentos').createSignedUrl(ruta, 300);
+  const { data, error } = await supabaseAdmin().storage.from('documentos').createSignedUrl(ruta, 60);
   if (error) throw new Error(error.message);
   return data.signedUrl;
 };

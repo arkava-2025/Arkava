@@ -1,10 +1,10 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Aviso, BotonPeligro, BotonPrimario, CampoSelect, CampoTexto } from '@/components/panel/ui';
 import { ETIQUETA_MOTIVO } from '@/lib/llamados/memorando';
 import { MOTIVOS } from '@/lib/llamados/validar';
-import { anular, crear, emitir, firmar, guardarFirmante, type EstadoLlamado } from './acciones';
+import { anular, crear, editar, emitir, firmar, guardarFirmante, type EstadoLlamado } from './acciones';
 
 const Mensaje = ({ e }: { e: EstadoLlamado }) =>
   e.error ? <Aviso>{e.error}</Aviso> : e.exito ? <Aviso tipo="exito">{e.exito}</Aviso> : null;
@@ -53,14 +53,23 @@ export const FormEmitir = ({ id }: { id: string }) => {
 
 export const FormFirmar = ({ id }: { id: string }) => {
   const [estado, accion] = useActionState<EstadoLlamado, FormData>(firmar.bind(null, id), {});
+  const [pesado, setPesado] = useState(false);
   return (
     <form action={accion} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
         Foto o escaneo del memorando firmado (opcional)
-        <input type="file" name="firma" accept="image/jpeg,image/png,application/pdf" className="text-sm font-normal" />
-        <span className="text-xs font-normal text-neutral-500">JPG, PNG o PDF, hasta 1,5 MB.</span>
+        <input
+          type="file"
+          name="firma"
+          accept="image/jpeg,image/png,application/pdf"
+          className="text-sm font-normal"
+          onChange={(ev) => setPesado((ev.target.files?.[0]?.size ?? 0) > 1_500_000)}
+        />
+        <span className={`text-xs font-normal ${pesado ? 'text-red-600' : 'text-neutral-500'}`}>
+          {pesado ? 'El archivo pesa más de 1,5 MB: toma la foto con menos resolución.' : 'JPG, PNG o PDF, hasta 1,5 MB.'}
+        </span>
       </label>
-      <div><BotonPrimario>Marcar como firmado</BotonPrimario></div>
+      {pesado ? null : <div><BotonPrimario>Marcar como firmado</BotonPrimario></div>}
       <Mensaje e={estado} />
     </form>
   );
@@ -72,6 +81,25 @@ export const FormAnular = ({ id }: { id: string }) => {
     <form action={accion} className="flex flex-col gap-3">
       <CampoTexto etiqueta="Por qué se anula" name="motivo" placeholder="Ej. tenía permiso verbal del encargado" required />
       <div><BotonPeligro>Anular llamado</BotonPeligro></div>
+      <Mensaje e={estado} />
+    </form>
+  );
+};
+
+export const FormEditar = ({ id, descripcion }: { id: string; descripcion: string }) => {
+  const [estado, accion] = useActionState<EstadoLlamado, FormData>(editar.bind(null, id), {});
+  return (
+    <form action={accion} className="flex flex-col gap-3">
+      <textarea
+        name="descripcion"
+        rows={4}
+        maxLength={1200}
+        required
+        defaultValue={descripcion}
+        aria-label="Descripción del hecho"
+        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-marca"
+      />
+      <div><BotonPrimario>Guardar descripción</BotonPrimario></div>
       <Mensaje e={estado} />
     </form>
   );
