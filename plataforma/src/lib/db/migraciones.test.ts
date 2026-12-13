@@ -1043,3 +1043,137 @@ describe('llamados de atención (F3b)', () => {
   });
 });
 
+
+describe('alertas, vencimiento y retiro (F3c)', () => {
+  const contexto = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    return { admin, e, p };
+  };
+
+  const novedad = (c: { e: string; p: string }, fecha: string, tipo: string, origen = 'sistema', estado = 'abierta') =>
+    db.query(
+      `insert into novedades (id, proyecto_id, fecha, empleado_id, tipo, origen, descripcion, estado) values (gen_random_uuid(), $1, $2, $3, $4, $5, 'x', $6)`,
+      [c.p, fecha, c.e, tipo, origen, estado],
+    );
+
+  const evaluar = (mes = '2027-02-01') => db.query(`select evaluar_alertas($1::date)`, [mes]);
+
+  const alertas = async () =>
+    (await db.query<{ codigo: string; periodo: string; conteo: number; estado: string }>(
+      `select r.codigo, a.periodo, a.conteo, a.estado::text from alertas a join alertas_reglas r on r.id = a.regla_id order by r.codigo`,
+    )).rows;
+
+  it('crea la alerta al llegar al umbral y actualiza el conteo sin duplicar', async () => {
+    const c = await contexto();
+    for (const d of ['02', '03', '04', '05']) await novedad(c, `2027-02-${d}`, 'tardanza');
+    await novedad(c, '2027-02-06', 'tardanza', 'sistema', 'descartada');
+    await novedad(c, '2027-01-30', 'tardanza');
+    await evaluar();
+    expect(await alertas()).toEqual([]);
+    await novedad(c, '2027-02-08', 'tardanza');
+    await evaluar();
+    await evaluar();
+    expect(await alertas()).toEqual([{ codigo: 'tardanzas_mes', periodo: '2027-02', conteo: 5, estado: 'nueva' }]);
+    await novedad(c, '2027-02-09', 'tardanza');
+    await evaluar();
+    expect((await alertas())[0].conteo).toBe(6);
+  });
+
+  it('se retira si baja del umbral, vuelve si sube; una atendida no se reabre', async () => {
+    const c = await contexto();
+    for (const d of ['02', '03', '04']) await novedad(c, `2027-02-${d}`, 'ausencia', 'dispositivo');
+    await novedad(c, '2027-02-04', 'ausencia', 'sistema');
+    await evaluar();
+    expect(await alertas()).toEqual([{ codigo: 'ausencias_mes', periodo: '2027-02', conteo: 3, estado: 'nueva' }]);
+    await db.query(`update novedades set estado = 'descartada' where fecha = '2027-02-02'`);
+    await evaluar();
+    expect((await alertas())[0]).toMatchObject({ conteo: 2, estado: 'retirada' });
+    await novedad(c, '2027-02-05', 'ausencia', 'dispositivo');
+    await evaluar();
+    expect((await alertas())[0]).toMatchObject({ conteo: 3, estado: 'nueva' });
+    await db.query(`select atender_alerta((select id from alertas), 'Hablamos con él', $1)`, [c.admin]);
+    await db.query(`update novedades set estado = 'descartada' where fecha = '2027-02-03'`);
+    await evaluar();
+    expect((await alertas())[0]).toMatchObject({ conteo: 2, estado: 'atendida' });
+  });
+
+  it('una regla inactiva no crea alertas; el umbral se respeta', async () => {
+    const c = await contexto();
+    for (const d of ['02', '03', '04']) await novedad(c, `2027-02-${d}`, 'sin_salida');
+    await db.query(`update alertas_reglas set activa = false where codigo = 'sin_salida_mes'`);
+    await evaluar();
+    expect(await alertas()).toEqual([]);
+  });
+
+  it('avances con diferencia positiva cuentan para el encargado', async () => {
+    const c = await contexto();
+    await db.query(`select asignar_empleado($1, $2, '2027-02-01', 'encargado', null)`, [c.e, c.p]);
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id) values ($1, $2) returning id`, [c.p, act])).rows[0].id;
+    const ids = ['00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000103'];
+    for (const [i, id] of ids.entries()) {
+      await db.query(`select registrar_avance($1, $2, $3, $4, $5, 40, '', '{}', $6::uuid[], $5)`, [id, c.p, c.e, pa, `2027-02-1${i}`, [c.e]]);
+    }
+    await db.query(`select medir_avance($1, 30, null, $2)`, [ids[0], c.admin]);
+    await db.query(`select medir_avance($1, 45, null, $2)`, [ids[1], c.admin]);
+    await evaluar();
+    expect(await alertas()).toEqual([]);
+    await db.query(`select medir_avance($1, 39, null, $2)`, [ids[2], c.admin]);
+    await evaluar();
+    expect(await alertas()).toEqual([{ codigo: 'avances_diferencia_mes', periodo: '2027-02', conteo: 2, estado: 'nueva' }]);
+  });
+
+  it('un llamado emitido cuyo hecho desaparece queda marcado; si vuelve, se desmarca', async () => {
+    const c = await contexto();
+    const aplicar = (llamados: { motivo: string; descripcion: string }[]) =>
+      db.query(`select aplicar_jornadas($1::jsonb)`, [JSON.stringify([{ empleado: c.e, fecha: '2027-02-02', proyecto: c.p, prueba: false, movimientos: [], novedades: [], llamados }])]);
+    await aplicar([{ motivo: 'sin_salida', descripcion: 'x' }]);
+    const id = (await db.query<{ id: string }>(`select id from llamados_atencion`)).rows[0].id;
+    await db.query(`select emitir_llamado($1, 'llamados/x/m.pdf', $2)`, [id, c.admin]);
+    await aplicar([]);
+    expect((await db.query(`select estado::text, hecho_corregido from llamados_atencion`)).rows[0]).toEqual({ estado: 'emitido', hecho_corregido: true });
+    await aplicar([{ motivo: 'sin_salida', descripcion: 'x' }]);
+    expect((await db.query(`select hecho_corregido from llamados_atencion`)).rows[0]).toEqual({ hecho_corregido: false });
+  });
+
+  const saldo = async (e: string) => Number((await db.query<{ s: string }>(`select coalesce(sum(cantidad), 0)::text as s from puntos_movimientos where empleado_id = $1 and not prueba`, [e])).rows[0].s);
+
+  it('al retirar se liquida el saldo con su valor en pesos, una sola vez', async () => {
+    const c = await contexto();
+    await db.query(`select ajustar_puntos($1, 1000, 'Saldo', $2)`, [c.e, c.admin]);
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2027-03-01', 'Renuncia')`, [c.e]);
+    const { rows } = await db.query<{ cantidad: number; valor: string }>(`select cantidad, valor_pesos::int::text as valor from puntos_movimientos where tipo = 'liquidacion_retiro'`);
+    expect(rows).toEqual([{ cantidad: -1000, valor: String(800 * 150 + 200 * 300) }]);
+    expect(await saldo(c.e)).toBe(0);
+    await db.query(`select liquidar_puntos($1, $2)`, [c.e, c.admin]);
+    expect(await contar(`puntos_movimientos where tipo = 'liquidacion_retiro'`)).toBe(1);
+  });
+
+  it('saldo negativo al retiro se cierra en cero sin valor', async () => {
+    const c = await contexto();
+    await db.query(`select ajustar_puntos($1, -30, 'Resta', $2)`, [c.e, c.admin]);
+    await db.query(`select liquidar_puntos($1, $2)`, [c.e, c.admin]);
+    expect((await db.query(`select cantidad, valor_pesos::int as valor from puntos_movimientos where tipo = 'liquidacion_retiro'`)).rows).toEqual([{ cantidad: 30, valor: 0 }]);
+  });
+
+  it('el vencimiento deja todos los saldos reales en cero, una vez por año; la prueba no vence', async () => {
+    const c = await contexto();
+    const otro = await crearEmpleado('888888');
+    await db.query(`select ajustar_puntos($1, 500, 'Saldo', $2)`, [c.e, c.admin]);
+    await db.query(`select ajustar_puntos($1, -20, 'Resta', $2)`, [otro, c.admin]);
+    await db.query(`select aplicar_jornadas($1::jsonb)`, [
+      JSON.stringify([{ empleado: c.e, fecha: '2027-12-20', proyecto: c.p, prueba: true, movimientos: [{ regla: 'puntualidad_diaria', cantidad: 10 }], novedades: [] }]),
+    ]);
+    await db.query(`select vencer_puntos(2027)`);
+    await db.query(`select vencer_puntos(2027)`);
+    expect(await saldo(c.e)).toBe(0);
+    expect(await saldo(otro)).toBe(0);
+    expect((await db.query(`select referencia, valor_pesos::int as valor from puntos_movimientos where tipo = 'vencimiento' and empleado_id = $1`, [c.e])).rows).toEqual([
+      { referencia: 'vencimiento:2027', valor: 75000 },
+    ]);
+    expect(await contar(`puntos_movimientos where tipo = 'vencimiento'`)).toBe(2);
+    expect(await contar(`puntos_movimientos where prueba`)).toBe(1);
+  });
+});
