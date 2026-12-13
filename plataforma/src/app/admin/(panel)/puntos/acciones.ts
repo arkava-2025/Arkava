@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { auditar } from '@/lib/db/auditoria';
+import { liquidarPuntos } from '@/lib/db/mantenimiento';
 import { actualizarRegla, ajustarPuntos, guardarParametro } from '@/lib/db/puntos';
 import { esFechaValida, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
@@ -50,4 +51,14 @@ export const guardarRegla = async (id: string, _p: EstadoPuntos, fd: FormData): 
   await auditar({ actorId: admin.id, accion: 'regla_puntos', tabla: 'puntos_reglas', registroId: id, datos: { puntos, tope } });
   revalidatePath('/admin/puntos');
   return { exito: 'Regla actualizada. Aplica desde el próximo cierre; los días ya cerrados no cambian.' };
+};
+
+/** Saldo que quedó en un empleado retirado (por ejemplo, un día corregido después del retiro). */
+export const liquidar = async (empleadoId: string): Promise<void> => {
+  const admin = await requireAdmin();
+  if (!UUID.test(empleadoId)) return;
+  const saldo = await liquidarPuntos(empleadoId, admin.id);
+  await auditar({ actorId: admin.id, accion: 'liquidar_puntos', tabla: 'puntos_movimientos', registroId: empleadoId, datos: { saldo } });
+  revalidatePath(`/admin/empleados/${empleadoId}`);
+  revalidatePath(`/admin/puntos/${empleadoId}`);
 };

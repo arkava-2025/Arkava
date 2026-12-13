@@ -61,6 +61,7 @@ export default async function PuntosEmpleado({ params }: { params: Promise<{ id:
                       {TIPO[m.tipo] ?? m.tipo}
                       {m.regla ? ` · ${m.regla}` : ''}
                       {m.motivo ? <span className="text-neutral-500"> · {m.motivo}</span> : null}
+                      {m.valor_pesos ? <span className="text-neutral-500"> · {formatoCOP(m.valor_pesos)}</span> : null}
                     </td>
                     <td className={`py-2 pr-3 text-right tabular-nums ${m.cantidad < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad}</td>
                     <td className="py-2">{m.prueba ? <Etiqueta color="ambar">Prueba</Etiqueta> : null}</td>

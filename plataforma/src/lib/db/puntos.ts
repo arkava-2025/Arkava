@@ -44,6 +44,7 @@ export interface MovimientoPuntos {
   motivo: string | null;
   prueba: boolean;
   anulado: boolean;
+  valor_pesos: number | null;
   creado_en: string;
 }
 
@@ -51,11 +52,11 @@ export const movimientosDe = async (empleadoId: string): Promise<MovimientoPunto
   const filas = revisar(
     await supabaseAdmin()
       .from('puntos_movimientos')
-      .select('id, cantidad, tipo, referencia, motivo, prueba, anulado_por, creado_en, puntos_reglas(nombre)')
+      .select('id, cantidad, tipo, referencia, motivo, prueba, anulado_por, valor_pesos, creado_en, puntos_reglas(nombre)')
       .eq('empleado_id', empleadoId)
       .order('creado_en', { ascending: false })
       .limit(500),
-  ) as unknown as (Omit<MovimientoPuntos, 'regla' | 'anulado'> & { anulado_por: string | null; puntos_reglas: { nombre: string } | null })[];
+  ) as unknown as (Omit<MovimientoPuntos, 'regla' | 'anulado' | 'valor_pesos'> & { valor_pesos: string | number | null; anulado_por: string | null; puntos_reglas: { nombre: string } | null })[];
   return filas.map((f) => ({
     id: f.id,
     cantidad: f.cantidad,
@@ -65,6 +66,7 @@ export const movimientosDe = async (empleadoId: string): Promise<MovimientoPunto
     motivo: f.motivo,
     prueba: f.prueba,
     anulado: f.anulado_por !== null,
+    valor_pesos: f.valor_pesos === null ? null : Number(f.valor_pesos),
     creado_en: f.creado_en,
   }));
 };
@@ -94,4 +96,9 @@ export const actualizarRegla = async (id: string, puntos: number, tope: number |
 
 export const guardarParametro = async (clave: string, valor: unknown): Promise<void> => {
   revisar(await supabaseAdmin().from('parametros').upsert({ clave, valor, actualizado_en: new Date().toISOString() }));
+};
+
+export const saldoReal = async (empleadoId: string): Promise<number> => {
+  const fila = revisar(await supabaseAdmin().from('puntos_saldos').select('saldo').eq('empleado_id', empleadoId).maybeSingle()) as { saldo: number } | null;
+  return Number(fila?.saldo ?? 0);
 };

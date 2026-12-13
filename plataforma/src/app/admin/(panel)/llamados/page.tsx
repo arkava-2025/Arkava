@@ -65,7 +65,8 @@ export default async function Llamados({ searchParams }: { searchParams: Promise
                     <Link href={`/llamados/${l.id}`} className="font-medium text-marca hover:underline">{l.empleado}</Link>
                   </td>
                   <td className="px-4 py-3">
-                    {ETIQUETA_MOTIVO[l.motivo]} {l.origen === 'admin' ? <Etiqueta>Manual</Etiqueta> : null}
+                    {ETIQUETA_MOTIVO[l.motivo]} {l.origen === 'admin' ? <Etiqueta>Manual</Etiqueta> : null}{' '}
+                    {l.hecho_corregido && (l.estado === 'emitido' || l.estado === 'firmado') ? <Etiqueta color="rojo">Hecho corregido</Etiqueta> : null}
                   </td>
                   <td className="px-4 py-3 text-neutral-600">{l.descripcion}</td>
                 </tr>

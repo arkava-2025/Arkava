@@ -350,7 +350,7 @@ export const SeccionRetiro = ({ ficha, hoy }: { ficha: FichaEmpleado; hoy: strin
   }
 
   return (
-    <Seccion titulo="Retiro" descripcion="Retirar no borra nada: cierra el contrato vigente, sus sesiones y su PIN. El historial se conserva.">
+    <Seccion titulo="Retiro" descripcion="Retirar no borra nada: cierra el contrato vigente, sus sesiones y su PIN, y liquida su saldo de puntos (en pesos con la escala, para la última nómina). El historial se conserva.">
       {e.fecha_retiro ? (
         <p className="mb-3 text-sm text-neutral-500">
           Último retiro: {formatoFecha(e.fecha_retiro)} · {e.motivo_retiro ?? '—'}
