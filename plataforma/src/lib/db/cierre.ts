@@ -58,16 +58,20 @@ const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): P
   };
   let qEsp = db.from('horarios_especiales').select('empleado_id, dias_semana, hora_entrada, hora_salida, desde, hasta').lte('desde', hasta);
   let qPerm = db.from('permisos').select('empleado_id, tipo, fecha_inicio, fecha_fin, hora').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde);
+  // Una incapacidad aprobada cuenta como permiso de día completo.
+  let qInc = db.from('incapacidades').select('empleado_id, fecha_inicio, fecha_fin').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde);
   if (empleadoId) {
     qEsp = qEsp.eq('empleado_id', empleadoId);
     qPerm = qPerm.eq('empleado_id', empleadoId);
+    qInc = qInc.eq('empleado_id', empleadoId);
   }
-  const [emps, marc, festivos, especiales, permisos, obras, arranque] = await Promise.all([
+  const [emps, marc, festivos, especiales, permisos, incapacidades, obras, arranque] = await Promise.all([
     todas<DatosCierre['empleados'][number]>((a, b) => empleados().range(a, b)),
     todas<DatosCierre['marcaciones'][number]>((a, b) => marcaciones().range(a, b)),
     db.from('festivos').select('fecha').gte('fecha', desde).lte('fecha', hasta),
     qEsp,
     qPerm,
+    qInc,
     db.from('proyectos').select('id, hora_entrada, hora_salida, hora_salida_sabado, corte_puntos_min, corte_tarde_min, corte_grave_min'),
     leerParametro<string>('puntos_arranque'),
   ]);
@@ -84,7 +88,10 @@ const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): P
       hora_entrada: h.hora_entrada?.slice(0, 5) ?? null,
       hora_salida: h.hora_salida?.slice(0, 5) ?? null,
     })),
-    permisos: (revisar(permisos) as DatosCierre['permisos']).map((p) => ({ ...p, hora: p.hora?.slice(0, 5) ?? null })),
+    permisos: [
+      ...(revisar(permisos) as DatosCierre['permisos']).map((p) => ({ ...p, hora: p.hora?.slice(0, 5) ?? null })),
+      ...(revisar(incapacidades) as { empleado_id: string; fecha_inicio: string; fecha_fin: string }[]).map((i) => ({ ...i, tipo: 'dias' as const, hora: null })),
+    ],
     obras: obrasMap,
     arranque: typeof arranque === 'string' ? arranque : null,
   };

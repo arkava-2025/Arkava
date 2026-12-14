@@ -61,7 +61,7 @@ export const marcacionesDelDia = async (fecha: string): Promise<{ marcaciones: M
  */
 export const esperadosDelDia = async (fecha: string): Promise<{ esperados: EsperadoDia[]; opcional: boolean }> => {
   const db = supabaseAdmin();
-  const [empleados, permisos, festivo] = await Promise.all([
+  const [empleados, permisos, incapacidades, festivo] = await Promise.all([
     db
       .from('empleados')
       .select('id, nombres, apellidos, estado, fecha_ingreso, fecha_retiro')
@@ -69,9 +69,13 @@ export const esperadosDelDia = async (fecha: string): Promise<{ esperados: Esper
       .or(`fecha_ingreso.is.null,fecha_ingreso.lte.${fecha}`)
       .or(`fecha_retiro.is.null,fecha_retiro.gte.${fecha}`),
     db.from('permisos').select('empleado_id, motivo').eq('tipo', 'dias').eq('estado', 'aprobada').lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
+    db.from('incapacidades').select('empleado_id, entidad').eq('estado', 'aprobada').lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
     db.from('festivos').select('fecha').eq('fecha', fecha).maybeSingle(),
   ]);
-  const permiso = new Map((revisar(permisos) as { empleado_id: string; motivo: string }[]).map((p) => [p.empleado_id, p.motivo]));
+  const permiso = new Map([
+    ...(revisar(permisos) as { empleado_id: string; motivo: string }[]).map((p) => [p.empleado_id, p.motivo] as const),
+    ...(revisar(incapacidades) as { empleado_id: string; entidad: string }[]).map((i) => [i.empleado_id, `Incapacidad (${i.entidad})`] as const),
+  ]);
   const esperados = (revisar(empleados) as { id: string; nombres: string; apellidos: string }[]).map((e) => ({
     empleado_id: e.id,
     nombre: `${e.nombres} ${e.apellidos}`,
