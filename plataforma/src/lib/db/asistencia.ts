@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase';
 import { revisar } from '@/lib/db/empleados';
+import type { AsignadoDia } from '@/lib/asistencia/por-obra';
 
 /** Asistencia vista desde admin: marcaciones del día con sus fotos (URL firmada de 5 minutos). */
 
@@ -53,19 +54,38 @@ export const marcacionesDelDia = async (fecha: string): Promise<{ marcaciones: M
   };
 };
 
-/** Asignados a cada obra ese día que no tienen ninguna marcación no rechazada. */
-export const sinMarcar = async (fecha: string, conMarcacion: Set<string>): Promise<{ empleado_id: string; nombre: string; obra: string }[]> => {
-  const filas = revisar(
-    await supabaseAdmin()
+/** Asignados a cada obra ese día (según sus asignaciones, obras no terminadas) y su permiso de día completo, si lo tienen. */
+export const asignadosDelDia = async (fecha: string): Promise<{ asignados: AsignadoDia[]; opcional: boolean }> => {
+  const db = supabaseAdmin();
+  const [asig, permisos, festivo] = await Promise.all([
+    db
       .from('asignaciones')
-      .select('empleado_id, empleados!inner(nombres, apellidos, estado), proyectos!inner(nombre, estado)')
+      .select('empleado_id, empleados!inner(nombres, apellidos, estado), proyectos!inner(id, nombre, estado, hora_entrada, corte_puntos_min, corte_tarde_min, corte_grave_min)')
       .lte('desde', fecha)
       .or(`hasta.is.null,hasta.gte.${fecha}`),
-  ) as unknown as { empleado_id: string; empleados: { nombres: string; apellidos: string; estado: string }; proyectos: { nombre: string; estado: string } }[];
-  return filas
-    .filter((f) => f.empleados.estado === 'activo' && f.proyectos.estado !== 'terminado' && !conMarcacion.has(f.empleado_id))
-    .map((f) => ({ empleado_id: f.empleado_id, nombre: `${f.empleados.nombres} ${f.empleados.apellidos}`, obra: f.proyectos.nombre }))
-    .sort((a, b) => a.obra.localeCompare(b.obra, 'es') || a.nombre.localeCompare(b.nombre, 'es'));
+    db.from('permisos').select('empleado_id, motivo').eq('tipo', 'dias').eq('estado', 'aprobada').lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
+    db.from('festivos').select('fecha').eq('fecha', fecha).maybeSingle(),
+  ]);
+  const permiso = new Map((revisar(permisos) as { empleado_id: string; motivo: string }[]).map((p) => [p.empleado_id, p.motivo]));
+  const filas = revisar(asig) as unknown as {
+    empleado_id: string;
+    empleados: { nombres: string; apellidos: string; estado: string };
+    proyectos: ObraDelDia & { estado: string };
+  }[];
+  const asignados = filas
+    // El retiro ya cierra la asignación (vale para fechas pasadas); un inactivo no cuenta como falta.
+    .filter((f) => f.empleados.estado !== 'inactivo' && f.proyectos.estado !== 'terminado')
+    .map((f) => {
+      const p = f.proyectos;
+      return {
+        empleado_id: f.empleado_id,
+        nombre: `${f.empleados.nombres} ${f.empleados.apellidos}`,
+        obra: { id: p.id, nombre: p.nombre, hora_entrada: p.hora_entrada.slice(0, 5), corte_puntos_min: p.corte_puntos_min, corte_tarde_min: p.corte_tarde_min, corte_grave_min: p.corte_grave_min },
+        permiso: permiso.get(f.empleado_id) ?? null,
+      };
+    });
+  // Domingos y festivos son opcionales: no venir no es falta.
+  return { asignados, opcional: new Date(`${fecha}T12:00:00Z`).getUTCDay() === 0 || revisar(festivo) !== null };
 };
 
 /** URLs firmadas (5 minutos) para mostrar fotos de buckets privados. */
