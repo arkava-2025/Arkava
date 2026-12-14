@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { Etiqueta, Seccion } from '@/components/panel/ui';
 import { armarJornadas } from '@/lib/asistencia/jornadas';
 import { ETIQUETA_LLEGADA, horaBogota } from '@/lib/asistencia/llegada';
-import { agruparPorObra } from '@/lib/asistencia/por-obra';
-import { asignadosDelDia, marcacionesDelDia, marcacionesEnRevision, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
+import { asistenciaDelDia } from '@/lib/asistencia/por-obra';
+import { esperadosDelDia, marcacionesDelDia, marcacionesEnRevision, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
 import { esFechaValida, formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { BotonesRevision, Foto } from './revision';
@@ -71,13 +71,10 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
   const fecha = pedida && esFechaValida(pedida) && pedida <= hoy ? pedida : hoy;
   const soloRevision = revision === '1';
 
-  const [{ marcaciones, obras }, { asignados, opcional }] = await Promise.all([marcacionesDelDia(fecha), asignadosDelDia(fecha)]);
+  const [{ marcaciones, obras }, { esperados, opcional }] = await Promise.all([marcacionesDelDia(fecha), esperadosDelDia(fecha)]);
   const urls = await urlsFirmadas('marcaciones', marcaciones.map((m) => m.foto_path).filter((p): p is string => Boolean(p)));
   const conMarcacion = new Set(marcaciones.filter((m) => m.estado !== 'rechazada').map((m) => m.empleado_id));
-  const grupos = agruparPorObra(marcaciones, asignados, obras);
-  const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es');
-  const noAsistieron = grupos.flatMap((g) => g.noMarcaron.map((p) => ({ ...p, obra: g.obra.nombre }))).sort(porNombre);
-  const conPermiso = grupos.flatMap((g) => g.conPermiso.map((p) => ({ ...p, obra: g.obra.nombre }))).sort(porNombre);
+  const { obras: grupos, noAsistieron, conPermiso } = asistenciaDelDia(marcaciones, obras, esperados);
   const faltan = noAsistieron.length;
   const enRevision = marcaciones.filter((m) => m.estado === 'en_revision').length;
   const rechazadas = marcaciones.filter((m) => m.estado === 'rechazada');
@@ -115,14 +112,14 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
       </div>
 
       <div className="mt-6 flex flex-col gap-5">
-        {grupos.length === 0 ? <p className="text-sm text-neutral-500">No hay obras con personas asignadas este día.</p> : null}
+        {grupos.length === 0 ? <p className="text-sm text-neutral-500">Nadie ha marcado en ninguna obra este día.</p> : null}
         {grupos.map((g) => {
           const jornadas = armarJornadas(g.marcaciones, g.obra).filter((j) => !soloRevision || j.enRevision);
           if (soloRevision && jornadas.length === 0) return null;
           return (
-            <Seccion key={g.obra.id} titulo={g.obra.nombre} descripcion={`Entrada ${g.obra.hora_entrada} · marcaron ${g.marcaron} de ${g.total}`}>
+            <Seccion key={g.obra.id} titulo={g.obra.nombre} descripcion={`Entrada ${g.obra.hora_entrada} · llegaron ${g.llegaron}`}>
               {jornadas.length === 0 ? (
-                <p className="text-sm text-neutral-500">Nadie ha marcado en esta obra.</p>
+                <p className="text-sm text-neutral-500">Solo hay marcaciones rechazadas en esta obra.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
@@ -159,7 +156,7 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
             descripcion={
               opcional
                 ? 'Domingo o festivo: venir es opcional, no es falta.'
-                : 'Asignados a una obra este día sin marcación válida. Los que tienen permiso aprobado van aparte.'
+                : 'Empleados activos que no marcaron en ninguna obra este día. Los que tienen permiso aprobado van aparte.'
             }
           >
             {noAsistieron.length > 0 ? (
@@ -168,7 +165,6 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
                   <thead className="text-xs uppercase tracking-wide text-neutral-500">
                     <tr>
                       <th className="py-2 pr-4 font-medium">Empleado</th>
-                      <th className="py-2 pr-4 font-medium">Obra</th>
                       <th className="py-2 font-medium">Estado</th>
                     </tr>
                   </thead>
@@ -178,7 +174,6 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
                         <td className="py-2 pr-4 font-medium">
                           <a href={`/empleados/${p.empleado_id}`} className="hover:underline">{p.nombre}</a>
                         </td>
-                        <td className="py-2 pr-4 text-neutral-600">{p.obra}</td>
                         <td className="py-2">{opcional ? <Etiqueta>Día opcional</Etiqueta> : <Etiqueta color="rojo">No marcó</Etiqueta>}</td>
                       </tr>
                     ))}
@@ -186,7 +181,7 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
                 </table>
               </div>
             ) : (
-              <p className="text-sm text-neutral-500">Todos los asignados marcaron.</p>
+              <p className="text-sm text-neutral-500">Todos marcaron.</p>
             )}
             {conPermiso.length > 0 ? (
               <div className="mt-4 border-t border-neutral-100 pt-3">
@@ -194,7 +189,7 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
                 <ul className="mt-2 flex flex-col gap-1 text-sm">
                   {conPermiso.map((p) => (
                     <li key={p.empleado_id}>
-                      <span className="font-medium">{p.nombre}</span> <span className="text-neutral-500">· {p.obra} · {p.motivo}</span>
+                      <span className="font-medium">{p.nombre}</span> <span className="text-neutral-500">· {p.motivo}</span>
                     </li>
                   ))}
                 </ul>

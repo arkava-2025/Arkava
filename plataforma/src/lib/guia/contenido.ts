@@ -192,8 +192,8 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'Asistencia: elige la fecha. Arriba ves cuántos marcaron, cuántas marcaciones están en revisión y cuántos no asistieron.',
-          'Una sección por obra con quienes llegaron (a tiempo o tarde) y "marcaron X de Y": entrada, estado de llegada, salida y horas, con la foto de cada marcación (tócala para ampliarla).',
-          'Debajo de las obras, la tabla general "No asistieron" con cada persona y su obra; los que tenían permiso aprobado van aparte. En domingos y festivos aparece como día opcional (no es falta).',
+          'Una sección por obra con quienes llegaron a ella (a tiempo o tarde): entrada, estado de llegada, salida y horas, con la foto de cada marcación (tócala para ampliarla). La obra es donde marcó cada uno.',
+          'Debajo de las obras, la tabla general "No asistieron": empleados activos que no marcaron en ninguna obra; los que tenían permiso aprobado van aparte. En domingos y festivos aparece como día opcional (no es falta).',
           'Las hechas sin internet aparecen "en revisión": mira la foto y pulsa Aprobar o Rechazar. Al rechazar una, las demás del día se reordenan (la más temprana queda como entrada).',
           'Si alguien no marcó salida, aparece "Sin salida" desde el día siguiente.',
           'Una rechazada por error se puede volver a aprobar desde la lista de rechazadas.',
