@@ -104,7 +104,7 @@ Se parte en tres entregas:
 
 ## Después de V1
 - **V1.5 — Reconocimiento facial:** piloto en silencio en una obra con voluntarios; si funciona, pasa a método principal.
-- **V2 — Nómina:** periodos catorcenales, colillas, préstamos, caspete, retenido 5%, archivo Bancolombia y lista Nequi. 2–3 periodos en paralelo con el Excel antes del corte. Ver [`../admin/nomina.md`](../admin/nomina.md).
+- **V2 — Nómina:** periodos catorcenales, colillas, préstamos, caspete, retenido 5%, archivo Bancolombia y lista Nequi. 2–3 periodos en paralelo con el Excel antes del corte. Ver [`../admin/nomina.md`](../admin/nomina.md) y el diseño [`../superpowers/plans/2026-12-14-plataforma-v2-nomina.md`](../superpowers/plans/2026-12-14-plataforma-v2-nomina.md) (entregas V2a núcleo, V2b préstamos/caspete/retenidos, V2c cierre y pagos, V2d Somos y puntos).
 
 ## Lo que se necesita de Arkava (no es código)
 

@@ -2,6 +2,8 @@
 
 > Borrador v1 — 2026-12-07. Análisis del proceso actual y propuesta para el portal admin.
 >
+> **Diseño detallado (2026-12-14):** [`../superpowers/plans/2026-12-14-plataforma-v2-nomina.md`](../superpowers/plans/2026-12-14-plataforma-v2-nomina.md): cálculo por concepto, modelo de datos, pantallas, entregas V2a–V2d y preguntas N1–N10.
+>
 > **Regla:** la hoja de nómina actual en Google Drive ("2026") es **solo lectura**. Se analiza, nunca se modifica. Este documento no contiene nombres, cédulas ni cuentas: solo estructura y cifras agregadas.
 
 ## 1. Cómo se hace hoy (Google Sheets)
