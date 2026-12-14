@@ -4,6 +4,8 @@ import { requireAdmin } from '@/lib/guardias';
 import { Importar } from './formulario';
 
 export const metadata: Metadata = { title: 'Importar empleados — Admin Arkava' };
+// Crear 500 personas con su PIN (bcrypt) toma un par de minutos.
+export const maxDuration = 300;
 
 export default async function ImportarEmpleados() {
   await requireAdmin();

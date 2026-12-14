@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Logo } from '@/components/marca';
 import { BotonImprimir } from '@/components/panel/boton-imprimir';
+import { reglasVigentes } from '@/lib/db/cierre';
 import { requireAdmin } from '@/lib/guardias';
 
 export const metadata: Metadata = { title: 'Instructivo — Admin Arkava' };
 
 /** Hojas carta para imprimir y pegar junto a la tablet o entregar a cada persona. */
-const INSTRUCTIVOS: Record<string, { titulo: string; subtitulo: string; bloques: { titulo: string; pasos: string[] }[]; pie: string }> = {
+const instructivos = (puntos: number): Record<string, { titulo: string; subtitulo: string; bloques: { titulo: string; pasos: string[] }[]; pie: string }> => ({
   empleado: {
     titulo: 'Cómo marcar tu asistencia',
     subtitulo: 'Para todo el equipo de obra',
@@ -25,7 +26,7 @@ const INSTRUCTIVOS: Record<string, { titulo: string; subtitulo: string; bloques:
       {
         titulo: 'Tus puntos',
         pasos: [
-          'Llegar a tiempo y marcar la salida suma 10 puntos cada día.',
+          `Llegar a tiempo y marcar la salida suma ${puntos} puntos cada día.`,
           'Llegar tarde o salir antes sin permiso resta puntos.',
           'Domingos y festivos suman si trabajas a tiempo y nunca restan.',
           'Los puntos valen dinero: entre más acumules, más vale cada punto.',
@@ -77,12 +78,12 @@ const INSTRUCTIVOS: Record<string, { titulo: string; subtitulo: string; bloques:
     ],
     pie: 'Cualquier problema con la tablet o con un PIN, avísale a administración.',
   },
-};
+});
 
 export default async function Instructivo({ params }: { params: Promise<{ tipo: string }> }) {
   await requireAdmin();
   const { tipo } = await params;
-  const hoja = INSTRUCTIVOS[tipo];
+  const hoja = instructivos((await reglasVigentes()).puntualidad)[tipo];
   if (!hoja) notFound();
   return (
     <div className="max-w-3xl">

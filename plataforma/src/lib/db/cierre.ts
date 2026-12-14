@@ -124,3 +124,7 @@ export const ultimaCorridaCierre = async (): Promise<{ en: string; errores: Reco
   ) as { en: string; datos: { errores?: Record<string, string> } | null } | null;
   return fila ? { en: fila.en, errores: fila.datos?.errores ?? {} } : null;
 };
+
+/** Fecha de la primera marcación registrada (desde cuándo se usa la plataforma). */
+export const primeraMarcacion = async (): Promise<string | null> =>
+  (revisar(await supabaseAdmin().from('marcaciones').select('fecha').order('fecha').limit(1).maybeSingle()) as { fecha: string } | null)?.fecha ?? null;

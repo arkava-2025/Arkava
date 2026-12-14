@@ -15,6 +15,8 @@ const datos = (c: Partial<DatosSemana> = {}): DatosSemana => ({
   marcaciones: [],
   obras: { p1: OBRA },
   permisos: [],
+  especiales: [],
+  inicio: null,
   festivos: [],
   ...c,
 });
@@ -32,7 +34,7 @@ describe('tableroSemana', () => {
     const t = tableroSemana(
       datos({
         marcaciones: [m('2027-02-01', 'entrada', '06:55'), m('2027-02-01', 'salida', '16:40'), m('2027-02-02', 'entrada', '07:25'), m('2027-02-02', 'salida', '16:35'), m('2027-02-04', 'entrada', '07:45')],
-        permisos: [{ empleado_id: 'e1', tipo: 'dias', fecha_inicio: '2027-02-03', fecha_fin: '2027-02-03' }],
+        permisos: [{ empleado_id: 'e1', tipo: 'dias', fecha_inicio: '2027-02-03', fecha_fin: '2027-02-03', hora: null }],
       }),
     );
     expect(t[0].celdas.map((c) => [c.fecha.slice(8), c.estado, c.entrada ?? null, c.sinSalida])).toEqual([
@@ -71,5 +73,28 @@ describe('tableroSemana', () => {
   it('la celda dice en qué obra marcó', () => {
     const t = tableroSemana(datos({ marcaciones: [m('2027-02-01', 'entrada', '06:55')] }));
     expect(t[0].celdas[0].obra).toBe('Edificio Norte');
+  });
+});
+
+describe('tableroSemana — mismas reglas que la tablet y el cierre', () => {
+  it('horario especial y permiso de llegada tarde cambian la hora de entrada', () => {
+    const t = tableroSemana(
+      datos({
+        marcaciones: [m('2027-02-01', 'entrada', '09:05'), m('2027-02-02', 'entrada', '09:05')],
+        especiales: [{ empleado_id: 'e1', dias_semana: [1], hora_entrada: '09:00', desde: '2027-01-01', hasta: null }],
+        permisos: [{ empleado_id: 'e1', tipo: 'llegada_tarde', fecha_inicio: '2027-02-02', fecha_fin: '2027-02-02', hora: '09:00' }],
+      }),
+    );
+    expect(t[0].celdas.slice(0, 2).map((c) => c.estado)).toEqual(['a_tiempo', 'a_tiempo']);
+  });
+
+  it('llegar tarde un domingo o festivo no cuenta como tardanza', () => {
+    const t = tableroSemana(datos({ hoy: '2027-02-08', festivos: ['2027-02-02'], marcaciones: [m('2027-02-02', 'entrada', '07:45'), m('2027-02-07', 'entrada', '07:45')] }));
+    expect(t[0].resumen.tardes).toBe(0);
+  });
+
+  it('antes del arranque del sistema no hay ausencias', () => {
+    const t = tableroSemana(datos({ inicio: '2027-02-03' }));
+    expect(t[0].celdas.slice(0, 4).map((c) => c.estado)).toEqual(['no_vinculado', 'no_vinculado', 'ausente', 'pendiente']);
   });
 });

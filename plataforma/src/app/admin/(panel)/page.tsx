@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { contarAlertas } from '@/lib/db/alertas';
-import { leerParametro, ultimaCorridaCierre } from '@/lib/db/cierre';
+import { leerParametro, primeraMarcacion, ultimaCorridaCierre } from '@/lib/db/cierre';
 import { saludDelCierre } from '@/lib/reglas/salud-cierre';
 import { listarEmpleados } from '@/lib/db/empleados';
 import { contarHechoCorregido, contarPorEstado } from '@/lib/db/llamados';
@@ -12,7 +12,7 @@ import { requireAdmin } from '@/lib/guardias';
 
 export default async function InicioAdmin() {
   const admin = await requireAdmin();
-  const [empleados, pendientes, alertas, llamados, corregidos, ultimoCierre, ultimaCorrida] = await Promise.all([
+  const [empleados, pendientes, alertas, llamados, corregidos, ultimoCierre, ultimaCorrida, primera] = await Promise.all([
     listarEmpleados(),
     contarPendientes(),
     contarAlertas(),
@@ -20,8 +20,9 @@ export default async function InicioAdmin() {
     contarHechoCorregido(),
     leerParametro<string>('ultimo_cierre'),
     ultimaCorridaCierre(),
+    primeraMarcacion(),
   ]);
-  const salud = saludDelCierre({ ultimoCierre: typeof ultimoCierre === 'string' ? ultimoCierre : null, ahora: new Date(), ultimaCorrida });
+  const salud = saludDelCierre({ primeraMarcacion: primera, ultimoCierre: typeof ultimoCierre === 'string' ? ultimoCierre : null, ahora: new Date(), ultimaCorrida });
   const vence = avisoVencimiento(hoyBogota());
   const activos = empleados.filter((e) => e.estado === 'activo');
 

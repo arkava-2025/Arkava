@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/guardias';
 import { FormPines } from './formulario';
 
 export const metadata: Metadata = { title: 'Hoja de PIN — Admin Arkava' };
+export const maxDuration = 300;
 
 export default async function Pines() {
   await requireAdmin();

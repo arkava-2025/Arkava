@@ -70,3 +70,39 @@ describe('validarImportacion', () => {
     expect(validarImportacion('nombres;apellidos\nAna;Ruiz', '2027-02-10', new Set()).faltan).toEqual(['cedula', 'tipo_pago', 'tipo_contrato', 'inicio_contrato']);
   });
 });
+
+describe('validarImportacion — lo que hace Excel', () => {
+  const ENC = 'Cédula;Nombres;Apellidos;Tipo de pago;Tarifa diaria;Tipo de contrato;Inicio de contrato;Número de cuenta;Banco;Tipo de cuenta;Fecha de ingreso';
+  const fila = (tarifa: string, cuenta = '12345678901', cedula = '71234567') => `${cedula};Ana;Ruiz;Día;${tarifa};Obra labor;01/02/2027;${cuenta};Bancolombia;Ahorros;01/02/2027`;
+
+  it('la tarifa con decimales o signo de pesos no se multiplica', () => {
+    for (const [tarifa, esperado] of [['$ 80.000,00', 80000], ['80.000,50', 80000.5], ['85000', 85000]] as const) {
+      const r = validarImportacion(`${ENC}\n${fila(tarifa)}`, '2027-02-10', new Set());
+      expect(r.validas[0]?.datos.tarifa?.diaria).toBe(esperado);
+    }
+  });
+
+  it('reconoce encabezados con "de" y avisa las columnas que no entiende', () => {
+    const r = validarImportacion(`${ENC};Talla de dotación\n${fila('80000')};M`, '2027-02-10', new Set());
+    expect(r.validas[0].datos).toMatchObject({ fecha_ingreso: '2027-02-01', cuenta: { numero: '12345678901', tipo_cuenta: 'ahorros' } });
+    expect(r.ignoradas).toEqual(['Talla de dotación']);
+  });
+
+  it('números que Excel convirtió a notación científica no pasan', () => {
+    const r = validarImportacion(`${ENC}\n${fila('80000', '1,23457E+11')}`, '2027-02-10', new Set());
+    expect(r.errores[0].mensajes[0]).toBe('El número de cuenta salió de Excel como 1,23457E+11: formatea esa columna como Texto y vuelve a guardar.');
+  });
+
+  it('un archivo que no está en UTF-8 se rechaza con instrucciones', () => {
+    expect(validarImportacion('C�dula;Nombres\n1;Ana', '2027-02-10', new Set()).noUtf8).toBe(true);
+  });
+
+  it('una comilla suelta dentro de una celda no mezcla filas', () => {
+    expect(leerCsv('a;b\n1/2";x\n3;y')).toEqual([['a', 'b'], ['1/2"', 'x'], ['3', 'y']]);
+  });
+
+  it('avisa si el archivo trae más filas de las que se leen', () => {
+    const filas = Array.from({ length: 502 }, (_, i) => fila('80000', '12345678901', String(70000000 + i)));
+    expect(validarImportacion(`${ENC}\n${filas.join('\n')}`, '2027-02-10', new Set()).recortadas).toBe(2);
+  });
+});

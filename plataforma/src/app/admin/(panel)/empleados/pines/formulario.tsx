@@ -10,17 +10,28 @@ const ETIQUETA = { sin_pin: 'Sin PIN', temporal: 'PIN temporal', propio: 'PIN pr
 
 export const FormPines = ({ empleados }: { empleados: EstadoPinEmpleado[] }) => {
   const [estado, accion] = useActionState<EstadoPines, FormData>(generarPines, {});
-  if (estado.pines) return <HojaPines pines={estado.pines} />;
+  if (estado.pines) {
+    return (
+      <div className="flex flex-col gap-4">
+        {estado.fallidos?.length ? (
+          <div className="print:hidden">
+            <Aviso>No se pudo cambiar el PIN de: {estado.fallidos.join(', ')}. Conservan el anterior; inténtalo de nuevo con ellos.</Aviso>
+          </div>
+        ) : null}
+        <HojaPines pines={estado.pines} />
+      </div>
+    );
+  }
   return (
     <form action={accion} className="flex flex-col gap-4">
       <p className="text-sm text-neutral-600">
-        Por defecto están marcados quienes no tienen PIN o tienen uno temporal. Quien ya eligió el suyo no se marca: si lo olvidó, márcalo.
+        Por defecto están marcados quienes no tienen PIN. Si a alguien se le perdió la tarjeta (PIN temporal) o olvidó el suyo, márcalo: su PIN anterior deja de servir.
       </p>
       <ul className="grid gap-1 rounded-2xl border border-neutral-200 bg-white p-4 text-sm sm:grid-cols-2">
         {empleados.map((e) => (
           <li key={e.id}>
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="empleado" value={e.id} defaultChecked={e.pin !== 'propio'} />
+              <input type="checkbox" name="empleado" value={e.id} defaultChecked={e.pin === 'sin_pin'} />
               <span>{e.nombre}</span>
               <span className={`text-xs ${e.pin === 'propio' ? 'text-neutral-400' : 'text-marca'}`}>· {ETIQUETA[e.pin]}</span>
             </label>

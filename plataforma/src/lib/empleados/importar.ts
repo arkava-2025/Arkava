@@ -25,7 +25,7 @@ export const leerCsv = (texto: string): string[][] => {
         i++;
       } else if (c === '"') comillas = false;
       else celda += c;
-    } else if (c === '"') comillas = true;
+    } else if (c === '"' && celda.trim() === '') comillas = true;
     else if (c === sep) {
       fila.push(celda.trim());
       celda = '';
@@ -48,7 +48,9 @@ const clave = (s: string) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
+    .replace(/^_|_$/g, '')
+    // "Fecha de ingreso", "Número de cuenta", "Tipo del contrato"…
+    .replace(/_(de|del)_/g, '_');
 
 /** Encabezados aceptados → campo del formulario. */
 const COLUMNAS: Record<string, string> = {
@@ -105,25 +107,37 @@ const normalizar = (campo: string, valor: string): string => {
   if (!valor) return '';
   if (VALORES[campo]) return VALORES[campo][clave(valor)] ?? valor;
   if (campo.includes('fecha')) return fecha(valor);
-  if (campo === 'tarifa_diaria') return valor.replace(/[^\d]/g, '');
+  // La tarifa pasa tal cual: la lee leerMonto como en el formulario ($, puntos de miles, coma decimal).
   return valor;
 };
 
 export interface Importacion {
   /** Columnas obligatorias que no trae el archivo. */
   faltan: string[];
+  /** Encabezados que no se reconocen (se ignoran). */
+  ignoradas: string[];
+  /** Filas que no se leyeron por pasar del máximo. */
+  recortadas: number;
+  /** El archivo no está en UTF-8 (Excel "CSV delimitado por comas" de Windows). */
+  noUtf8: boolean;
   validas: { fila: number; datos: NuevoEmpleado }[];
   errores: { fila: number; nombre: string; mensajes: string[] }[];
 }
 
+const CIENTIFICA = /\d[.,]?\d*e\+\d+/i;
+const NOMBRE_NUMERO: Record<string, string> = { documento: 'La cédula', cuenta_numero: 'El número de cuenta', telefono: 'El teléfono' };
+
 export const validarImportacion = (texto: string, hoy: string, existentes: Set<string>): Importacion => {
+  const vacia = { faltan: [], ignoradas: [], recortadas: 0, noUtf8: false, validas: [], errores: [] };
+  if (texto.includes('\uFFFD')) return { ...vacia, noUtf8: true };
   const [encabezado = [], ...filas] = leerCsv(texto);
   const campos = encabezado.map((h) => COLUMNAS[clave(h)] ?? null);
+  const ignoradas = encabezado.filter((h, i) => h && !campos[i]);
   const faltan = OBLIGATORIAS.filter(([c]) => !campos.includes(c)).map(([, n]) => n);
-  if (faltan.length) return { faltan, validas: [], errores: [] };
+  if (faltan.length) return { ...vacia, faltan, ignoradas };
 
   const vistos = new Set<string>();
-  const r: Importacion = { faltan: [], validas: [], errores: [] };
+  const r: Importacion = { ...vacia, ignoradas, recortadas: Math.max(0, filas.length - MAX_FILAS) };
   filas.slice(0, MAX_FILAS).forEach((celdas, i) => {
     const numero = i + 2; // fila 1 = encabezado, como en Excel
     const fd = new FormData();
@@ -133,6 +147,11 @@ export const validarImportacion = (texto: string, hoy: string, existentes: Set<s
     const documento = normalizarDocumento(String(fd.get('documento') ?? ''));
     const nombre = `${fd.get('nombres') ?? ''} ${fd.get('apellidos') ?? ''}`.trim() || `Fila ${numero}`;
     const mensajes: string[] = [];
+    // Excel muestra números largos como 1,23457E+11 y así los guarda: el número real se perdió.
+    for (const [c, n] of Object.entries(NOMBRE_NUMERO)) {
+      const v = String(fd.get(c) ?? '');
+      if (CIENTIFICA.test(v)) mensajes.push(`${n} salió de Excel como ${v}: formatea esa columna como Texto y vuelve a guardar.`);
+    }
     if (documento && vistos.has(documento)) mensajes.push(`La cédula ${documento} está repetida en el archivo.`);
     else if (existentes.has(documento)) mensajes.push(`La cédula ${documento} ya existe en la plataforma.`);
     if (documento) vistos.add(documento);
