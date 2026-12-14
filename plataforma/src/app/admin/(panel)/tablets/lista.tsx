@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from 'react';
 import { Aviso, BotonPrimario, CampoSelect, CampoTexto, Etiqueta, Seccion, claseBotonSecundario } from '@/components/panel/ui';
 import type { TabletFila } from '@/lib/db/dispositivos';
 import { ETIQUETA_TABLET } from '@/lib/dispositivo-estado';
-import { formatoFecha } from '@/lib/fechas';
+import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { horaBogota } from '@/lib/asistencia/llegada';
 import { cambiarObra, crear, desactivar, nuevoCodigo, type EstadoTablets } from './acciones';
 
@@ -47,7 +47,7 @@ const Fila = ({ t, obras }: { t: TabletFila; obras: [string, string][] }) => {
           <Etiqueta color={COLOR[estado]}>{ETIQUETA_TABLET[estado]}</Etiqueta>
           <span className="text-neutral-500">
             {t.obra ?? 'Sin obra'} · último uso:{' '}
-            {t.ultimoUso ? `${formatoFecha(t.ultimoUso.slice(0, 10))} ${horaBogota(t.ultimoUso)}` : 'nunca'}
+            {t.ultimoUso ? `${formatoFecha(hoyBogota(new Date(t.ultimoUso)))} ${horaBogota(t.ultimoUso)}` : 'nunca'}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">

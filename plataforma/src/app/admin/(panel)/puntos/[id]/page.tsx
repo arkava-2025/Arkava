@@ -5,7 +5,7 @@ import { Etiqueta, Seccion } from '@/components/panel/ui';
 import { obtenerFicha } from '@/lib/db/empleados';
 import { escalaVigente, movimientosDe } from '@/lib/db/puntos';
 import { formatoCOP } from '@/lib/dinero';
-import { formatoFecha } from '@/lib/fechas';
+import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { valorPuntos } from '@/lib/reglas/valor';
 import { FormAjuste } from '../formularios';
@@ -56,10 +56,10 @@ export default async function PuntosEmpleado({ params }: { params: Promise<{ id:
               <tbody className="divide-y divide-neutral-100">
                 {movimientos.map((m) => (
                   <tr key={m.id} className={m.anulado ? 'text-neutral-400 line-through' : ''}>
-                    <td className="py-2 pr-3 tabular-nums">{formatoFecha(m.referencia?.startsWith('jornada:') ? m.referencia.slice(8) : m.creado_en.slice(0, 10))}</td>
+                    <td className="py-2 pr-3 tabular-nums">{formatoFecha(m.referencia?.startsWith('jornada:') ? m.referencia.slice(8) : hoyBogota(new Date(m.creado_en)))}</td>
                     <td className="py-2 pr-3">
                       {TIPO[m.tipo] ?? m.tipo}
-                      {m.regla ? ` · ${m.regla}` : ''}
+                      {m.regla && m.tipo !== 'liquidacion_retiro' && m.tipo !== 'vencimiento' ? ` · ${m.regla}` : ''}
                       {m.motivo ? <span className="text-neutral-500"> · {m.motivo}</span> : null}
                       {m.valor_pesos ? <span className="text-neutral-500"> · {formatoCOP(m.valor_pesos)}</span> : null}
                     </td>

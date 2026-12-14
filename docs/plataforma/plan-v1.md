@@ -76,6 +76,10 @@ Se parte en tres entregas:
 
 **F3c — Alertas, vencimiento, retiro y limpieza** (2026-12-13, rama `feat/plataforma-f3c`, plan [`../superpowers/plans/2026-12-13-plataforma-f3c-alertas.md`](../superpowers/plans/2026-12-13-plataforma-f3c-alertas.md)): alertas mensuales con umbral editable que se crean, retiran y reabren solas; llamados emitidos marcados si su hecho se corrige; liquidación de puntos al retiro; vencimiento anual en enero por fecha contable; limpieza de fotos de más de 90 días; cierre nocturno por pasos independientes. Con esto la Fase 3 queda completa en código.
 
+## Ensayo del piloto con datos de prueba (2026-12-13)
+
+`pnpm prueba:sembrar` (en `plataforma/`) carga 2 obras "PRUEBA …" y 30 empleados ficticios (cédulas 999000001–999000030, PIN 1234) con 4 semanas de historia (16 nov – 12 dic 2026) y perfiles: puntuales, tardes leves y graves, sin salida, ausentes, salida temprana, permisos, horario especial, domingos y festivos, sin internet, saldo en el tope y un retiro; corre el cierre día por día. `pnpm prueba:verificar` comprueba 69 resultados esperados con cuentas hechas a mano (recién sembrado). `pnpm prueba:limpiar` borra todo lo de prueba (filas, fotos, PDF, auditoría) y deja la configuración inicial; **correrlo antes de cargar la data real**.
+
 ## Fase 4 — Somos Arkava
 **Objetivo:** el empleado ve su información y pide cosas.
 
