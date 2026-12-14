@@ -8,6 +8,7 @@ const ENLACES: [string, string][] = [
   ['/puntos', 'Puntos'],
   ['/jornadas', 'Jornadas'],
   ['/llamados', 'Llamados'],
+  ['/solicitudes', 'Pedir'],
 ];
 
 /** Barra inferior para el celular (en pantallas grandes va arriba). */
@@ -25,7 +26,7 @@ export const Navegacion = () => {
             <Link
               href={href}
               aria-current={activa(href) ? 'page' : undefined}
-              className={`block px-4 py-3 text-sm font-medium sm:rounded-lg sm:py-2 ${activa(href) ? 'text-marca sm:bg-marca sm:text-white' : 'text-neutral-500 hover:text-tinta'}`}
+              className={`block px-2.5 py-3 text-sm font-medium sm:px-4 sm:rounded-lg sm:py-2 ${activa(href) ? 'text-marca sm:bg-marca sm:text-white' : 'text-neutral-500 hover:text-tinta'}`}
             >
               {texto}
             </Link>

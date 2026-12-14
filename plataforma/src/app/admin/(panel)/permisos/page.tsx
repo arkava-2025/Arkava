@@ -18,7 +18,7 @@ export default async function Permisos() {
   return (
     <div className="max-w-4xl">
       <h1 className="text-2xl font-semibold text-tinta">Permisos</h1>
-      <p className="mt-1 text-sm text-neutral-500">Con un permiso aprobado no se resta por llegar tarde, salir antes o faltar ese día. Si cubre días pasados, se corrigen de inmediato.</p>
+      <p className="mt-1 text-sm text-neutral-500">Con un permiso aprobado no se resta por llegar tarde, salir antes o faltar ese día. Si cubre días pasados, se corrigen de inmediato. Los que piden los empleados desde Somos se aprueban en <a href="/solicitudes" className="text-marca underline">Solicitudes</a>.</p>
       <div className="mt-6 flex flex-col gap-5">
         <Seccion titulo="Registrar permiso">
           <FormPermiso empleados={opciones} hoy={hoy} />
