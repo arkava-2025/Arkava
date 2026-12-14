@@ -58,6 +58,7 @@ export const liquidar = async (empleadoId: string): Promise<void> => {
   const admin = await requireAdmin();
   if (!UUID.test(empleadoId)) return;
   const saldo = await liquidarPuntos(empleadoId, admin.id);
+  if (saldo === 0) return;
   await auditar({ actorId: admin.id, accion: 'liquidar_puntos', tabla: 'puntos_movimientos', registroId: empleadoId, datos: { saldo } });
   revalidatePath(`/admin/empleados/${empleadoId}`);
   revalidatePath(`/admin/puntos/${empleadoId}`);

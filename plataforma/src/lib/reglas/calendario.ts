@@ -9,8 +9,11 @@ export const mesesDeAlertas = (hoy: string): string[] => {
   return [mes, inicioDeMes(restarDias(mes, 1))];
 };
 
-/** En enero se vence lo del año anterior (cada noche: solo vence lo que quede). */
-export const anioPorVencer = (hoy: string): number | null => (hoy.slice(5, 7) === '01' ? Number(hoy.slice(0, 4)) - 1 : null);
+/**
+ * Año cuyo saldo se vence esta noche: siempre el anterior. El 1 de enero vence todo;
+ * después solo lo que se corrija tarde (por ejemplo, un día de diciembre revisado en marzo).
+ */
+export const anioPorVencer = (hoy: string): number => Number(hoy.slice(0, 4)) - 1;
 
 /** En noviembre y diciembre: año que vence y días que faltan hasta el 31 de diciembre. */
 export const avisoVencimiento = (hoy: string): { anio: number; dias: number } | null => {

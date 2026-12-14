@@ -1151,10 +1151,11 @@ describe('alertas, vencimiento y retiro (F3c)', () => {
     expect(await contar(`puntos_movimientos where tipo = 'liquidacion_retiro'`)).toBe(1);
   });
 
-  it('saldo negativo al retiro se cierra en cero sin valor', async () => {
+  it('saldo negativo al retiro se cierra en cero sin valor; solo se liquida a un retirado', async () => {
     const c = await contexto();
     await db.query(`select ajustar_puntos($1, -30, 'Resta', $2)`, [c.e, c.admin]);
-    await db.query(`select liquidar_puntos($1, $2)`, [c.e, c.admin]);
+    await expect(db.query(`select liquidar_puntos($1, $2)`, [c.e, c.admin])).rejects.toThrow();
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2027-03-01', 'Renuncia')`, [c.e]);
     expect((await db.query(`select cantidad, valor_pesos::int as valor from puntos_movimientos where tipo = 'liquidacion_retiro'`)).rows).toEqual([{ cantidad: 30, valor: 0 }]);
   });
 
@@ -1176,4 +1177,25 @@ describe('alertas, vencimiento y retiro (F3c)', () => {
     expect(await contar(`puntos_movimientos where tipo = 'vencimiento'`)).toBe(2);
     expect(await contar(`puntos_movimientos where prueba`)).toBe(1);
   });
+
+  it('el vencimiento no toca a los retirados; al liquidar primero vence lo del año anterior', async () => {
+    const c = await contexto();
+    const anioPasado = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric' }).format(new Date())) - 1;
+    await db.query(`select aplicar_jornadas($1::jsonb)`, [
+      JSON.stringify([{ empleado: c.e, fecha: `${anioPasado}-12-20`, proyecto: c.p, prueba: false, movimientos: [{ regla: 'puntualidad_diaria', cantidad: 10 }], novedades: [] }]),
+    ]);
+    await db.query(`select ajustar_puntos($1, 100, 'Bono', $2)`, [c.e, c.admin]);
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2027-03-01', 'Renuncia')`, [c.e]);
+    const movs = async () =>
+      (await db.query<{ tipo: string; cantidad: number }>(`select tipo::text, cantidad from puntos_movimientos where tipo in ('vencimiento', 'liquidacion_retiro') order by tipo`)).rows;
+    expect(await movs()).toEqual([
+      { tipo: 'liquidacion_retiro', cantidad: -100 },
+      { tipo: 'vencimiento', cantidad: -10 },
+    ]);
+    await db.query(`select vencer_puntos($1)`, [anioPasado]);
+    await db.query(`select ajustar_puntos($1, 5, 'Corrección', $2)`, [c.e, c.admin]);
+    await db.query(`select vencer_puntos($1)`, [anioPasado + 1]);
+    expect(await movs()).toHaveLength(2);
+  });
 });
+

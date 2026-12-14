@@ -10,11 +10,10 @@ describe('mesesDeAlertas', () => {
 });
 
 describe('anioPorVencer', () => {
-  it('todo enero vence el año anterior; el resto del año nada', () => {
+  it('siempre el año anterior: el 1 de enero vence todo y después solo lo que se corrija tarde', () => {
     expect(anioPorVencer('2027-01-01')).toBe(2026);
-    expect(anioPorVencer('2027-01-31')).toBe(2026);
-    expect(anioPorVencer('2027-02-01')).toBeNull();
-    expect(anioPorVencer('2027-12-31')).toBeNull();
+    expect(anioPorVencer('2027-06-15')).toBe(2026);
+    expect(anioPorVencer('2027-12-31')).toBe(2026);
   });
 });
 

@@ -11,14 +11,15 @@ export const liquidarPuntos = async (empleadoId: string, adminId: string): Promi
   revisar(await supabaseAdmin().rpc('liquidar_puntos', { p_empleado: empleadoId, p_admin: adminId })) as number;
 
 /**
- * Borra las fotos de marcaciones de más de 90 días (la marcación queda).
+ * Borra las fotos de marcaciones de más de 90 días (la marcación queda). Las que
+ * siguen en revisión conservan su foto: admin la necesita para decidir.
  * Máximo 1.000 por noche; lo que falte sigue la noche siguiente.
  */
 export const limpiarFotosViejas = async (ahora: Date = new Date()): Promise<number> => {
   const db = supabaseAdmin();
   const limite = new Date(ahora.getTime() - 90 * 86_400_000).toISOString();
   const filas = revisar(
-    await db.from('marcaciones').select('id, foto_path').not('foto_path', 'is', null).lt('hora', limite).order('hora').limit(1000),
+    await db.from('marcaciones').select('id, foto_path').not('foto_path', 'is', null).neq('estado', 'en_revision').lt('hora', limite).order('hora').limit(1000),
   ) as { id: string; foto_path: string }[];
   for (let i = 0; i < filas.length; i += 100) {
     const lote = filas.slice(i, i + 100);

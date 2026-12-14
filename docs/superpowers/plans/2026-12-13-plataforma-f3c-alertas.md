@@ -17,7 +17,7 @@
 - `liquidar_puntos(p_empleado, p_admin)`: movimiento `liquidacion_retiro` por el saldo real (si no es cero) con su valor en pesos. `cambiar_estado_empleado` (nueva versión) lo llama al retirar.
 - `vencer_puntos(p_anio)`: por cada empleado con saldo real distinto de cero, movimiento `vencimiento` (referencia `vencimiento:<año>`, único) que lo deja en cero, con el valor en pesos de lo que vence. Idempotente.
 
-**Cierre nocturno:** pasos independientes (uno que falle no frena los demás) y resumen en auditoría: 1) cerrar días; 2) alertas del mes actual y del mes del primer día cerrado; 3) del 1 al 31 de enero, `vencer_puntos(año anterior)` si no se ha hecho (parámetro `ultimo_vencimiento`); 4) limpiar hasta 1.000 fotos de marcaciones de más de 90 días (borra el archivo y deja `foto_path` nulo).
+**Cierre nocturno:** pasos independientes (uno que falle no frena los demás) y resumen en auditoría: 1) cerrar días; 2) alertas del mes actual y del mes del primer día cerrado; 3) cada noche `vencer_puntos(año anterior)` (solo vence lo que quede; tras la revisión pasó a correr primero y a no tocar a los retirados); 4) limpiar hasta 1.000 fotos de marcaciones de más de 90 días (borra el archivo y deja `foto_path` nulo).
 
 **Admin:** Alertas (nuevas, vistas, atendidas con nota; reglas editables), Inicio con alertas nuevas, llamados pendientes y llamados con hecho corregido; aviso de vencimiento en noviembre y diciembre (Inicio y Puntos); llamado con aviso "el hecho se corrigió"; ficha de retirado con saldo pendiente → "Liquidar saldo".
 

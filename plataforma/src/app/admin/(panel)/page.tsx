@@ -40,7 +40,7 @@ export default async function InicioAdmin() {
             ['/novedades', 'Novedades abiertas', pendientes.novedades],
             ['/alertas', 'Alertas nuevas', alertas.nueva],
             ['/llamados', 'Llamados por revisar', llamados.pendiente],
-            ...(corregidos ? ([['/llamados?estado=emitido', 'Llamados con el hecho corregido', corregidos]] as const) : []),
+            ...(corregidos ? ([['/llamados?estado=emitido', 'Llamados emitidos con el hecho corregido', corregidos]] as const) : []),
           ] as const
         ).map(([href, texto, n]) => (
           <Link

@@ -61,13 +61,13 @@ export const contarPorEstado = async (): Promise<Record<EstadoLlamado, number>> 
   return Object.fromEntries(cuentas) as Record<EstadoLlamado, number>;
 };
 
-/** Emitidos o firmados cuyo hecho se corrigió después: admin decide si anula el emitido. */
+/** Emitidos cuyo hecho se corrigió después: admin decide si los anula (los firmados solo se marcan). */
 export const contarHechoCorregido = async (): Promise<number> => {
   const { count, error } = await supabaseAdmin()
     .from('llamados_atencion')
     .select('id', { count: 'exact', head: true })
     .eq('hecho_corregido', true)
-    .in('estado', ['emitido', 'firmado']);
+    .eq('estado', 'emitido');
   if (error) throw new Error(error.message);
   return count ?? 0;
 };

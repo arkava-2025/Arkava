@@ -82,5 +82,8 @@ export const reglasDeAlertas = async (): Promise<ReglaAlerta[]> =>
   revisar(await supabaseAdmin().from('alertas_reglas').select('id, codigo, nombre, descripcion, umbral, activa').order('codigo')) as ReglaAlerta[];
 
 export const actualizarReglaAlerta = async (id: string, umbral: number, activa: boolean): Promise<void> => {
-  revisar(await supabaseAdmin().from('alertas_reglas').update({ umbral, activa }).eq('id', id));
+  const db = supabaseAdmin();
+  revisar(await db.from('alertas_reglas').update({ umbral, activa }).eq('id', id));
+  // Una regla desactivada no deja alertas sin atender colgadas en el inicio.
+  if (!activa) revisar(await db.from('alertas').update({ estado: 'retirada' }).eq('regla_id', id).in('estado', ['nueva', 'vista']));
 };
