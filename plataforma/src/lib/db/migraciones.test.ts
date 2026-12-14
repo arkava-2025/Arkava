@@ -1211,3 +1211,53 @@ describe('alertas, vencimiento y retiro (F3c)', () => {
   });
 });
 
+
+describe('solicitudes del empleado (F4b)', () => {
+  const base = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const otro = await crearEmpleado('100777');
+    return { admin, e, otro };
+  };
+
+  const pedirPermiso = (e: string) =>
+    db.query<{ id: string }>(
+      `insert into permisos (empleado_id, tipo, fecha_inicio, fecha_fin, motivo, estado, origen) values ($1, 'dias', '2027-02-02', '2027-02-02', 'Cita médica', 'pendiente', 'empleado') returning id`,
+      [e],
+    );
+  const reportarIncapacidad = (e: string) =>
+    db.query<{ id: string }>(
+      `insert into incapacidades (empleado_id, tipo, fecha_inicio, fecha_fin, entidad) values ($1, 'enfermedad_general', '2027-02-02', '2027-02-04', 'Sura') returning id`,
+      [e],
+    );
+
+  it('aprobar o rechazar solo una pendiente; rechazar exige comentario', async () => {
+    const b = await base();
+    const id = (await pedirPermiso(b.e)).rows[0].id;
+    await expect(db.query(`select resolver_permiso($1, false, ' ', $2)`, [id, b.admin])).rejects.toThrow();
+    await db.query(`select resolver_permiso($1, true, null, $2)`, [id, b.admin]);
+    expect((await db.query(`select estado::text, resuelta_por is not null as resuelta from permisos`)).rows[0]).toEqual({ estado: 'aprobada', resuelta: true });
+    await expect(db.query(`select resolver_permiso($1, false, 'tarde', $2)`, [id, b.admin])).rejects.toThrow();
+  });
+
+  it('incapacidad: fechas válidas, se resuelve igual que un permiso', async () => {
+    const b = await base();
+    await expect(
+      db.query(`insert into incapacidades (empleado_id, tipo, fecha_inicio, fecha_fin, entidad) values ($1, 'licencia', '2027-02-05', '2027-02-04', 'Sura')`, [b.e]),
+    ).rejects.toThrow();
+    const id = (await reportarIncapacidad(b.e)).rows[0].id;
+    await db.query(`select resolver_incapacidad($1, false, 'El soporte no es legible', $2)`, [id, b.admin]);
+    expect((await db.query(`select estado::text, comentario_admin from incapacidades`)).rows[0]).toEqual({ estado: 'rechazada', comentario_admin: 'El soporte no es legible' });
+  });
+
+  it('el empleado cancela solo sus solicitudes pendientes', async () => {
+    const b = await base();
+    const permiso = (await pedirPermiso(b.e)).rows[0].id;
+    const incapacidad = (await reportarIncapacidad(b.e)).rows[0].id;
+    await expect(db.query(`select cancelar_solicitud('permiso', $1, $2)`, [permiso, b.otro])).rejects.toThrow();
+    await db.query(`select cancelar_solicitud('permiso', $1, $2)`, [permiso, b.e]);
+    await db.query(`select resolver_incapacidad($1, true, null, $2)`, [incapacidad, b.admin]);
+    await expect(db.query(`select cancelar_solicitud('incapacidad', $1, $2)`, [incapacidad, b.e])).rejects.toThrow();
+    expect((await db.query(`select estado::text from permisos`)).rows[0]).toEqual({ estado: 'cancelada' });
+  });
+});
