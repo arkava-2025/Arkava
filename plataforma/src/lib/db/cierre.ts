@@ -116,3 +116,11 @@ export const recalcularRango = (empleadoId: string, desde: string, hasta: string
   for (let f = desde; f <= hasta && fechas.length < 62; f = restarDias(f, -1)) fechas.push(f);
   return ejecutarCierre(fechas, empleadoId);
 };
+
+/** Última corrida del cierre nocturno registrada en auditoría (para el aviso de salud). */
+export const ultimaCorridaCierre = async (): Promise<{ en: string; errores: Record<string, string> } | null> => {
+  const fila = revisar(
+    await supabaseAdmin().from('auditoria').select('en, datos').eq('accion', 'cierre_diario').order('en', { ascending: false }).limit(1).maybeSingle(),
+  ) as { en: string; datos: { errores?: Record<string, string> } | null } | null;
+  return fila ? { en: fila.en, errores: fila.datos?.errores ?? {} } : null;
+};
