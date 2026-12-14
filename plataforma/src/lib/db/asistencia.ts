@@ -132,7 +132,7 @@ export const datosSemana = async (dias: string[], hoy: string): Promise<DatosSem
   const db = supabaseAdmin();
   const [desde, hasta] = [dias[0], dias[dias.length - 1]];
   const marcaciones: DatosSemana['marcaciones'] = [];
-  const [empleados, obras, permisos, especiales, primera, festivos] = await Promise.all([
+  const [empleados, obras, permisos, incapacidades, especiales, primera, festivos] = await Promise.all([
     db
       .from('empleados')
       .select('id, nombres, apellidos, fecha_ingreso, fecha_retiro')
@@ -141,6 +141,7 @@ export const datosSemana = async (dias: string[], hoy: string): Promise<DatosSem
       .or(`fecha_retiro.is.null,fecha_retiro.gte.${desde}`),
     db.from('proyectos').select('id, nombre, hora_entrada, corte_puntos_min, corte_tarde_min, corte_grave_min'),
     db.from('permisos').select('empleado_id, tipo, fecha_inicio, fecha_fin, hora').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde),
+    db.from('incapacidades').select('empleado_id, fecha_inicio, fecha_fin').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde),
     db.from('horarios_especiales').select('empleado_id, dias_semana, hora_entrada, desde, hasta').lte('desde', hasta).or(`hasta.is.null,hasta.gte.${desde}`),
     // La primera marcación del sistema: antes no hay ausencias (la plataforma no se usaba).
     db.from('marcaciones').select('fecha').order('fecha').limit(1).maybeSingle(),
@@ -166,7 +167,11 @@ export const datosSemana = async (dias: string[], hoy: string): Promise<DatosSem
     })),
     marcaciones,
     obras: obrasMap,
-    permisos: (revisar(permisos) as DatosSemana['permisos']).map((p) => ({ ...p, hora: p.hora?.slice(0, 5) ?? null })),
+    permisos: [
+      ...(revisar(permisos) as DatosSemana['permisos']).map((p) => ({ ...p, hora: p.hora?.slice(0, 5) ?? null })),
+      // Una incapacidad aprobada cuenta como permiso de día completo.
+      ...(revisar(incapacidades) as { empleado_id: string; fecha_inicio: string; fecha_fin: string }[]).map((i) => ({ ...i, tipo: 'dias', hora: null })),
+    ],
     especiales: (revisar(especiales) as DatosSemana['especiales']).map((h) => ({ ...h, hora_entrada: h.hora_entrada?.slice(0, 5) ?? null })),
     inicio: (revisar(primera) as { fecha: string } | null)?.fecha ?? hoy,
     festivos: (revisar(festivos) as { fecha: string }[]).map((f) => f.fecha),
