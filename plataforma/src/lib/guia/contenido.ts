@@ -11,7 +11,7 @@ export type CategoriaGuia = 'acceso' | 'personas' | 'obras' | 'asistencia' | 'av
 /** Temas para navegar la guía por funcionalidad, cruzando los tres portales. */
 export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: string }[] = [
   { id: 'acceso', titulo: 'Entrar y seguridad', descripcion: 'Cómo entra cada quien a su portal y qué protege su cuenta.' },
-  { id: 'personas', titulo: 'Empleados y PIN', descripcion: 'Fichas, tarifas, contratos, PIN, horarios especiales y retiros.' },
+  { id: 'personas', titulo: 'Empleados y PIN', descripcion: 'Fichas, tarifas, contratos, PIN, horarios especiales, permisos, llamados, alertas y retiros.' },
   { id: 'obras', titulo: 'Obras y equipos', descripcion: 'Crear obras, su horario, asignar el equipo y el encargado.' },
   { id: 'asistencia', titulo: 'Asistencia y tablets', descripcion: 'Preparar la tablet, marcar entrada y salida, y revisar la asistencia.' },
   { id: 'avances', titulo: 'Avances, destajo y novedades', descripcion: 'Actividades y valores, lo que reporta el encargado y cómo se mide.' },
@@ -41,7 +41,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -114,7 +114,7 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'Ficha del empleado → "Retirar empleado", con fecha y motivo.',
-          'Retirar no borra nada: cierra su contrato, su asignación a obra, su PIN y sus sesiones. El historial se conserva.',
+          'Retirar no borra nada: cierra su contrato, su asignación a obra, su PIN y sus sesiones, y liquida su saldo de puntos. El historial se conserva.',
           'Para reactivarlo: "Reactivar empleado". Vuelve sin contrato ni PIN: regístrale un contrato y genérale un PIN nuevo.',
         ],
       },
@@ -240,8 +240,24 @@ export const GUIA: PortalGuia[] = [
           'Cambiar el horario de una obra o el valor de una regla aplica desde el siguiente cierre; los días ya cerrados no cambian.',
           'Puntos muestra el saldo de cada empleado, cuánto vale hoy con la escala y el pasivo total. Al entrar a un empleado ves sus movimientos y puedes hacer un ajuste manual con motivo (bonos o correcciones).',
           'Antes de la fecha de arranque oficial todo queda en modo prueba: tú lo ves, al empleado no le cuenta. Configúrala en Puntos → Arranque oficial (hoy o una fecha futura).',
+          'Los puntos vencen el 31 de diciembre. En noviembre y diciembre el inicio y Puntos lo avisan. El 1 de enero el sistema deja los saldos en cero y registra cuánto valía lo que venció; si después se corrige un día de diciembre, también vence esa diferencia.',
+          'Al retirar a un empleado su saldo se liquida solo, con su valor en pesos para la última nómina (un saldo negativo se cierra en cero). Si después cambia algo anterior al retiro, la ficha muestra "Puntos sin liquidar" para liquidarlo. Si el retiro fue un error y lo reactivas, sus puntos no vuelven solos: devuélvelos con un ajuste manual si la liquidación no se pagó.',
         ],
         enlaces: [{ texto: 'Puntos', ruta: '/puntos' }],
+      },
+      {
+        id: 'alertas',
+        categoria: 'personas',
+        titulo: 'Alertas',
+        estado: 'disponible',
+        intro: 'Avisan cuando algo se repite en el mismo mes, para actuar antes de que sea costumbre.',
+        pasos: [
+          'Cada noche el sistema cuenta por empleado y por mes: tardanzas (desde 5), ausencias (desde 3), salidas sin marcar (desde 3) y avances reportados de más por el encargado (desde 2).',
+          'Al llegar al número aparece una alerta en Alertas → Nuevas y en el inicio. Si después baja (se justificó una ausencia, se aprobó una marcación), se retira sola; si vuelve a subir, reaparece.',
+          'Márcala como vista o, cuando hagas algo (hablar con la persona, emitir un llamado), como atendida con una nota.',
+          'En Alertas → Reglas cambias desde cuántas veces aparece cada alerta o la desactivas.',
+        ],
+        enlaces: [{ texto: 'Alertas', ruta: '/alertas' }],
       },
       {
         id: 'permisos',
@@ -266,7 +282,7 @@ export const GUIA: PortalGuia[] = [
           'Cada noche el cierre propone llamados por: llegar después del último corte (7:30), no marcar salida, salir antes sin permiso y faltar sin permiso. Al medir un avance con menos de lo reportado, propone uno al encargado.',
           'Llamados → Pendientes: entra a cada uno. Si estaba justificado, anúlalo con el motivo. Si no, revisa el texto (es lo que dirá el memorando; puedes corregirlo) y pulsa "Emitir memorando (PDF)".',
           'Imprime el memorando, hazlo firmar y márcalo como firmado. Puedes subir la foto o el escaneo del firmado (opcional).',
-          'Si el día se corrige (apruebas una marcación o registras un permiso), el llamado pendiente se retira solo. Los emitidos y firmados no cambian: si hace falta, anula el emitido.',
+          'Si el día se corrige (apruebas una marcación o registras un permiso), el llamado pendiente se retira solo. Los emitidos y firmados no cambian, pero quedan marcados "Hecho corregido" (también en el inicio) para que decidas si anulas el emitido.',
           'Para hechos que el sistema no detecta, crea un llamado manual con la fecha, el motivo y qué pasó.',
           'Configura en Llamados quién firma los memorandos. El formato es provisional hasta tener la plantilla de Arkava.',
           'La ficha de cada empleado muestra sus llamados.',

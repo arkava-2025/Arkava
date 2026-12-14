@@ -18,6 +18,7 @@ export interface LlamadoFila {
   origen: 'sistema' | 'admin';
   descripcion: string;
   estado: EstadoLlamado;
+  hecho_corregido: boolean;
 }
 
 export interface LlamadoDetalle extends LlamadoFila {
@@ -34,7 +35,7 @@ export interface LlamadoDetalle extends LlamadoFila {
 
 type ConEmpleado<T> = T & { empleados: { nombres: string; apellidos: string; documento?: string; cargo?: string | null } };
 const nombre = (e: { nombres: string; apellidos: string }) => `${e.nombres} ${e.apellidos}`;
-const COLUMNAS = 'id, empleado_id, fecha, motivo, origen, descripcion, estado';
+const COLUMNAS = 'id, empleado_id, fecha, motivo, origen, descripcion, estado, hecho_corregido';
 
 export const listarLlamados = async (estado: EstadoLlamado, empleadoId?: string): Promise<LlamadoFila[]> => {
   let q = supabaseAdmin().from('llamados_atencion').select(`${COLUMNAS}, empleados(nombres, apellidos)`).eq('estado', estado);
@@ -58,6 +59,17 @@ export const contarPorEstado = async (): Promise<Record<EstadoLlamado, number>> 
     }),
   );
   return Object.fromEntries(cuentas) as Record<EstadoLlamado, number>;
+};
+
+/** Emitidos cuyo hecho se corrigió después: admin decide si los anula (los firmados solo se marcan). */
+export const contarHechoCorregido = async (): Promise<number> => {
+  const { count, error } = await supabaseAdmin()
+    .from('llamados_atencion')
+    .select('id', { count: 'exact', head: true })
+    .eq('hecho_corregido', true)
+    .eq('estado', 'emitido');
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 };
 
 export const obtenerLlamado = async (id: string): Promise<LlamadoDetalle | null> => {
