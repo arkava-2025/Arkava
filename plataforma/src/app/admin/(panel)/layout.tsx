@@ -6,7 +6,7 @@ import { cerrarSesion } from '../login/acciones';
 export default async function LayoutPanel({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();
   return (
-    <div className="min-h-dvh bg-crema/60">
+    <div className="min-h-dvh bg-white">
       <BarraLateral
         nombre={admin.nombre}
         salir={

@@ -118,7 +118,7 @@ const COLOR_ETIQUETA = {
   gris: 'bg-neutral-100 text-neutral-700 ring-neutral-200',
   rojo: 'bg-red-50 text-red-700 ring-red-200',
   ambar: 'bg-amber-50 text-amber-800 ring-amber-200',
-  marca: 'bg-crema text-marca ring-marca-pastel/40',
+  marca: 'bg-suave text-marca ring-marca-pastel/40',
 };
 
 export const Etiqueta = ({ color = 'gris', children }: { color?: keyof typeof COLOR_ETIQUETA; children: ReactNode }) => (

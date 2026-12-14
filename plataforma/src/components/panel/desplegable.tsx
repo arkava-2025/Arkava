@@ -28,7 +28,7 @@ export const Desplegable = ({
     <div className="flex flex-col gap-3">
       {estado.exito && !abierto ? <Aviso tipo="exito">{estado.exito}</Aviso> : null}
       {abierto ? (
-        <form action={ejecutar} className="flex flex-col gap-4 rounded-xl bg-crema/60 p-4">
+        <form action={ejecutar} className="flex flex-col gap-4 rounded-xl bg-suave/60 p-4">
           {children(estado)}
           {estado.error ? <Aviso>{estado.error}</Aviso> : null}
           <div className="flex gap-2">

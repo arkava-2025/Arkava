@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     display: 'standalone',
     orientation: 'any',
-    background_color: '#F9F6E7',
+    background_color: '#FFFFFF',
     theme_color: '#2E483E',
     icons: [{ src: '/icono-obra.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
   };

@@ -26,7 +26,7 @@ export default async function InicioAdmin() {
       <p className="mt-1 text-sm text-neutral-500">Resumen del equipo de Arkava.</p>
 
       {vence ? (
-        <Link href="/puntos" className="mt-4 block rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:underline">
+        <Link href="/puntos" className="mt-4 block rounded-xl border border-marca-pastel/40 bg-suave px-4 py-3 text-sm text-marca hover:underline">
           <strong>Los puntos de {vence.anio} vencen el 31 de diciembre</strong>
           {vence.dias > 0 ? ` (faltan ${vence.dias} días)` : ' (hoy)'}. Lo que no se canjee queda en cero el 1 de enero.
         </Link>
@@ -46,10 +46,10 @@ export default async function InicioAdmin() {
           <Link
             key={href}
             href={href}
-            className={`rounded-2xl border p-5 transition hover:border-marca-pastel ${n ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-white'}`}
+            className={`rounded-2xl border p-5 transition hover:border-marca-pastel ${n ? 'border-marca-pastel bg-suave' : 'border-neutral-200 bg-white'}`}
           >
             <p className="text-sm text-neutral-600">{texto}</p>
-            <p className={`mt-2 text-3xl font-semibold ${n ? 'text-amber-800' : 'text-tinta'}`}>{n}</p>
+            <p className={`mt-2 text-3xl font-semibold ${n ? 'text-marca' : 'text-tinta'}`}>{n}</p>
           </Link>
         ))}
       </div>

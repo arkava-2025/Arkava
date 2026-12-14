@@ -143,7 +143,7 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
                       key={c.id}
                       href={temaActivo === c.id ? '/guia' : `/guia?tema=${c.id}#tema`}
                       aria-current={temaActivo === c.id ? 'true' : undefined}
-                      className={`rounded-2xl border p-4 transition hover:border-marca-pastel ${temaActivo === c.id ? 'border-marca bg-crema' : 'border-neutral-200 bg-white'}`}
+                      className={`rounded-2xl border p-4 transition hover:border-marca-pastel ${temaActivo === c.id ? 'border-marca bg-suave' : 'border-neutral-200 bg-white'}`}
                     >
                       <p className="font-semibold text-marca">{c.titulo}</p>
                       <p className="mt-1 text-sm text-neutral-600">{c.descripcion}</p>

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Logo } from '@/components/marca';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resultadoDeEnvio, sincronizarCola, type Pendiente, type ResultadoEnvio } from '@/lib/asistencia/cola';
@@ -81,7 +82,7 @@ const TecladoPin = ({ largo, alTocar, alBorrar, deshabilitado }: { largo: number
             disabled={deshabilitado}
             onClick={() => (t === '⌫' ? alBorrar() : alTocar(t))}
             aria-label={t === '⌫' ? 'Borrar' : t}
-            className="h-20 w-20 rounded-2xl bg-white text-3xl font-semibold text-tinta shadow-sm ring-1 ring-neutral-200 active:bg-crema disabled:opacity-40"
+            className="h-20 w-20 rounded-2xl bg-white text-3xl font-semibold text-tinta shadow-sm ring-1 ring-neutral-200 active:bg-suave disabled:opacity-40"
           >
             {t}
           </button>
@@ -289,11 +290,16 @@ export const Tablet = ({
   }, [equipo, busqueda]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-crema">
+    <div className="flex min-h-dvh flex-col bg-white">
       <header className="flex flex-wrap items-center justify-between gap-3 bg-marca px-6 py-4 text-white">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-marca-pastel">Arkava · {tablet}</p>
-          <h1 className="text-xl font-semibold">{obra}</h1>
+          <div className="flex items-center gap-4">
+            <Logo variante="blanco" className="h-9 w-auto" prioridad />
+            <div className="border-l border-white/25 pl-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-marca-pastel">{tablet}</p>
+              <h1 className="text-xl font-semibold">{obra}</h1>
+            </div>
+          </div>
         </div>
         <div className="flex items-center gap-4 text-lg">
           <span className={`rounded-full px-3 py-1 text-sm font-medium ${enLinea ? 'bg-white/15' : 'bg-amber-400 text-tinta'}`}>
@@ -348,7 +354,7 @@ export const Tablet = ({
                     <button
                       type="button"
                       onClick={() => elegir(m)}
-                      className="flex w-full flex-col items-center gap-3 rounded-3xl bg-white p-5 text-center shadow-sm ring-1 ring-neutral-200 active:bg-crema"
+                      className="flex w-full flex-col items-center gap-3 rounded-3xl bg-white p-5 text-center shadow-sm ring-1 ring-neutral-200 active:bg-suave"
                     >
                       <span className="flex h-20 w-20 items-center justify-center rounded-full bg-marca text-3xl font-semibold text-white">
                         {iniciales(m.nombre)}

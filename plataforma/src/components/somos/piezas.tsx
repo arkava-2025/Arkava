@@ -18,7 +18,7 @@ export const Tarjeta = ({ titulo, accion, children }: { titulo?: string; accion?
 );
 
 export const Aviso = ({ tono = 'ambar', children }: { tono?: 'ambar' | 'verde'; children: ReactNode }) => (
-  <p className={`rounded-xl px-4 py-3 text-sm ${tono === 'verde' ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}>{children}</p>
+  <p className={`rounded-xl px-4 py-3 text-sm ${tono === 'verde' ? 'bg-emerald-50 text-emerald-900' : 'border border-marca-pastel/40 bg-suave text-marca'}`}>{children}</p>
 );
 
 export const Puntos = ({ n }: { n: number }) => (

@@ -12,7 +12,7 @@ const COLOR = { emparejada: 'verde', codigo_vigente: 'ambar', sin_emparejar: 'gr
 
 const Codigo = ({ estado, alCerrar }: { estado: EstadoTablets; alCerrar: () => void }) =>
   estado.codigo ? (
-    <div className="flex flex-col items-start gap-3 rounded-xl border-2 border-marca bg-crema p-4">
+    <div className="flex flex-col items-start gap-3 rounded-xl border-2 border-marca bg-suave p-4">
       <p className="text-sm text-neutral-700">
         Código para <strong>{estado.tablet}</strong>. En la tablet abre <strong>obra.arkava.com.co</strong> y escríbelo. Vence en 15 minutos y se
         muestra una sola vez.

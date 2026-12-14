@@ -46,7 +46,7 @@ export const PinEncargado = ({ obra }: { obra: string }) => {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-crema p-6">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white p-6">
       <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">{obra}</p>
       <h1 className="text-3xl font-semibold text-tinta">Modo encargado</h1>
       {!enLinea ? (
@@ -70,7 +70,7 @@ export const PinEncargado = ({ obra }: { obra: string }) => {
                   disabled={enviando}
                   aria-label={t === '⌫' ? 'Borrar' : t}
                   onClick={() => (t === '⌫' ? setPin((p) => p.slice(0, -1)) : tocar(t))}
-                  className="h-20 w-20 rounded-2xl bg-white text-3xl font-semibold shadow-sm ring-1 ring-neutral-200 active:bg-crema disabled:opacity-40"
+                  className="h-20 w-20 rounded-2xl bg-white text-3xl font-semibold shadow-sm ring-1 ring-neutral-200 active:bg-suave disabled:opacity-40"
                 >
                   {t}
                 </button>
@@ -324,7 +324,7 @@ export const PanelEncargado = ({
   const alExpirar = () => router.refresh();
 
   return (
-    <div className="flex min-h-dvh flex-col bg-crema">
+    <div className="flex min-h-dvh flex-col bg-white">
       <header className="flex flex-wrap items-center justify-between gap-3 bg-marca px-6 py-4 text-white">
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-marca-pastel">Modo encargado</p>

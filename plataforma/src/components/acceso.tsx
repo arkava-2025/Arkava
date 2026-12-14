@@ -2,13 +2,14 @@
 
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
+import { Logo } from './marca';
 
 /** Piezas compartidas por las pantallas de acceso de los tres portales. */
 export const MarcoAcceso = ({ titulo, subtitulo, children }: { titulo: string; subtitulo: string; children: ReactNode }) => (
-  <main className="flex min-h-dvh items-center justify-center bg-crema px-4 py-10">
+  <main className="flex min-h-dvh items-center justify-center bg-white px-4 py-10">
     <div className="w-full max-w-sm">
       <div className="mb-8 text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-neutral-500">Arkava</p>
+        <Logo className="mx-auto h-16 w-auto" prioridad />
         <h1 className="mt-3 text-2xl font-bold tracking-tight text-neutral-900">{titulo}</h1>
         <p className="mt-1 text-sm text-neutral-500">{subtitulo}</p>
       </div>

@@ -91,7 +91,7 @@ export const TarjetaAvance = ({ a, urls }: { a: AvanceAdmin; urls: Record<string
         </div>
       ) : null}
       {modo === 'medir' ? (
-        <form action={accionMedir} className="mt-3 grid gap-3 rounded-xl bg-crema/60 p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+        <form action={accionMedir} className="mt-3 grid gap-3 rounded-xl bg-suave/60 p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
           <CampoTexto etiqueta={`Cantidad medida (${unidad})`} name="cantidad" inputMode="decimal" required />
           <CampoTexto etiqueta="Nota (opcional)" name="nota" />
           <div className="flex gap-2">

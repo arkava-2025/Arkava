@@ -56,7 +56,7 @@ export const SeccionDatos = ({ ficha }: { ficha: FichaEmpleado }) => {
 };
 
 const FilaTarifa = ({ t, vigente }: { t: TarifaFila; vigente: boolean }) => (
-  <tr className={vigente ? 'bg-crema/60 font-medium' : 'text-neutral-600'}>
+  <tr className={vigente ? 'bg-suave/60 font-medium' : 'text-neutral-600'}>
     <td className="px-3 py-2">
       {formatoFecha(t.vigente_desde)} {vigente ? <Etiqueta color="marca">Vigente</Etiqueta> : null}
     </td>
@@ -219,7 +219,7 @@ export const SeccionPin = ({ empleadoId, estadoPin, activo }: { empleadoId: stri
         Estado: <Etiqueta color={COLOR_PIN[estadoPin]}>{ETIQUETA_PIN[estadoPin]}</Etiqueta>
       </div>
       {mostrarPin ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border-2 border-marca bg-crema p-4">
+        <div className="flex flex-col items-start gap-3 rounded-xl border-2 border-marca bg-suave p-4">
           <p className="text-sm text-neutral-700">Entrégale este PIN al empleado. No se volverá a mostrar.</p>
           <p className="font-mono text-4xl font-bold tracking-[0.4em] text-marca">{estado.pin}</p>
           <button type="button" onClick={() => setEntregado(true)} className={claseBotonSecundario}>
@@ -235,7 +235,7 @@ export const SeccionPin = ({ empleadoId, estadoPin, activo }: { empleadoId: stri
             setConfirmar(false);
             accion(fd);
           }}
-          className="flex flex-wrap items-center gap-3 rounded-xl bg-crema/60 p-4 text-sm"
+          className="flex flex-wrap items-center gap-3 rounded-xl bg-suave/60 p-4 text-sm"
         >
           <span>
             {estadoPin === 'sin_pin'
@@ -328,7 +328,7 @@ export const SeccionRetiro = ({ ficha, hoy }: { ficha: FichaEmpleado; hoy: strin
           Retirado el {formatoFecha(e.fecha_retiro)}. Motivo: {e.motivo_retiro ?? '—'}
         </p>
         {abierto ? (
-          <form action={reactivar.bind(null, e.id)} className="flex flex-col gap-3 rounded-xl bg-crema/60 p-4 text-sm">
+          <form action={reactivar.bind(null, e.id)} className="flex flex-col gap-3 rounded-xl bg-suave/60 p-4 text-sm">
             <p>
               Al reactivarlo vuelve a la lista de activos. No tendrá contrato vigente ni PIN: regístrale un contrato y
               genérale un PIN nuevo. El registro de este retiro se conserva.

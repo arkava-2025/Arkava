@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Logo } from '@/components/marca';
 import { useState, type ReactNode } from 'react';
 
 const ENLACES: [string, string][] = [
@@ -34,7 +35,10 @@ export const BarraLateral = ({ nombre, salir }: { nombre: string; salir: ReactNo
   return (
     <>
       <div className="flex items-center justify-between bg-marca px-4 py-3 text-white lg:hidden">
-        <p className="font-semibold tracking-wide">Arkava · Admin</p>
+        <p className="flex items-center gap-3">
+          <Logo variante="blanco" className="h-7 w-auto" prioridad />
+          <span className="text-sm font-medium text-white/80">Admin</span>
+        </p>
         <button type="button" onClick={() => setAbierta(!abierta)} className="rounded-md px-2 py-1 text-sm ring-1 ring-white/30">
           {abierta ? 'Cerrar' : 'Menú'}
         </button>
@@ -42,9 +46,10 @@ export const BarraLateral = ({ nombre, salir }: { nombre: string; salir: ReactNo
       <aside
         className={`${abierta ? 'flex' : 'hidden'} flex-col bg-marca text-white lg:fixed lg:inset-y-0 lg:flex lg:w-60`}
       >
-        <p className="hidden px-6 pb-6 pt-7 text-sm font-semibold uppercase tracking-[0.25em] text-marca-pastel lg:block">
-          Arkava
-        </p>
+        <div className="hidden px-6 pb-7 pt-7 lg:block">
+          <Logo variante="blanco" className="h-11 w-auto" />
+          <p className="mt-2 text-xs font-medium uppercase tracking-[0.25em] text-marca-pastel">Administración</p>
+        </div>
         <nav className="flex flex-1 flex-col gap-1 px-3 py-3 lg:py-0">
           {ENLACES.map(([href, texto]) => (
             <Link

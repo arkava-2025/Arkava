@@ -58,7 +58,7 @@ const FilaActividad = ({ proyectoId, pa }: { proyectoId: string; pa: ProyectoAct
   if (editando) {
     return (
       <tr>
-        <td colSpan={6} className="bg-crema/60 px-3 py-3">
+        <td colSpan={6} className="bg-suave/60 px-3 py-3">
           <form action={accion} className="grid gap-3 sm:grid-cols-4 sm:items-end">
             <CampoTexto etiqueta="Descripción" name="descripcion" defaultValue={estado.valores?.descripcion ?? pa.descripcion ?? ''} />
             <CampoTexto etiqueta={`Meta (${ETIQUETAS_PROYECTO[pa.unidad]})`} name="cantidad_meta" inputMode="decimal" defaultValue={estado.valores?.cantidad_meta ?? pa.cantidad_meta ?? ''} error={estado.errores?.cantidad_meta} />

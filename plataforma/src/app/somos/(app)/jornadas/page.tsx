@@ -35,7 +35,7 @@ export default async function MisJornadas() {
                       ? j.ausencia === 'justificada' ? 'Ausencia justificada' : 'No marcaste ese día'
                       : `Entrada ${j.entrada ? horaBogota(j.entrada) : '—'} · Salida ${j.salida ? horaBogota(j.salida) : j.fecha < hoy ? 'no marcada' : '—'}`}
                   </span>
-                  {j.enRevision ? <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-2 text-[11px] text-amber-800">En revisión (marcaste sin internet)</span> : null}
+                  {j.enRevision ? <span className="mt-0.5 inline-block rounded-full bg-suave px-2 text-xs text-marca">En revisión (marcaste sin internet)</span> : null}
                 </span>
                 {j.fecha < hoy ? <Puntos n={puntosDelDia.get(j.fecha) ?? 0} /> : <span className="text-xs text-neutral-400">hoy</span>}
               </li>

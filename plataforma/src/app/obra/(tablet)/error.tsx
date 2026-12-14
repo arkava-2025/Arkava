@@ -3,7 +3,7 @@
 /** Si algo falla en la tablet, una pantalla clara en vez del error genérico de Next. */
 export default function ErrorTablet({ reset }: { error: Error; reset: () => void }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-crema p-6 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-white p-6 text-center">
       <h1 className="text-3xl font-semibold text-tinta">Algo falló</h1>
       <p className="max-w-md text-lg text-neutral-700">Puede ser la conexión. Revisa el internet de la tablet e intenta de nuevo.</p>
       <div className="flex gap-3">
