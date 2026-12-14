@@ -41,7 +41,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -105,6 +105,35 @@ export const GUIA: PortalGuia[] = [
           'Elige los días, la hora de entrada y/o salida, el motivo y desde cuándo aplica.',
           'Mientras esté vigente no se le restan puntos por ese horario.',
           '"Terminar" lo deja sin efecto desde hoy; uno programado a futuro se cancela.',
+        ],
+      },
+      {
+        id: 'importar',
+        categoria: 'personas',
+        titulo: 'Cargar a todo el equipo desde Excel',
+        estado: 'disponible',
+        pasos: [
+          'Empleados → "Importar desde Excel". Descarga la plantilla, llena una fila por persona y guárdala como "CSV UTF-8".',
+          'Carga el archivo y pulsa "Revisar archivo": muestra cuántos están listos y, por fila, qué hay que corregir (cédula repetida o ya existente, falta un dato, tipo de pago inválido).',
+          'Pulsa "Crear…": se crean los válidos y a cada uno se le genera un PIN temporal.',
+          'Sale la hoja de PIN para imprimir: una tarjeta por persona con su PIN y cómo marcar y entrar a Somos. Imprímela en ese momento: los PIN no se vuelven a mostrar.',
+        ],
+        enlaces: [{ texto: 'Importar empleados', ruta: '/empleados/importar' }],
+      },
+      {
+        id: 'hoja-pin',
+        categoria: 'personas',
+        titulo: 'Hoja de PIN para repartir',
+        estado: 'disponible',
+        pasos: [
+          'Empleados → "Hoja de PIN": elige a quiénes (por defecto, quienes no tienen PIN o tienen uno temporal) y confirma.',
+          'A cada elegido se le genera un PIN temporal nuevo (el anterior deja de servir) y sale una tarjeta para imprimir, recortar y entregar en mano.',
+          'Para pegar junto a la tablet y repartir: Guía → instructivo del empleado y del encargado.',
+        ],
+        enlaces: [
+          { texto: 'Hoja de PIN', ruta: '/empleados/pines' },
+          { texto: 'Instructivo del empleado', ruta: '/guia/imprimir/empleado' },
+          { texto: 'Instructivo del encargado', ruta: '/guia/imprimir/encargado' },
         ],
       },
       {
@@ -193,7 +222,7 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Revisar la asistencia del día',
         estado: 'disponible',
         pasos: [
-          'Asistencia: elige la fecha. Arriba ves cuántos marcaron, cuántas marcaciones están en revisión y cuántos no asistieron.',
+          'Asistencia: elige la fecha. Arriba ves cuántos marcaron, cuántas marcaciones están en revisión y cuántos no asistieron. Si el cierre nocturno se atrasa o tiene errores, el inicio lo avisa en rojo.',
           'Una sección por obra con quienes llegaron a ella (a tiempo o tarde): entrada, estado de llegada, salida y horas, con la foto de cada marcación (tócala para ampliarla). La obra es donde marcó cada uno.',
           'Debajo de las obras, la tabla general "No asistieron": empleados activos que no marcaron en ninguna obra; los que tenían permiso aprobado van aparte. En domingos y festivos aparece como día opcional (no es falta).',
           'Las hechas sin internet aparecen "en revisión": mira la foto y pulsa Aprobar o Rechazar. Al rechazar una, las demás del día se reordenan (la más temprana queda como entrada).',
@@ -201,6 +230,18 @@ export const GUIA: PortalGuia[] = [
           'Una rechazada por error se puede volver a aprobar desde la lista de rechazadas.',
         ],
         enlaces: [{ texto: 'Asistencia', ruta: '/asistencia' }],
+      },
+      {
+        id: 'semana',
+        categoria: 'asistencia',
+        titulo: 'Tablero de la semana',
+        estado: 'disponible',
+        pasos: [
+          'Asistencia → "Ver la semana": una fila por persona y una columna por día, de lunes a domingo.',
+          'Cada casilla muestra la hora de entrada con su color: verde a tiempo, ámbar tarde, rojo muy tarde. También "Ausente", "Permiso", "En revisión" y "sin salida". Pasa el mouse para ver la obra y la salida.',
+          'Al final de cada fila: días trabajados, llegadas tarde y ausencias de la semana. Usa "Anterior" y "Siguiente" para moverte.',
+        ],
+        enlaces: [{ texto: 'Asistencia de la semana', ruta: '/asistencia/semana' }],
       },
       {
         id: 'avances',
