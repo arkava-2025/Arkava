@@ -46,13 +46,13 @@ const todas = async <T>(consulta: (desde: number, hasta: number) => PromiseLike<
 
 const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): Promise<DatosCierre> => {
   const db = supabaseAdmin();
-  const asignaciones = () => {
-    let q = db.from('asignaciones').select('empleado_id, proyecto_id, desde, hasta').lte('desde', hasta).or(`hasta.is.null,hasta.gte.${desde}`);
-    if (empleadoId) q = q.eq('empleado_id', empleadoId);
+  const empleados = () => {
+    let q = db.from('empleados').select('id, fecha_ingreso, fecha_retiro').neq('estado', 'inactivo').or(`fecha_retiro.is.null,fecha_retiro.gte.${desde}`);
+    if (empleadoId) q = q.eq('id', empleadoId);
     return q.order('id');
   };
   const marcaciones = () => {
-    let q = db.from('marcaciones').select('empleado_id, fecha, tipo, hora, estado').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazada');
+    let q = db.from('marcaciones').select('empleado_id, proyecto_id, fecha, tipo, hora, estado').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazada');
     if (empleadoId) q = q.eq('empleado_id', empleadoId);
     return q.order('id');
   };
@@ -62,8 +62,8 @@ const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): P
     qEsp = qEsp.eq('empleado_id', empleadoId);
     qPerm = qPerm.eq('empleado_id', empleadoId);
   }
-  const [asig, marc, festivos, especiales, permisos, obras, arranque] = await Promise.all([
-    todas<DatosCierre['asignaciones'][number]>((a, b) => asignaciones().range(a, b)),
+  const [emps, marc, festivos, especiales, permisos, obras, arranque] = await Promise.all([
+    todas<DatosCierre['empleados'][number]>((a, b) => empleados().range(a, b)),
     todas<DatosCierre['marcaciones'][number]>((a, b) => marcaciones().range(a, b)),
     db.from('festivos').select('fecha').gte('fecha', desde).lte('fecha', hasta),
     qEsp,
@@ -76,7 +76,7 @@ const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): P
     obrasMap[o.id] = { ...o, hora_entrada: o.hora_entrada.slice(0, 5), hora_salida: o.hora_salida.slice(0, 5), hora_salida_sabado: o.hora_salida_sabado.slice(0, 5) };
   }
   return {
-    asignaciones: asig,
+    empleados: emps,
     marcaciones: marc,
     festivos: (revisar(festivos) as { fecha: string }[]).map((f) => f.fecha),
     especiales: (revisar(especiales) as DatosCierre['especiales']).map((h) => ({

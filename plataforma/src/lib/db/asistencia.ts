@@ -56,7 +56,7 @@ export const marcacionesDelDia = async (fecha: string): Promise<{ marcaciones: M
 
 /**
  * Quiénes debían trabajar ese día: los empleados vinculados en esa fecha (ingreso
- * hasta ese día y sin retiro anterior), sin importar la obra. La obra la define
+ * hasta ese día y sin retiro anterior; el día del retiro todavía cuenta), sin importar la obra. La obra la define
  * dónde marca cada uno. Incluye su permiso de día completo aprobado, si lo tiene.
  */
 export const esperadosDelDia = async (fecha: string): Promise<{ esperados: EsperadoDia[]; opcional: boolean }> => {
@@ -67,7 +67,7 @@ export const esperadosDelDia = async (fecha: string): Promise<{ esperados: Esper
       .select('id, nombres, apellidos, estado, fecha_ingreso, fecha_retiro')
       .neq('estado', 'inactivo')
       .or(`fecha_ingreso.is.null,fecha_ingreso.lte.${fecha}`)
-      .or(`fecha_retiro.is.null,fecha_retiro.gt.${fecha}`),
+      .or(`fecha_retiro.is.null,fecha_retiro.gte.${fecha}`),
     db.from('permisos').select('empleado_id, motivo').eq('tipo', 'dias').eq('estado', 'aprobada').lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
     db.from('festivos').select('fecha').eq('fecha', fecha).maybeSingle(),
   ]);

@@ -12,7 +12,7 @@ export type CategoriaGuia = 'acceso' | 'personas' | 'obras' | 'asistencia' | 'av
 export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: string }[] = [
   { id: 'acceso', titulo: 'Entrar y seguridad', descripcion: 'Cómo entra cada quien a su portal y qué protege su cuenta.' },
   { id: 'personas', titulo: 'Empleados y PIN', descripcion: 'Fichas, tarifas, contratos, PIN, horarios especiales, permisos, llamados, alertas y retiros.' },
-  { id: 'obras', titulo: 'Obras y equipos', descripcion: 'Crear obras, su horario, asignar el equipo y el encargado.' },
+  { id: 'obras', titulo: 'Obras y equipos', descripcion: 'Crear obras, su horario y nombrar al encargado.' },
   { id: 'asistencia', titulo: 'Asistencia y tablets', descripcion: 'Preparar la tablet, marcar entrada y salida, y revisar la asistencia.' },
   { id: 'avances', titulo: 'Avances, destajo y novedades', descripcion: 'Actividades y valores, lo que reporta el encargado y cómo se mide.' },
   { id: 'configuracion', titulo: 'Calendario y configuración', descripcion: 'Festivos y ajustes generales.' },
@@ -136,10 +136,12 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'equipo',
         categoria: 'obras',
-        titulo: 'Asignar el equipo y el encargado',
+        titulo: 'El encargado de cada obra',
         estado: 'disponible',
+        intro: 'No hace falta asignar a los trabajadores: cada uno llega a la obra que sabe y marca en esa tablet. La obra del día es donde marcó.',
         pasos: [
-          'Ficha de la obra → "Asignar empleado". El selector muestra en qué obra está hoy cada persona.',
+          'Lo que sí se asigna es el encargado: ficha de la obra → "Asignar empleado" con rol Encargado. Solo él puede entrar al modo encargado de esa tablet y reportar avances.',
+          'También puedes asignar trabajadores si quieres llevar el registro de quién va a cada obra (aparecen en la ficha), pero no es necesario para marcar ni para los puntos.',
           'Elige la fecha desde la que trabaja ahí y el rol (trabajador o encargado). Si estaba en otra obra, esa se cierra sola el día anterior.',
           'Una persona está en una sola obra por día y cada obra tiene un solo encargado. Si las fechas chocan, el sistema avisa.',
           'Una asignación a futuro aparece en "Programadas" y se puede cancelar. Para sacar a alguien de la obra usa "Terminar" con su último día.',
@@ -318,10 +320,10 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Marcar entrada y salida',
         estado: 'disponible',
         pasos: [
-          'La pantalla muestra a quienes están asignados hoy a esa obra. Cada uno toca su nombre.',
+          'La pantalla muestra a todos los empleados activos (primero el encargado de la obra y quienes ya marcaron ahí). Cada uno busca y toca su nombre.',
           'Escribe su PIN de 4 dígitos. Al cuarto dígito la tablet toma la foto y registra.',
           'La primera marcación del día es la entrada y la segunda la salida. Una tercera no se permite.',
-          'La pantalla confirma, por ejemplo "Entrada 06:58" y debajo el nombre y "A tiempo". Si alguien no aparece en la lista, no está asignado hoy a esa obra: asígnalo desde admin y en máximo 5 minutos aparece en la tablet (o recárgala).',
+          'La pantalla confirma, por ejemplo "Entrada 06:58" y debajo el nombre y "A tiempo". Si alguien no aparece, no está activo o es nuevo: revisa su ficha en admin; en máximo 5 minutos aparece en la tablet (o recárgala).',
         ],
       },
       {
@@ -347,7 +349,7 @@ export const GUIA: PortalGuia[] = [
         pasos: [
           'Si la tablet detecta que no hay red, lo indica arriba ("Sin conexión") y sigue funcionando. Si hay WiFi pero el internet no responde, la marcación se guarda igual automáticamente.',
           'Se toca el nombre y luego "Tomar foto y marcar". Sin internet no se pide PIN.',
-          'La marcación queda guardada en la tablet y se envía sola cuando vuelve la red. Arriba se ve cuántas faltan por enviar. Si alguna no se puede registrar (por ejemplo, la persona no estaba asignada ese día), la tablet muestra un aviso con el nombre y el motivo.',
+          'La marcación queda guardada en la tablet y se envía sola cuando vuelve la red. Arriba se ve cuántas faltan por enviar. Si alguna no se puede registrar (por ejemplo, la persona ya no estaba activa), la tablet muestra un aviso con el nombre y el motivo.',
           'Esas marcaciones quedan en revisión: administración las confirma con la foto.',
         ],
       },
@@ -421,7 +423,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   },
   {
     pregunta: 'En la tablet alguien no aparece en la lista',
-    respuesta: 'No está asignado hoy a esa obra. Entra a la ficha de la obra → "Asignar empleado" con la fecha de hoy.',
+    respuesta: 'La tablet muestra a todos los empleados activos; usa el buscador. Si no aparece, revisa en admin que esté activo (o que ya esté creado) y recarga la tablet.',
   },
   {
     pregunta: 'Asigné a alguien a la obra equivocada',

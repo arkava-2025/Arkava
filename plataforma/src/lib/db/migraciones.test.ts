@@ -698,10 +698,12 @@ describe('avances y novedades (F2b)', () => {
     await expect(avance(s, { pa: s.paOtra })).rejects.toThrow();
   });
 
-  it('los participantes deben estar asignados a la obra en esa fecha', async () => {
+  it('participantes: cualquier empleado activo (llegan a la obra que saben); un retirado no', async () => {
     const s = await escenario();
-    await expect(avance(s, { participantes: [s.t1, s.ajeno] })).rejects.toThrow();
-    await expect(avance(s, { participantes: [] })).rejects.toThrow();
+    expect((await avance(s, { participantes: [s.t1, s.ajeno] })).rows[0].nueva).toBe(true);
+    await expect(avance(s, { id: uuid(5), participantes: [] })).rejects.toThrow();
+    await db.query(`update empleados set estado = 'retirado' where id = $1`, [s.t2]);
+    await expect(avance(s, { id: uuid(6), participantes: [s.t2] })).rejects.toThrow();
   });
 
   it('la fecha va de hoy hasta 2 días atrás', async () => {
@@ -718,13 +720,15 @@ describe('avances y novedades (F2b)', () => {
     expect((await db.query(`select diferencia::text from avances`)).rows[0]).toEqual({ diferencia: '6.00' });
   });
 
-  it('novedades: válida, y con persona no asignada se rechaza', async () => {
+  it('novedades: válida con cualquier persona activa; con una retirada se rechaza', async () => {
     const s = await escenario();
     const novedad = (id: string, empleado: string | null) =>
       db.query(`select registrar_novedad($1, $2, $3, 'material', $4, 'Faltó estuco', '{}', $5) as nueva`, [id, s.obra, s.encargado, empleado, HOY]);
     await novedad(uuid(10), s.t1);
     await novedad(uuid(11), null);
-    await expect(novedad(uuid(12), s.ajeno)).rejects.toThrow();
+    await novedad(uuid(13), s.ajeno);
+    await db.query(`update empleados set estado = 'retirado' where id = $1`, [s.t2]);
+    await expect(novedad(uuid(12), s.t2)).rejects.toThrow();
     const { rows } = await db.query(`select origen, estado, reportada_por from novedades order by creado_en limit 1`);
     expect(rows[0]).toEqual({ origen: 'dispositivo', estado: 'abierta', reportada_por: s.encargado });
   });
@@ -1196,6 +1200,14 @@ describe('alertas, vencimiento y retiro (F3c)', () => {
     await db.query(`select ajustar_puntos($1, 5, 'Corrección', $2)`, [c.e, c.admin]);
     await db.query(`select vencer_puntos($1)`, [anioPasado + 1]);
     expect(await movs()).toHaveLength(2);
+  });
+
+  it('una ausencia sin obra (no marcó en ninguna) crea la novedad sin proyecto', async () => {
+    const c = await contexto();
+    await db.query(`select aplicar_jornadas($1::jsonb)`, [
+      JSON.stringify([{ empleado: c.e, fecha: '2027-02-02', proyecto: null, prueba: false, movimientos: [], novedades: [{ tipo: 'ausencia', descripcion: 'No marcó en ninguna obra.' }], llamados: [] }]),
+    ]);
+    expect((await db.query(`select tipo::text, proyecto_id from novedades`)).rows).toEqual([{ tipo: 'ausencia', proyecto_id: null }]);
   });
 });
 

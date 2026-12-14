@@ -35,7 +35,8 @@ export interface Registro {
 export interface DepsMarcacion {
   dispositivo: { id: string; proyecto_id: string | null } | null;
   proyecto: { hora_entrada: string; corte_puntos_min: number; corte_tarde_min: number; corte_grave_min: number } | null;
-  asignadoHoy: (empleadoId: string, proyectoId: string, fecha: string) => Promise<boolean>;
+  /** Cualquier empleado activo marca en cualquier obra: la obra del día es donde marca. */
+  esActivo: (empleadoId: string) => Promise<boolean>;
   buscarPinHash: (empleadoId: string) => Promise<string | null>;
   verificar: (pin: string, hash: string | null) => Promise<boolean>;
   reservarIntento: (empleadoId: string) => Promise<boolean>;
@@ -83,7 +84,7 @@ export const procesarMarcacion = async (e: EntradaMarcacion, d: DepsMarcacion): 
   const proyectoId = e.offline && e.proyectoId && UUID.test(e.proyectoId) ? e.proyectoId : d.dispositivo.proyecto_id;
   // Sin conexión el día es el del dispositivo; en línea, el del servidor.
   const fecha = e.offline ? hoyBogota(horaDispositivo) : hoyBogota(d.ahora);
-  if (!(await d.asignadoHoy(e.empleadoId, proyectoId, fecha))) return error(403, 'No estás asignado a esta obra hoy.');
+  if (!(await d.esActivo(e.empleadoId))) return error(403, 'Esta persona no está activa. Habla con administración.');
 
   if (!e.offline) {
     if (!(await d.reservarIntento(e.empleadoId))) return error(423, 'PIN bloqueado por intentos. Pide ayuda al encargado.');
