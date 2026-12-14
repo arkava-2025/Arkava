@@ -99,7 +99,7 @@ export const ejecutarCierre = async (fechas: string[], empleadoId?: string): Pro
   const dias = armarDias(cerradas, datos).filter((d) => !empleadoId || d.empleado === empleadoId);
   const lote = dias.map((d) => {
     const r = evaluarDia(d.entrada, reglas);
-    return { empleado: d.empleado, fecha: d.fecha, proyecto: d.proyecto, prueba: d.prueba, movimientos: r.movimientos, novedades: r.novedades };
+    return { empleado: d.empleado, fecha: d.fecha, proyecto: d.proyecto, prueba: d.prueba, movimientos: r.movimientos, novedades: r.novedades, llamados: r.llamados };
   });
   for (let i = 0; i < lote.length; i += 100) {
     revisar(await supabaseAdmin().rpc('aplicar_jornadas', { p: lote.slice(i, i + 100) }));

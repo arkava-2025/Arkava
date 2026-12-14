@@ -279,6 +279,8 @@ Memorandos generados por la asistencia o creados a mano por admin.
 
 El PDF usa el **formato de memorando actual** de Arkava (pendiente recibir la plantilla). El empleado ve en Somos Arkava cuántos llamados tiene y su detalle.
 
+**Implementado (F3b):** además `referencia` (`jornada:<fecha>` o `avance:<id>`, única por empleado y motivo en los del sistema), `firma_path` (foto o escaneo del firmado), `firmado_en`, `anulado_por/en`, `motivo_anulacion`, `creado_por`. `aplicar_jornadas` propone los llamados del día y retira solos los pendientes que ya no aplican (los reabre si vuelven); emitidos, firmados y anulados por admin no se tocan. `medir_avance` propone `avance_inflado` al encargado si se mide menos de lo reportado. Funciones `crear_llamado`, `emitir_llamado`, `firmar_llamado`, `anular_llamado`. Archivos en el bucket privado `documentos` (`llamados/<id>/memorando.pdf`, `llamados/<id>/firma.<ext>`). El PDF provisional lo genera `src/lib/llamados/memorando.ts` (pdf-lib) con el firmante de `parametros.firmante_memorando`.
+
 ## 6. Puntos y premios
 
 Los puntos funcionan como una cuenta: **no hay campo de saldo editable**. Cada suma o resta es un movimiento, y el saldo es la suma.

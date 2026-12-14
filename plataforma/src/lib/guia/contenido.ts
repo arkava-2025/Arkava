@@ -41,7 +41,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -210,6 +210,7 @@ export const GUIA: PortalGuia[] = [
           'Mide en obra y pulsa "Medir" con la cantidad real. Si coincide exactamente queda "Medido"; cualquier diferencia queda marcada ("Reportó de más" en rojo, "de menos" en ámbar).',
           'Si el trabajo no se hizo o quedó mal, "Rechazar" con el motivo: no se paga.',
           'Al final está la precisión de cada encargado: cuántos avances coincidieron y cuántas veces reportó de más.',
+          'Si se mide menos de lo reportado, el sistema propone un llamado de atención al encargado ("Avance reportado de más"). Si vuelves a medir y coincide, el llamado se retira solo.',
         ],
         enlaces: [{ texto: 'Avances', ruta: '/avances' }],
       },
@@ -259,9 +260,18 @@ export const GUIA: PortalGuia[] = [
         id: 'llamados',
         categoria: 'personas',
         titulo: 'Llamados de atención',
-        estado: 'proximamente',
-        fase: 'F3b',
-        pasos: ['El cierre propondrá los llamados (tardanza después de 7:30, sin salida, salida temprana, ausencia y avance inflado) para que los emitas como memorando en PDF.'],
+        estado: 'disponible',
+        intro: 'El sistema propone llamados; tú decides cuáles se emiten. Ninguno le llega al empleado sin que lo emitas.',
+        pasos: [
+          'Cada noche el cierre propone llamados por: llegar después del último corte (7:30), no marcar salida, salir antes sin permiso y faltar sin permiso. Al medir un avance con menos de lo reportado, propone uno al encargado.',
+          'Llamados → Pendientes: entra a cada uno. Si estaba justificado, anúlalo con el motivo. Si no, revisa el texto (es lo que dirá el memorando; puedes corregirlo) y pulsa "Emitir memorando (PDF)".',
+          'Imprime el memorando, hazlo firmar y márcalo como firmado. Puedes subir la foto o el escaneo del firmado (opcional).',
+          'Si el día se corrige (apruebas una marcación o registras un permiso), el llamado pendiente se retira solo. Los emitidos y firmados no cambian: si hace falta, anula el emitido.',
+          'Para hechos que el sistema no detecta, crea un llamado manual con la fecha, el motivo y qué pasó.',
+          'Configura en Llamados quién firma los memorandos. El formato es provisional hasta tener la plantilla de Arkava.',
+          'La ficha de cada empleado muestra sus llamados.',
+        ],
+        enlaces: [{ texto: 'Llamados', ruta: '/llamados' }],
       },
     ],
   },
@@ -392,7 +402,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   {
     pregunta: '¿Cómo se ganan y se pierden puntos?',
     respuesta:
-      'Llegar hasta las 7:10 y marcar la salida suma 10 puntos. De 7:10 a 7:20 no suma ni resta. De 7:20 a 7:30 resta un punto por minuto. Después de las 7:30 resta 10 (tope por confirmar) y hay llamado de atención. No marcar salida hace perder los 10 del día. Domingos y festivos suman si trabaja a tiempo y nunca restan. Los puntos vencen el 31 de diciembre.',
+      'Llegar hasta las 7:10 y marcar la salida suma 10 puntos. De 7:10 a 7:20 no suma ni resta. De 7:20 a 7:30 resta un punto por minuto. Después de las 7:30 resta 10 (el tope) y se propone un llamado de atención. No marcar salida hace perder los 10 del día. Domingos y festivos suman si trabaja a tiempo y nunca restan. Los puntos vencen el 31 de diciembre.',
   },
   {
     pregunta: 'El encargado no puede entrar al modo encargado',
