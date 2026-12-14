@@ -32,7 +32,7 @@ const rpcVacio = async (fn: string, args: Record<string, string>): Promise<void>
 export const reservarIntentoAdmin = (id: string) => rpcBooleano('reservar_intento_admin', { p_usuario: id });
 export const confirmarIntentoAdmin = (id: string) => rpcVacio('confirmar_intento_admin', { p_usuario: id });
 
-const COLUMNAS_EMPLEADO = 'id, documento, nombres, apellidos, estado, pin_hash, sesion_version';
+const COLUMNAS_EMPLEADO = 'id, documento, nombres, apellidos, estado, pin_hash, pin_temporal, sesion_version';
 
 export const buscarEmpleadoPorDocumento = (documento: string): Promise<EmpleadoFila | null> =>
   una(supabaseAdmin().from('empleados').select(COLUMNAS_EMPLEADO).eq('documento', documento).maybeSingle<EmpleadoFila>());
@@ -79,4 +79,17 @@ export const buscarDispositivoPorToken = async (tokenHash: string): Promise<Disp
   if (!fila) return null;
   const { proyectos, ...dispositivo } = fila;
   return { ...dispositivo, proyecto_nombre: proyectos?.nombre ?? null };
+};
+
+/** Guarda el PIN que eligió el empleado si su versión de sesión no cambió; devuelve la nueva versión. */
+export const guardarPinEmpleado = async (id: string, pinHash: string, version: number): Promise<number | null> => {
+  const { data, error } = await supabaseAdmin()
+    .from('empleados')
+    .update({ pin_hash: pinHash, pin_temporal: false, sesion_version: version + 1 })
+    .eq('id', id)
+    .eq('sesion_version', version)
+    .select('sesion_version')
+    .maybeSingle<{ sesion_version: number }>();
+  if (error) throw new Error(error.message);
+  return data?.sesion_version ?? null;
 };

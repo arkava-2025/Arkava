@@ -16,6 +16,8 @@ export interface EmpleadoFila {
   apellidos: string;
   estado: 'activo' | 'inactivo' | 'retirado';
   pin_hash: string | null;
+  /** PIN que entregó admin: en Somos solo se puede cambiar. */
+  pin_temporal: boolean;
   sesion_version: number;
 }
 
