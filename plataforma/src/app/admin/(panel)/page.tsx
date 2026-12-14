@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { contarAlertas } from '@/lib/db/alertas';
+import { leerParametro, primeraMarcacion, ultimaCorridaCierre } from '@/lib/db/cierre';
+import { saludDelCierre } from '@/lib/reglas/salud-cierre';
 import { listarEmpleados } from '@/lib/db/empleados';
 import { contarHechoCorregido, contarPorEstado } from '@/lib/db/llamados';
 import { contarPendientes } from '@/lib/db/revision';
@@ -10,13 +12,17 @@ import { requireAdmin } from '@/lib/guardias';
 
 export default async function InicioAdmin() {
   const admin = await requireAdmin();
-  const [empleados, pendientes, alertas, llamados, corregidos] = await Promise.all([
+  const [empleados, pendientes, alertas, llamados, corregidos, ultimoCierre, ultimaCorrida, primera] = await Promise.all([
     listarEmpleados(),
     contarPendientes(),
     contarAlertas(),
     contarPorEstado(),
     contarHechoCorregido(),
+    leerParametro<string>('ultimo_cierre'),
+    ultimaCorridaCierre(),
+    primeraMarcacion(),
   ]);
+  const salud = saludDelCierre({ primeraMarcacion: primera, ultimoCierre: typeof ultimoCierre === 'string' ? ultimoCierre : null, ahora: new Date(), ultimaCorrida });
   const vence = avisoVencimiento(hoyBogota());
   const activos = empleados.filter((e) => e.estado === 'activo');
 
@@ -25,6 +31,15 @@ export default async function InicioAdmin() {
       <h1 className="text-2xl font-semibold text-tinta">Hola, {admin.nombre.split(' ')[0]}</h1>
       <p className="mt-1 text-sm text-neutral-500">Resumen del equipo de Arkava.</p>
 
+      {salud.estado !== 'ok' ? (
+        <p
+          role={salud.estado === 'pendiente' ? 'status' : 'alert'}
+          className={`mt-4 rounded-xl px-4 py-3 text-sm ${salud.estado === 'pendiente' ? 'border border-neutral-200 bg-neutral-50 text-neutral-700' : 'border border-red-200 bg-red-50 text-red-800'}`}
+        >
+          {salud.estado === 'pendiente' ? null : <strong>Revisar el cierre nocturno. </strong>}
+          {salud.mensaje}
+        </p>
+      ) : null}
       {vence ? (
         <Link href="/puntos" className="mt-4 block rounded-xl border border-marca-pastel/40 bg-suave px-4 py-3 text-sm text-marca hover:underline">
           <strong>Los puntos de {vence.anio} vencen el 31 de diciembre</strong>

@@ -65,6 +65,13 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
         Cómo funciona cada portal y cómo usarlo, paso a paso. Lo marcado como &quot;Próximamente&quot; llega en la fase indicada.
       </p>
 
+      <p className="mt-3 text-sm">
+        Para imprimir:{' '}
+        <Link href="/guia/imprimir/empleado" className="font-medium text-marca underline">instructivo del empleado</Link> ·{' '}
+        <Link href="/guia/imprimir/encargado" className="font-medium text-marca underline">instructivo del encargado</Link> ·{' '}
+        <Link href="/empleados/pines" className="font-medium text-marca underline">hoja de PIN</Link>
+      </p>
+
       <form className="mt-5 flex gap-2" role="search">
         <label htmlFor="q" className="sr-only">Buscar en la guía</label>
         <input

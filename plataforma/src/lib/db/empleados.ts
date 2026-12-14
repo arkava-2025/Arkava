@@ -164,3 +164,41 @@ export const cambiarEstado = async (
 ): Promise<void> => {
   revisar(await supabaseAdmin().rpc('cambiar_estado_empleado', { p_empleado: id, p_estado: estado, p_fecha: fecha, p_motivo: motivo }));
 };
+
+/** Cédulas ya registradas (para la carga masiva). */
+export const documentosExistentes = async (): Promise<Set<string>> => {
+  const filas: { documento: string }[] = [];
+  for (let desde = 0; ; desde += 1000) {
+    const pagina = revisar(await supabaseAdmin().from('empleados').select('documento').order('documento').range(desde, desde + 999)) as { documento: string }[];
+    filas.push(...pagina);
+    if (pagina.length < 1000) return new Set(filas.map((f) => f.documento));
+  }
+};
+
+export interface EstadoPinEmpleado {
+  id: string;
+  nombre: string;
+  documento: string;
+  cargo: string | null;
+  pin: 'sin_pin' | 'temporal' | 'propio';
+}
+
+/** Empleados activos con el estado de su PIN (para generar la hoja de PIN). */
+export const estadoPines = async (): Promise<EstadoPinEmpleado[]> =>
+  (
+    revisar(await supabaseAdmin().from('empleados').select('id, nombres, apellidos, documento, cargo, pin_hash, pin_temporal').eq('estado', 'activo').order('nombres')) as {
+      id: string;
+      nombres: string;
+      apellidos: string;
+      documento: string;
+      cargo: string | null;
+      pin_hash: string | null;
+      pin_temporal: boolean;
+    }[]
+  ).map((e) => ({
+    id: e.id,
+    nombre: `${e.nombres} ${e.apellidos}`,
+    documento: e.documento,
+    cargo: e.cargo,
+    pin: e.pin_hash === null ? 'sin_pin' : e.pin_temporal ? 'temporal' : 'propio',
+  }));

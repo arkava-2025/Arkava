@@ -34,7 +34,7 @@ export const BarraLateral = ({ nombre, salir }: { nombre: string; salir: ReactNo
 
   return (
     <>
-      <div className="flex items-center justify-between bg-marca px-4 py-3 text-white lg:hidden">
+      <div className="flex items-center justify-between bg-marca px-4 py-3 text-white lg:hidden print:hidden">
         <p className="flex items-center gap-3">
           <Logo variante="blanco" className="h-7 w-auto" prioridad />
           <span className="text-sm font-medium text-white/80">Admin</span>
@@ -44,7 +44,7 @@ export const BarraLateral = ({ nombre, salir }: { nombre: string; salir: ReactNo
         </button>
       </div>
       <aside
-        className={`${abierta ? 'flex' : 'hidden'} flex-col bg-marca text-white lg:fixed lg:inset-y-0 lg:flex lg:w-60`}
+        className={`${abierta ? 'flex' : 'hidden'} flex-col bg-marca text-white lg:fixed lg:inset-y-0 lg:flex lg:w-60 print:hidden`}
       >
         <div className="hidden px-6 pb-7 pt-7 lg:block">
           <Logo variante="blanco" className="h-11 w-auto" />

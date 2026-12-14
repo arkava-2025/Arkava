@@ -17,7 +17,7 @@ export default async function LayoutPanel({ children }: { children: ReactNode })
           </form>
         }
       />
-      <main className="px-4 py-6 lg:ml-60 lg:px-10 lg:py-8">{children}</main>
+      <main className="px-4 py-6 lg:ml-60 lg:px-10 lg:py-8 print:m-0 print:p-0">{children}</main>
     </div>
   );
 }

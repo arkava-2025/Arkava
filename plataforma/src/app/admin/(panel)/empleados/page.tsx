@@ -35,12 +35,20 @@ export default async function Empleados({
             {lista.length} de {todos.length} {todos.length === 1 ? 'empleado' : 'empleados'}
           </p>
         </div>
-        <Link
-          href="/empleados/nuevo"
-          className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white transition hover:bg-marca-claro"
-        >
-          Nuevo empleado
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/empleados/pines" className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+            Hoja de PIN
+          </Link>
+          <Link href="/empleados/importar" className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+            Importar desde Excel
+          </Link>
+          <Link
+            href="/empleados/nuevo"
+            className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white transition hover:bg-marca-claro"
+          >
+            Nuevo empleado
+          </Link>
+        </div>
       </div>
 
       <form className="mt-5 flex flex-wrap gap-2" role="search">
