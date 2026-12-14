@@ -72,7 +72,7 @@ const guardarManifiesto = async () => {
 // ——— Obras ———
 const OBRAS = [
   { nombre: 'PRUEBA Edificio Norte', tipo: 'residencial', estado: 'activo', hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00' },
-  { nombre: 'PRUEBA Casa Llanogrande', tipo: 'residencial', estado: 'activo', hora_entrada: '07:00', hora_salida: '17:00', hora_salida_sabado: '13:00' },
+  { nombre: 'PRUEBA Casa Envigado', tipo: 'residencial', estado: 'activo', hora_entrada: '07:00', hora_salida: '17:00', hora_salida_sabado: '13:00' },
 ];
 const obras: { id: string; salida: string; sabado: string }[] = [];
 for (const o of OBRAS) {
