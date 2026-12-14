@@ -53,5 +53,9 @@ describe('validarIncapacidad', () => {
     expect(i({ fecha_fin: '2027-08-08' })).toBe(false);
     expect(i({ entidad: '' })).toBe(false);
     expect(i({ tipo: 'gripa' })).toBe(false);
+    expect(i({ tipo: 'toString' })).toBe(false);
+    // 180 días contando el primero y el último.
+    expect(i({ fecha_inicio: '2027-02-10', fecha_fin: '2027-08-08' })).toBe(true);
+    expect(i({ fecha_inicio: '2027-02-10', fecha_fin: '2027-08-09' })).toBe(false);
   });
 });

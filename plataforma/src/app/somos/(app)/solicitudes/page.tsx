@@ -6,8 +6,7 @@ import { requireEmpleado } from '@/lib/guardias';
 import { ETIQUETA_PERMISO } from '@/lib/reglas/permisos';
 import type { TipoPermiso } from '@/lib/reglas/jornada';
 import { ETIQUETA_INCAPACIDAD, type TipoIncapacidad } from '@/lib/somos/solicitudes';
-import { cancelar } from './acciones';
-import { FormIncapacidad, FormPermiso } from './formularios';
+import { BotonCancelar, FormIncapacidad, FormPermiso } from './formularios';
 
 export const metadata: Metadata = { title: 'Solicitudes — Somos Arkava' };
 
@@ -17,6 +16,7 @@ const ESTADO = {
   rechazada: { texto: 'No aprobada', clase: 'bg-red-50 text-red-700' },
   cancelada: { texto: 'Cancelada', clase: 'bg-neutral-100 text-neutral-500' },
 } as const;
+const estado = (s: SolicitudFila) => (s.estado === 'cancelada' && s.anuladaPorAdmin ? { texto: 'Anulada por administración', clase: 'bg-neutral-100 text-neutral-600' } : ESTADO[s.estado]);
 
 const titulo = (s: SolicitudFila) =>
   s.clase === 'permiso' ? `Permiso: ${ETIQUETA_PERMISO[s.tipo as TipoPermiso]}${s.hora ? ` (${s.hora})` : ''}` : `Incapacidad: ${ETIQUETA_INCAPACIDAD[s.tipo as TipoIncapacidad]}`;
@@ -32,7 +32,7 @@ export default async function Solicitudes() {
         <p className="mt-1 text-sm text-neutral-600">Pide un permiso o reporta una incapacidad. Con un permiso aprobado no se te restan puntos ni cuenta como ausencia.</p>
       </div>
 
-      <details className="group rounded-2xl border border-neutral-200 bg-white p-4" open={solicitudes.length === 0}>
+      <details className="group rounded-2xl border border-neutral-200 bg-white p-4" open>
         <summary className="cursor-pointer text-base font-semibold text-tinta">Pedir un permiso</summary>
         <div className="mt-3">
           <FormPermiso hoy={hoy} />
@@ -54,7 +54,7 @@ export default async function Solicitudes() {
               <li key={`${s.clase}-${s.id}`} className="py-3 text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium text-tinta">{titulo(s)}</p>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${ESTADO[s.estado].clase}`}>{ESTADO[s.estado].texto}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${estado(s).clase}`}>{estado(s).texto}</span>
                 </div>
                 <p className="text-xs text-neutral-500">
                   {formatoFecha(s.fecha_inicio)}
@@ -62,11 +62,7 @@ export default async function Solicitudes() {
                   {s.origen === 'admin' ? ' · registrado por administración' : ''}
                 </p>
                 {s.comentario_admin ? <p className="mt-1 rounded-lg bg-neutral-50 px-2 py-1 text-xs text-neutral-700">Administración: {s.comentario_admin}</p> : null}
-                {s.estado === 'pendiente' && s.origen === 'empleado' ? (
-                  <form action={cancelar.bind(null, s.clase, s.id)} className="mt-1">
-                    <button type="submit" className="text-xs text-red-700 underline">Cancelar solicitud</button>
-                  </form>
-                ) : null}
+                {s.estado === 'pendiente' && s.origen === 'empleado' ? <BotonCancelar clase={s.clase} id={s.id} /> : null}
               </li>
             ))}
           </ul>

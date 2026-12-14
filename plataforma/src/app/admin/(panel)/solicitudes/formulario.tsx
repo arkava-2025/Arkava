@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { Aviso } from '@/components/panel/ui';
-import { resolver, type EstadoResolver } from './acciones';
+import { anular, resolver, type EstadoResolver } from './acciones';
 
 export const FormResolver = ({ clase, id }: { clase: 'permiso' | 'incapacidad'; id: string }) => {
   const [estado, accion, pendiente] = useActionState<EstadoResolver, FormData>(resolver.bind(null, clase, id), {});
@@ -25,5 +25,24 @@ export const FormResolver = ({ clase, id }: { clase: 'permiso' | 'incapacidad'; 
       </div>
       {estado.error ? <Aviso>{estado.error}</Aviso> : null}
     </form>
+  );
+};
+
+export const FormAnular = ({ clase, id }: { clase: 'permiso' | 'incapacidad'; id: string }) => {
+  const [estado, accion, pendiente] = useActionState<EstadoResolver, FormData>(anular.bind(null, clase, id), {});
+  if (estado.exito) return <Aviso tipo="exito">{estado.exito}</Aviso>;
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-red-700">Anular (aprobada por error)</summary>
+      <form action={accion} className="mt-2 flex flex-col gap-2">
+        <input name="comentario" maxLength={300} required placeholder="Por qué se anula (lo ve el empleado)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-marca" />
+        <div>
+          <button type="submit" disabled={pendiente} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+            Anular
+          </button>
+        </div>
+        {estado.error ? <Aviso>{estado.error}</Aviso> : null}
+      </form>
+    </details>
   );
 };

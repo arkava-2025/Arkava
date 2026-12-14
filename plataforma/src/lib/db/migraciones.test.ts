@@ -1261,3 +1261,20 @@ describe('solicitudes del empleado (F4b)', () => {
     expect((await db.query(`select estado::text from permisos`)).rows[0]).toEqual({ estado: 'cancelada' });
   });
 });
+
+describe('anular solicitudes aprobadas (revisión F4b)', () => {
+  it('admin anula una incapacidad o un permiso aprobados con comentario; queda registrado quién', async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const inc = (await db.query<{ id: string }>(`insert into incapacidades (empleado_id, tipo, fecha_inicio, fecha_fin, entidad) values ($1, 'licencia', '2027-02-02', '2027-02-03', 'Sura') returning id`, [e])).rows[0].id;
+    await expect(db.query(`select anular_solicitud('incapacidad', $1, 'Error', $2)`, [inc, admin])).rejects.toThrow();
+    await db.query(`select resolver_incapacidad($1, true, null, $2)`, [inc, admin]);
+    await expect(db.query(`select anular_solicitud('incapacidad', $1, ' ', $2)`, [inc, admin])).rejects.toThrow();
+    await db.query(`select anular_solicitud('incapacidad', $1, 'El soporte era de otra persona', $2)`, [inc, admin]);
+    expect((await db.query(`select estado::text, comentario_admin, resuelta_por = $1 as por_admin from incapacidades`, [admin])).rows[0]).toEqual({
+      estado: 'cancelada',
+      comentario_admin: 'El soporte era de otra persona',
+      por_admin: true,
+    });
+  });
+});

@@ -28,9 +28,10 @@ export const registrar = async (_p: EstadoPermiso, fd: FormData): Promise<Estado
 export const anular = async (id: string): Promise<void> => {
   const admin = await requireAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  const p = await anularPermiso(id);
+  const p = await anularPermiso(id, admin.id);
   if (!p) return;
   await auditar({ actorId: admin.id, accion: 'anular_permiso', tabla: 'permisos', registroId: id });
   await recalcularRango(p.empleado_id, p.fecha_inicio, p.fecha_fin);
   revalidatePath('/admin/permisos');
+  revalidatePath('/admin/solicitudes');
 };

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { auditar } from '@/lib/db/auditoria';
-import { cancelarSolicitud, pedirPermiso, reportarIncapacidad } from '@/lib/db/solicitudes';
+import { cancelarSolicitud, chequeoSolicitud, MAX_PENDIENTES, pedirPermiso, reportarIncapacidad } from '@/lib/db/solicitudes';
 import { hoyBogota } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
 import { contenidoCoincide, validarArchivoFirma } from '@/lib/llamados/validar';
@@ -12,35 +12,52 @@ export interface EstadoSolicitud {
   error?: string;
   errores?: Record<string, string>;
   exito?: string;
+  /** Cambia en cada envío exitoso para limpiar el formulario. */
+  enviados?: number;
 }
+
+const revisarCruce = async (empleadoId: string, desde: string, hasta: string): Promise<string | null> => {
+  const c = await chequeoSolicitud(empleadoId, desde, hasta);
+  if (c.pendientes >= MAX_PENDIENTES) return `Ya tienes ${c.pendientes} solicitudes en revisión. Espera la respuesta de administración antes de enviar otra.`;
+  if (c.cruce) return 'Ya tienes un permiso o una incapacidad (en revisión o aprobado) en esas fechas. Míralo abajo en "Mis solicitudes".';
+  return null;
+};
 
 export const pedir = async (_p: EstadoSolicitud, fd: FormData): Promise<EstadoSolicitud> => {
   const empleado = await requireEmpleado();
   const r = validarSolicitudPermiso(fd, hoyBogota());
-  if (!r.ok) return { errores: r.errores };
+  if (!r.ok) return { errores: r.errores, enviados: _p.enviados };
+  const cruce = await revisarCruce(empleado.id, r.datos.fecha_inicio, r.datos.fecha_fin);
+  if (cruce) return { error: cruce, enviados: _p.enviados };
   const id = await pedirPermiso(empleado.id, r.datos);
-  await auditar({ actorId: empleado.id, accion: 'pedir_permiso', tabla: 'permisos', registroId: id, datos: { tipo: r.datos.tipo } }).catch(() => {});
+  await auditar({ actorId: empleado.id, accion: 'pedir_permiso', tabla: 'permisos', registroId: id, datos: { portal: 'somos', tipo: r.datos.tipo } }).catch(() => {});
   revalidatePath('/somos/solicitudes');
-  return { exito: 'Listo, tu solicitud quedó enviada. Administración te responde aquí mismo.' };
+  return { exito: 'Listo, tu solicitud quedó enviada. Administración te responde aquí mismo.', enviados: (_p.enviados ?? 0) + 1 };
 };
 
 export const reportar = async (_p: EstadoSolicitud, fd: FormData): Promise<EstadoSolicitud> => {
   const empleado = await requireEmpleado();
+  const n = _p.enviados;
   const r = validarIncapacidad(fd, hoyBogota());
-  if (!r.ok) return { errores: r.errores };
+  if (!r.ok) return { errores: r.errores, enviados: n };
   const soporte = validarArchivoFirma(fd.get('soporte'));
-  if (!soporte.ok) return { errores: { soporte: soporte.error } };
-  if (!soporte.archivo) return { errores: { soporte: 'Toma una foto de la incapacidad o sube el PDF.' } };
-  if (!contenidoCoincide(new Uint8Array(await soporte.archivo.slice(0, 8).arrayBuffer()), soporte.tipo)) return { errores: { soporte: 'El archivo no es una foto o un PDF válido.' } };
+  if (!soporte.ok) return { errores: { soporte: soporte.error }, enviados: n };
+  if (!soporte.archivo) return { errores: { soporte: 'Toma una foto de la incapacidad o sube el PDF.' }, enviados: n };
+  if (!contenidoCoincide(new Uint8Array(await soporte.archivo.slice(0, 8).arrayBuffer()), soporte.tipo)) return { errores: { soporte: 'El archivo no es una foto o un PDF válido.' }, enviados: n };
+  const cruce = await revisarCruce(empleado.id, r.datos.fecha_inicio, r.datos.fecha_fin);
+  if (cruce) return { error: cruce, enviados: n };
   const id = await reportarIncapacidad(empleado.id, r.datos, soporte);
-  await auditar({ actorId: empleado.id, accion: 'reportar_incapacidad', tabla: 'incapacidades', registroId: id, datos: { tipo: r.datos.tipo } }).catch(() => {});
+  await auditar({ actorId: empleado.id, accion: 'reportar_incapacidad', tabla: 'incapacidades', registroId: id, datos: { portal: 'somos', tipo: r.datos.tipo } }).catch(() => {});
   revalidatePath('/somos/solicitudes');
-  return { exito: 'Listo, tu incapacidad quedó reportada. Administración la revisa y te responde aquí mismo.' };
+  return { exito: 'Listo, tu incapacidad quedó reportada. Administración la revisa y te responde aquí mismo.', enviados: (n ?? 0) + 1 };
 };
 
-export const cancelar = async (clase: 'permiso' | 'incapacidad', id: string): Promise<void> => {
+export const cancelar = async (clase: 'permiso' | 'incapacidad', id: string): Promise<{ error?: string }> => {
   const empleado = await requireEmpleado();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
-  await cancelarSolicitud(clase, id, empleado.id);
+  if ((clase !== 'permiso' && clase !== 'incapacidad') || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { error: 'Solicitud inválida.' };
+  const r = await cancelarSolicitud(clase, id, empleado.id);
   revalidatePath('/somos/solicitudes');
+  if (r.error) return { error: r.error };
+  await auditar({ actorId: empleado.id, accion: 'cancelar_solicitud', tabla: clase === 'permiso' ? 'permisos' : 'incapacidades', registroId: id, datos: { portal: 'somos' } }).catch(() => {});
+  return {};
 };

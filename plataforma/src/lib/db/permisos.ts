@@ -22,6 +22,8 @@ export const listarPermisos = async (): Promise<PermisoFila[]> => {
     await supabaseAdmin()
       .from('permisos')
       .select('id, empleado_id, tipo, fecha_inicio, fecha_fin, hora, motivo, remunerado, estado, origen, empleados(nombres, apellidos)')
+      // Las pendientes y rechazadas se ven en Solicitudes: aquí solo lo que cuenta o contó.
+      .in('estado', ['aprobada', 'cancelada'])
       .order('fecha_inicio', { ascending: false })
       .limit(300),
   ) as unknown as (Omit<PermisoFila, 'empleado'> & { empleados: { nombres: string; apellidos: string } })[];
@@ -42,11 +44,11 @@ export const crearPermiso = async (
     ) as { id: string }
   ).id;
 
-export const anularPermiso = async (id: string): Promise<{ empleado_id: string; fecha_inicio: string; fecha_fin: string } | null> =>
+export const anularPermiso = async (id: string, adminId: string): Promise<{ empleado_id: string; fecha_inicio: string; fecha_fin: string } | null> =>
   revisar(
     await supabaseAdmin()
       .from('permisos')
-      .update({ estado: 'cancelada' })
+      .update({ estado: 'cancelada', resuelta_por: adminId, resuelta_en: new Date().toISOString(), comentario_admin: 'Anulado por administración' })
       .eq('id', id)
       .eq('estado', 'aprobada')
       .select('empleado_id, fecha_inicio, fecha_fin')

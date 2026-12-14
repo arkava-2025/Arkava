@@ -7,7 +7,7 @@ import { requireAdmin } from '@/lib/guardias';
 import { ETIQUETA_PERMISO } from '@/lib/reglas/permisos';
 import type { TipoPermiso } from '@/lib/reglas/jornada';
 import { ETIQUETA_INCAPACIDAD, type TipoIncapacidad } from '@/lib/somos/solicitudes';
-import { FormResolver } from './formulario';
+import { FormAnular, FormResolver } from './formulario';
 
 export const metadata: Metadata = { title: 'Solicitudes — Admin Arkava' };
 
@@ -43,7 +43,7 @@ export default async function Solicitudes({ searchParams }: { searchParams: Prom
                 <p className="text-sm">
                   <Link href={`/empleados/${s.empleado_id}`} className="font-semibold text-marca hover:underline">{s.empleado}</Link> · {titulo(s)}
                 </p>
-                <Etiqueta color={ESTADO[s.estado]}>{TEXTO[s.estado]}</Etiqueta>
+                <Etiqueta color={ESTADO[s.estado]}>{s.estado === 'cancelada' && s.anuladaPorAdmin ? 'Anulada por administración' : TEXTO[s.estado]}</Etiqueta>
               </div>
               <p className="mt-1 text-sm text-neutral-700">
                 {formatoFecha(s.fecha_inicio)}
@@ -58,6 +58,11 @@ export default async function Solicitudes({ searchParams }: { searchParams: Prom
               {s.estado === 'pendiente' ? (
                 <div className="mt-3">
                   <FormResolver clase={s.clase} id={s.id} />
+                </div>
+              ) : null}
+              {s.estado === 'aprobada' ? (
+                <div className="mt-3">
+                  <FormAnular clase={s.clase} id={s.id} />
                 </div>
               ) : null}
             </article>

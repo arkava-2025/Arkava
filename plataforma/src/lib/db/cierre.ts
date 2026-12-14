@@ -117,10 +117,16 @@ export const ejecutarCierre = async (fechas: string[], empleadoId?: string): Pro
 /** Recalcula un día de un empleado (tras revisar una marcación o registrar un permiso). */
 export const recalcularJornada = (empleadoId: string, fecha: string) => ejecutarCierre([fecha], empleadoId);
 
-/** Recalcula un rango de días de un empleado (permisos de varios días). */
+/**
+ * Recalcula un rango de días de un empleado (permisos e incapacidades). Solo días ya
+ * cerrados y, si el rango es largo, los 62 más recientes (los que más importan).
+ */
 export const recalcularRango = (empleadoId: string, desde: string, hasta: string) => {
+  const ayer = restarDias(hoyBogota(), 1);
+  const fin = hasta < ayer ? hasta : ayer;
+  const inicio = desde > restarDias(fin, 61) ? desde : restarDias(fin, 61);
   const fechas: string[] = [];
-  for (let f = desde; f <= hasta && fechas.length < 62; f = restarDias(f, -1)) fechas.push(f);
+  for (let f = inicio; f <= fin; f = restarDias(f, -1)) fechas.push(f);
   return ejecutarCierre(fechas, empleadoId);
 };
 

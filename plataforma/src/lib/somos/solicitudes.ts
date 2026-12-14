@@ -57,13 +57,13 @@ export interface Incapacidad {
 export const validarIncapacidad = (fd: FormData, hoy: string): Resultado<Incapacidad> => {
   const errores: Record<string, string> = {};
   const tipo = texto(fd, 'tipo') as TipoIncapacidad;
-  if (!(tipo in ETIQUETA_INCAPACIDAD)) errores.tipo = 'Elige el tipo.';
+  if (!Object.hasOwn(ETIQUETA_INCAPACIDAD, tipo)) errores.tipo = 'Elige el tipo.';
   const fecha_inicio = texto(fd, 'fecha_inicio');
   if (!esFechaValida(fecha_inicio)) errores.fecha_inicio = 'Elige la fecha de inicio.';
   else if (fecha_inicio < restarDias(hoy, 30) || fecha_inicio > restarDias(hoy, -30)) errores.fecha_inicio = 'La incapacidad debe empezar entre 30 días atrás y 30 días adelante.';
   const fecha_fin = texto(fd, 'fecha_fin');
   if (!esFechaValida(fecha_fin) || fecha_fin < fecha_inicio) errores.fecha_fin = 'La fecha final debe ser igual o posterior a la inicial.';
-  else if (dias(fecha_inicio, fecha_fin) > 180) errores.fecha_fin = 'Máximo 180 días.';
+  else if (dias(fecha_inicio, fecha_fin) >= 180) errores.fecha_fin = 'Máximo 180 días.';
   const entidad = texto(fd, 'entidad').slice(0, 80);
   if (!entidad) errores.entidad = 'Escribe la EPS o ARL que la expidió.';
   const observacion = texto(fd, 'observacion').slice(0, 500) || null;
