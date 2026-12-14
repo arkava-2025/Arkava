@@ -60,6 +60,7 @@ export const validarProyecto = (fd: FormData): Resultado<DatosProyecto> => {
 export interface HorarioProyecto {
   hora_entrada: string;
   hora_salida: string;
+  hora_salida_sabado: string;
   corte_puntos_min: number;
   corte_tarde_min: number;
   corte_grave_min: number;
@@ -79,6 +80,9 @@ export const validarHorarioProyecto = (fd: FormData): Resultado<HorarioProyecto>
   if (!HORA.test(hora_entrada)) errores.hora_entrada = 'Hora inválida.';
   if (!HORA.test(hora_salida)) errores.hora_salida = 'Hora inválida.';
   else if (HORA.test(hora_entrada) && hora_salida <= hora_entrada) errores.hora_salida = 'La salida debe ser después de la entrada.';
+  const hora_salida_sabado = (texto(fd, 'hora_salida_sabado') || '12:00').slice(0, 5);
+  if (!HORA.test(hora_salida_sabado)) errores.hora_salida_sabado = 'Hora inválida.';
+  else if (HORA.test(hora_entrada) && hora_salida_sabado <= hora_entrada) errores.hora_salida_sabado = 'La salida del sábado debe ser después de la entrada.';
   const corte_puntos_min = minutos(fd, 'corte_puntos_min', errores);
   const corte_tarde_min = minutos(fd, 'corte_tarde_min', errores);
   const corte_grave_min = minutos(fd, 'corte_grave_min', errores);
@@ -88,7 +92,7 @@ export const validarHorarioProyecto = (fd: FormData): Resultado<HorarioProyecto>
   if (!errores.corte_grave_min && corte_grave_min <= corte_tarde_min) {
     errores.corte_grave_min = 'Debe ser mayor que el corte de tardanza.';
   }
-  return resultado(errores, () => ({ hora_entrada, hora_salida, corte_puntos_min, corte_tarde_min, corte_grave_min }));
+  return resultado(errores, () => ({ hora_entrada, hora_salida, hora_salida_sabado, corte_puntos_min, corte_tarde_min, corte_grave_min }));
 };
 
 export interface DatosActividad {

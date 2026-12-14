@@ -117,6 +117,21 @@ describe('procesarMarcacion', () => {
     expect(await procesarMarcacion(entrada(), d)).toEqual({ status: 409, cuerpo: { error: 'Ya registraste entrada y salida hoy' } });
   });
 
+  it('la etiqueta usa el horario especial del empleado ese día', async () => {
+    // 9:15 con entrada especial a las 9:00 → a tiempo sin puntos (con la general de 7:00 sería llamado).
+    const llegada = new Date('2027-02-01T14:15:00Z');
+    const d = deps({ ahora: llegada, ajustesDelDia: vi.fn(async () => ({ horaEntrada: '09:00', opcional: false })) });
+    d.registrar = vi.fn(async () => ({ id: ID, tipo: 'entrada' as const, hora: llegada.toISOString(), estado: 'valida' as const, nueva: true }));
+    expect((await procesarMarcacion(entrada({ horaDispositivo: llegada.toISOString() }), d)).cuerpo).toMatchObject({ llegada: 'A tiempo, sin puntos' });
+  });
+
+  it('en domingo o festivo una llegada tarde no anuncia llamado', async () => {
+    const tarde = new Date('2027-02-07T12:45:00Z'); // 7:45
+    const d = deps({ ahora: tarde, ajustesDelDia: vi.fn(async () => ({ horaEntrada: null, opcional: true })) });
+    d.registrar = vi.fn(async () => ({ id: ID, tipo: 'entrada' as const, hora: tarde.toISOString(), estado: 'valida' as const, nueva: true }));
+    expect((await procesarMarcacion(entrada({ horaDispositivo: tarde.toISOString() }), d)).cuerpo).toMatchObject({ llegada: 'Día opcional: sin puntos' });
+  });
+
   it('la salida no lleva estado de llegada', async () => {
     const d = deps({ registrar: vi.fn(async () => ({ id: ID, tipo: 'salida' as const, hora: '2027-02-01T21:35:00Z', estado: 'valida' as const, nueva: true })) });
     expect((await procesarMarcacion(entrada(), d)).cuerpo).toEqual({ tipo: 'salida', hora: '16:35', estado: 'valida', nueva: true });

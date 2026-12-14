@@ -15,7 +15,7 @@ const fd = (campos: Record<string, string>) => {
 };
 
 const UUID = '3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
-const HORARIO = { hora_entrada: '07:00', hora_salida: '16:30', corte_puntos_min: '10', corte_tarde_min: '20', corte_grave_min: '30' };
+const HORARIO = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: '10', corte_tarde_min: '20', corte_grave_min: '30' };
 
 describe('validarProyecto', () => {
   it('exige nombre y fechas coherentes', () => {
@@ -34,6 +34,7 @@ describe('validarHorarioProyecto', () => {
     expect(r.ok && r.datos).toEqual({
       hora_entrada: '07:00',
       hora_salida: '16:30',
+      hora_salida_sabado: '12:00',
       corte_puntos_min: 10,
       corte_tarde_min: 20,
       corte_grave_min: 30,
@@ -44,6 +45,7 @@ describe('validarHorarioProyecto', () => {
     expect(validarHorarioProyecto(fd({ ...HORARIO, corte_tarde_min: '10' })).ok).toBe(false);
     expect(validarHorarioProyecto(fd({ ...HORARIO, corte_grave_min: '15' })).ok).toBe(false);
     expect(validarHorarioProyecto(fd({ ...HORARIO, hora_salida: '06:30' })).ok).toBe(false);
+    expect(validarHorarioProyecto(fd({ ...HORARIO, hora_salida_sabado: '06:30' })).ok).toBe(false);
   });
 });
 

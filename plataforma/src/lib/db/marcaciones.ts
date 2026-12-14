@@ -91,3 +91,24 @@ export const equipoDeHoy = async (proyectoId: string, fecha: string): Promise<Mi
     }))
     .sort((x, y) => (x.rol === y.rol ? x.nombre.localeCompare(y.nombre, 'es') : x.rol === 'encargado' ? -1 : 1));
 };
+
+/** Para la etiqueta de llegada: horario especial de entrada vigente y si el día es domingo o festivo. */
+export const ajustesDelDia = async (empleadoId: string, fecha: string): Promise<{ horaEntrada: string | null; opcional: boolean }> => {
+  const diaSemana = (() => {
+    const d = new Date(`${fecha}T12:00:00Z`).getUTCDay();
+    return d === 0 ? 7 : d;
+  })();
+  const db = supabaseAdmin();
+  const [festivo, especiales] = await Promise.all([
+    db.from('festivos').select('fecha').eq('fecha', fecha).maybeSingle(),
+    db
+      .from('horarios_especiales')
+      .select('dias_semana, hora_entrada, desde')
+      .eq('empleado_id', empleadoId)
+      .lte('desde', fecha)
+      .or(`hasta.is.null,hasta.gte.${fecha}`)
+      .order('desde', { ascending: false }),
+  ]);
+  const especial = (revisar(especiales) as { dias_semana: number[]; hora_entrada: string | null }[]).find((h) => h.dias_semana.includes(diaSemana));
+  return { horaEntrada: especial?.hora_entrada?.slice(0, 5) ?? null, opcional: diaSemana === 7 || revisar(festivo) !== null };
+};

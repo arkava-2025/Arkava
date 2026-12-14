@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { procesarMarcacion } from '@/lib/asistencia/marcar';
 import { verificarSecreto } from '@/lib/credenciales';
 import { buscarDispositivoPorToken, confirmarIntentoPin, reservarIntentoPin } from '@/lib/db/identidad';
-import { asignadoEnFecha, horarioDeObra, pinHashDeEmpleado, registrarMarcacion, subirFotoMarcacion } from '@/lib/db/marcaciones';
+import { ajustesDelDia, asignadoEnFecha, horarioDeObra, pinHashDeEmpleado, registrarMarcacion, subirFotoMarcacion } from '@/lib/db/marcaciones';
 import { sha256Hex } from '@/lib/dispositivo-token';
 import { COOKIE_PORTAL } from '@/lib/portal';
 
@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
       subirFoto: subirFotoMarcacion,
       registrar: registrarMarcacion,
       ahora: new Date(),
+      ajustesDelDia,
     },
   );
   return NextResponse.json(r.cuerpo, { status: r.status });

@@ -20,9 +20,10 @@ export const CamposProyecto = ({ valores, errores }: { valores: V; errores: V })
 );
 
 export const CamposHorario = ({ valores, errores }: { valores: V; errores: V }) => (
-  <div className="grid gap-4 sm:grid-cols-5">
+  <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
     <CampoTexto etiqueta="Entrada" name="hora_entrada" type="time" defaultValue={valores?.hora_entrada ?? '07:00'} error={errores?.hora_entrada} required />
-    <CampoTexto etiqueta="Salida" name="hora_salida" type="time" defaultValue={valores?.hora_salida ?? '16:30'} error={errores?.hora_salida} required />
+    <CampoTexto etiqueta="Salida (lun–vie)" name="hora_salida" type="time" defaultValue={valores?.hora_salida ?? '16:30'} error={errores?.hora_salida} required />
+    <CampoTexto etiqueta="Salida sábado" name="hora_salida_sabado" type="time" defaultValue={valores?.hora_salida_sabado ?? '12:00'} error={errores?.hora_salida_sabado} required />
     <CampoTexto etiqueta="Suma puntos hasta (min)" name="corte_puntos_min" inputMode="numeric" defaultValue={valores?.corte_puntos_min ?? '10'} error={errores?.corte_puntos_min} required />
     <CampoTexto etiqueta="Resta desde (min)" name="corte_tarde_min" inputMode="numeric" defaultValue={valores?.corte_tarde_min ?? '20'} error={errores?.corte_tarde_min} required />
     <CampoTexto etiqueta="Llamado después de (min)" name="corte_grave_min" inputMode="numeric" defaultValue={valores?.corte_grave_min ?? '30'} error={errores?.corte_grave_min} required />

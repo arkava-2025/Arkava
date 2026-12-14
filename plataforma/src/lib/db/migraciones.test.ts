@@ -812,3 +812,92 @@ describe('revisión y medición (F2c)', () => {
     expect((await db.query(`select estado, resolucion from novedades`)).rows[0]).toEqual({ estado: 'resuelta', resolucion: 'Llegó el estuco' });
   });
 });
+
+describe('puntos y jornadas (F3a)', () => {
+  const contexto = async () => {
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    return { e, p };
+  };
+
+  const aplicar = (c: { e: string; p: string }, fecha: string, movimientos: { regla: string; cantidad: number }[], novedades: { tipo: string; descripcion: string }[] = [], prueba = false) =>
+    db.query(`select aplicar_jornadas($1::jsonb)`, [JSON.stringify([{ empleado: c.e, fecha, proyecto: c.p, prueba, movimientos, novedades }])]);
+
+  const saldo = async (e: string) =>
+    (await db.query<{ saldo: number; saldo_prueba: number }>(`select saldo::int, saldo_prueba::int from puntos_saldos where empleado_id = $1`, [e])).rows[0] ?? { saldo: 0, saldo_prueba: 0 };
+
+  const PUNT = [{ regla: 'puntualidad_diaria', cantidad: 10 }];
+
+  it('aplicar dos veces el mismo día no duplica', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', PUNT);
+    await aplicar(c, '2027-02-02', PUNT);
+    expect(await contar('puntos_movimientos')).toBe(1);
+    expect((await saldo(c.e)).saldo).toBe(10);
+  });
+
+  it('si el día cambia, reversa lo anterior y crea lo nuevo', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', [{ regla: 'tardanza_minuto', cantidad: -5 }]);
+    await aplicar(c, '2027-02-02', [{ regla: 'tardanza_minuto', cantidad: -10 }]);
+    expect((await saldo(c.e)).saldo).toBe(-10);
+    await aplicar(c, '2027-02-02', []);
+    expect((await saldo(c.e)).saldo).toBe(0);
+    const { rows } = await db.query<{ tipo: string }>(`select tipo from puntos_movimientos order by creado_en, tipo`);
+    expect(rows.filter((r) => r.tipo === 'reverso')).toHaveLength(2);
+  });
+
+  it('el tope de 2.400 suma solo lo que cabe; el saldo puede ser negativo', async () => {
+    const c = await contexto();
+    const admin = await crearAdmin();
+    await db.query(`select ajustar_puntos($1, 2395, 'Saldo inicial de prueba', $2)`, [c.e, admin]);
+    await aplicar(c, '2027-02-02', PUNT);
+    expect((await saldo(c.e)).saldo).toBe(2400);
+    await aplicar(c, '2027-02-03', PUNT);
+    expect((await saldo(c.e)).saldo).toBe(2400);
+    const otro = await crearEmpleado('777777');
+    await aplicar({ e: otro, p: c.p }, '2027-02-02', [{ regla: 'tardanza_minuto', cantidad: -10 }]);
+    expect((await saldo(otro)).saldo).toBe(-10);
+  });
+
+  it('los puntos de prueba no cuentan en el saldo real', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', PUNT, [], true);
+    expect(await saldo(c.e)).toEqual({ saldo: 0, saldo_prueba: 10 });
+  });
+
+  it('novedades del sistema: sin duplicar, se descartan al corregirse y no repiten la del encargado', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', [], [{ tipo: 'ausencia', descripcion: 'x' }]);
+    await aplicar(c, '2027-02-02', [], [{ tipo: 'ausencia', descripcion: 'x' }]);
+    expect(await contar(`novedades where estado = 'abierta'`)).toBe(1);
+    await aplicar(c, '2027-02-02', PUNT, []);
+    expect((await db.query(`select estado from novedades`)).rows[0]).toEqual({ estado: 'descartada' });
+    await db.query(
+      `insert into novedades (id, proyecto_id, fecha, empleado_id, tipo, origen, descripcion) values (gen_random_uuid(), $1, '2027-02-05', $2, 'ausencia', 'dispositivo', 'No vino')`,
+      [c.p, c.e],
+    );
+    await aplicar(c, '2027-02-05', [], [{ tipo: 'ausencia', descripcion: 'x' }]);
+    expect(await contar(`novedades where fecha = '2027-02-05'`)).toBe(1);
+  });
+
+  it('ajuste manual exige motivo', async () => {
+    const c = await contexto();
+    const admin = await crearAdmin();
+    await expect(db.query(`select ajustar_puntos($1, 50, ' ', $2)`, [c.e, admin])).rejects.toThrow();
+  });
+
+  it('valor en pesos con la escala por tramos', async () => {
+    const v = async (n: number) => Number((await db.query<{ v: string }>(`select valor_puntos($1) as v`, [n])).rows[0].v);
+    expect(await v(500)).toBe(75000);
+    expect(await v(1200)).toBe(240000);
+    expect(await v(2000)).toBe(560000);
+    expect(await v(2400)).toBe(760000);
+    expect(await v(-20)).toBe(0);
+  });
+
+  it('la obra tiene hora de salida del sábado', async () => {
+    const { rows } = await db.query<{ h: string }>(`insert into proyectos (nombre, tipo) values ('S', 'residencial') returning hora_salida_sabado::text as h`);
+    expect(rows[0].h).toBe('12:00:00');
+  });
+});

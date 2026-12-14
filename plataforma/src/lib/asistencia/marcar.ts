@@ -51,6 +51,8 @@ export interface DepsMarcacion {
     fotoPath: string;
   }) => Promise<Registro>;
   ahora: Date;
+  /** Horario especial del empleado y si el día es opcional (domingo o festivo), para la etiqueta de llegada. */
+  ajustesDelDia?: (empleadoId: string, fecha: string) => Promise<{ horaEntrada: string | null; opcional: boolean }>;
 }
 
 export interface Respuesta {
@@ -110,12 +112,19 @@ export const procesarMarcacion = async (e: EntradaMarcacion, d: DepsMarcacion): 
   }
 
   const hora = horaBogota(r.hora);
+  let llegada: string | undefined;
+  if (r.tipo === 'entrada') {
+    const ajustes = d.ajustesDelDia ? await d.ajustesDelDia(e.empleadoId, fecha) : { horaEntrada: null, opcional: false };
+    const estado = clasificarLlegada(hora, { ...d.proyecto, hora_entrada: ajustes.horaEntrada ?? d.proyecto.hora_entrada });
+    // Domingos y festivos nunca restan: tarde solo significa que no suma.
+    llegada = ajustes.opcional && estado !== 'a_tiempo_con_puntos' ? 'Día opcional: sin puntos' : ETIQUETA_LLEGADA[estado];
+  }
   return {
     status: 200,
     cuerpo: {
       tipo: r.tipo,
       hora,
-      ...(r.tipo === 'entrada' ? { llegada: ETIQUETA_LLEGADA[clasificarLlegada(hora, d.proyecto)] } : {}),
+      ...(llegada ? { llegada } : {}),
       estado: r.estado,
       nueva: r.nueva,
     },
