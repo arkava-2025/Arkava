@@ -67,7 +67,7 @@ export default async function Obras({ searchParams }: { searchParams: Promise<{ 
                 const equipo = equipoEnFecha(p.asignaciones, hoy);
                 const encargado = equipo.find((a) => a.rol === 'encargado');
                 return (
-                  <tr key={p.id} className="transition hover:bg-crema/50">
+                  <tr key={p.id} className="transition hover:bg-suave/50">
                     <td className="px-4 py-3 tabular-nums text-neutral-600">{p.codigo}</td>
                     <td className="px-4 py-3">
                       <Link href={`/proyectos/${p.id}`} className="font-medium text-marca hover:underline">{p.nombre}</Link>

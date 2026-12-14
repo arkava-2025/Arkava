@@ -14,19 +14,8 @@ export const horarioDeObra = async (proyectoId: string): Promise<DepsMarcacion['
       .maybeSingle(),
   ) as DepsMarcacion['proyecto'];
 
-export const asignadoEnFecha = async (empleadoId: string, proyectoId: string, fecha: string): Promise<boolean> => {
-  const filas = revisar(
-    await supabaseAdmin()
-      .from('asignaciones')
-      .select('id')
-      .eq('empleado_id', empleadoId)
-      .eq('proyecto_id', proyectoId)
-      .lte('desde', fecha)
-      .or(`hasta.is.null,hasta.gte.${fecha}`)
-      .limit(1),
-  ) as { id: string }[];
-  return filas.length > 0;
-};
+export const empleadoActivo = async (empleadoId: string): Promise<boolean> =>
+  (revisar(await supabaseAdmin().from('empleados').select('id').eq('id', empleadoId).eq('estado', 'activo').maybeSingle()) as { id: string } | null) !== null;
 
 export const pinHashDeEmpleado = async (empleadoId: string): Promise<string | null> => {
   const fila = revisar(
@@ -66,30 +55,31 @@ export interface MiembroEquipo {
   marcaciones: { tipo: 'entrada' | 'salida'; hora: string; estado: string }[];
 }
 
-/** Equipo asignado hoy a la obra, con sus marcaciones del día (para la pantalla de la tablet). */
+/**
+ * Tarjetas de la tablet: todos los empleados activos (cualquiera puede llegar a
+ * cualquier obra), con sus marcaciones de hoy. Primero el encargado de esta obra,
+ * luego quienes ya marcaron aquí y después el resto, por nombre.
+ */
 export const equipoDeHoy = async (proyectoId: string, fecha: string): Promise<MiembroEquipo[]> => {
   const db = supabaseAdmin();
-  const [asignaciones, marcaciones] = await Promise.all([
-    db
-      .from('asignaciones')
-      .select('rol, empleados!inner(id, nombres, apellidos, estado)')
-      .eq('proyecto_id', proyectoId)
-      .lte('desde', fecha)
-      .or(`hasta.is.null,hasta.gte.${fecha}`),
-    db.from('marcaciones').select('empleado_id, tipo, hora, estado').eq('fecha', fecha).neq('estado', 'rechazada').order('hora'),
+  const [empleados, encargados, marcaciones] = await Promise.all([
+    db.from('empleados').select('id, nombres, apellidos').eq('estado', 'activo'),
+    db.from('asignaciones').select('empleado_id').eq('proyecto_id', proyectoId).eq('rol', 'encargado').lte('desde', fecha).or(`hasta.is.null,hasta.gte.${fecha}`),
+    db.from('marcaciones').select('empleado_id, proyecto_id, tipo, hora, estado').eq('fecha', fecha).neq('estado', 'rechazada').order('hora'),
   ]);
-  type A = { rol: MiembroEquipo['rol']; empleados: { id: string; nombres: string; apellidos: string; estado: string } };
-  type M = { empleado_id: string; tipo: 'entrada' | 'salida'; hora: string; estado: string };
+  type M = { empleado_id: string; proyecto_id: string; tipo: 'entrada' | 'salida'; hora: string; estado: string };
   const marcas = revisar(marcaciones) as unknown as M[];
-  return (revisar(asignaciones) as unknown as A[])
-    .filter((a) => a.empleados.estado === 'activo')
-    .map((a) => ({
-      id: a.empleados.id,
-      nombre: `${a.empleados.nombres} ${a.empleados.apellidos}`,
-      rol: a.rol,
-      marcaciones: marcas.filter((m) => m.empleado_id === a.empleados.id).map(({ tipo, hora, estado }) => ({ tipo, hora, estado })),
+  const esEncargado = new Set((revisar(encargados) as { empleado_id: string }[]).map((a) => a.empleado_id));
+  const aqui = new Set(marcas.filter((m) => m.proyecto_id === proyectoId).map((m) => m.empleado_id));
+  const orden = (m: MiembroEquipo) => (m.rol === 'encargado' ? 0 : aqui.has(m.id) ? 1 : 2);
+  return (revisar(empleados) as { id: string; nombres: string; apellidos: string }[])
+    .map((e) => ({
+      id: e.id,
+      nombre: `${e.nombres} ${e.apellidos}`,
+      rol: esEncargado.has(e.id) ? ('encargado' as const) : ('trabajador' as const),
+      marcaciones: marcas.filter((m) => m.empleado_id === e.id).map(({ tipo, hora, estado }) => ({ tipo, hora, estado })),
     }))
-    .sort((x, y) => (x.rol === y.rol ? x.nombre.localeCompare(y.nombre, 'es') : x.rol === 'encargado' ? -1 : 1));
+    .sort((x, y) => orden(x) - orden(y) || x.nombre.localeCompare(y.nombre, 'es'));
 };
 
 /** Para la etiqueta de llegada: horario especial de entrada vigente y si el día es domingo o festivo. */

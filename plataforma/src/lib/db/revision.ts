@@ -148,13 +148,13 @@ export const listarNovedades = async (soloAbiertas: boolean): Promise<NovedadAdm
     .order('creado_en', { ascending: !soloAbiertas });
   q = soloAbiertas ? q.in('estado', ['abierta', 'en_revision']) : q.limit(300);
   const filas = revisar(await q) as unknown as (Omit<NovedadAdmin, 'obra' | 'persona' | 'reportada_por'> & {
-    proyectos: { nombre: string };
+    proyectos: { nombre: string } | null;
     persona: { nombres: string; apellidos: string } | null;
     reportante: { nombres: string; apellidos: string } | null;
   })[];
   return filas.map(({ proyectos, persona, reportante, ...n }) => ({
     ...n,
-    obra: proyectos.nombre,
+    obra: proyectos?.nombre ?? 'Sin obra (no marcó en ninguna)',
     persona: persona ? `${persona.nombres} ${persona.apellidos}` : null,
     reportada_por: reportante ? `${reportante.nombres} ${reportante.apellidos}` : null,
   }));

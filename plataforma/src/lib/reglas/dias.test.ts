@@ -4,10 +4,10 @@ import { armarDias, diaSemanaIso, fechasPorCerrar, ventanaDeCierre, type DatosCi
 const OBRA = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 };
 
 const datos = (cambios: Partial<DatosCierre> = {}): DatosCierre => ({
-  asignaciones: [{ empleado_id: 'e1', proyecto_id: 'p1', desde: '2027-02-01', hasta: null }],
+  empleados: [{ id: 'e1', fecha_ingreso: '2027-02-01', fecha_retiro: null }],
   marcaciones: [
-    { empleado_id: 'e1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'valida' },
-    { empleado_id: 'e1', fecha: '2027-02-02', tipo: 'salida', hora: '2027-02-02T21:31:00Z', estado: 'valida' },
+    { empleado_id: 'e1', proyecto_id: 'p1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'valida' },
+    { empleado_id: 'e1', proyecto_id: 'p1', fecha: '2027-02-02', tipo: 'salida', hora: '2027-02-02T21:31:00Z', estado: 'valida' },
   ],
   festivos: [],
   especiales: [],
@@ -32,17 +32,25 @@ describe('armarDias', () => {
     expect(d.entrada).toMatchObject({ entrada: '07:05', salida: '16:31', diaSemana: 2, festivo: false, obra: OBRA });
   });
 
-  it('sin asignación ese día no hay nada que evaluar', () => {
+  it('antes del ingreso o después del retiro no hay nada que evaluar; el día del retiro sí', () => {
     expect(armarDias(['2027-01-20'], datos())).toEqual([]);
+    const retirado = datos({ empleados: [{ id: 'e1', fecha_ingreso: null, fecha_retiro: '2027-02-02' }] });
+    expect(armarDias(['2027-02-02', '2027-02-03'], retirado).map((x) => x.fecha)).toEqual(['2027-02-02']);
+  });
+
+  it('sin marcar en ninguna obra: día sin obra (ausencia)', () => {
+    const [dia] = armarDias(['2027-02-03'], datos());
+    expect(dia).toMatchObject({ empleado: 'e1', fecha: '2027-02-03', proyecto: null });
+    expect(dia.entrada.entrada).toBeUndefined();
   });
 
   it('un día con marcaciones en revisión se deja quieto hasta que admin las revise', () => {
-    const d = datos({ marcaciones: [{ empleado_id: 'e1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'en_revision' }] });
+    const d = datos({ marcaciones: [{ empleado_id: 'e1', proyecto_id: 'p1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'en_revision' }] });
     expect(armarDias(['2027-02-02'], d)).toEqual([]);
   });
 
   it('las rechazadas no cuentan: sin marcaciones válidas queda ausente', () => {
-    const d = datos({ marcaciones: [{ empleado_id: 'e1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'rechazada' }] });
+    const d = datos({ marcaciones: [{ empleado_id: 'e1', proyecto_id: 'p1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'rechazada' }] });
     const [dia] = armarDias(['2027-02-02'], d);
     expect(dia.entrada.entrada).toBeUndefined();
   });
@@ -65,18 +73,18 @@ describe('armarDias', () => {
     expect(armarDias(['2027-02-02'], datos({ arranque: null }))[0].prueba).toBe(true);
   });
 
-  it('usa la obra de la asignación de ese día', () => {
+  it('la obra del día es donde marcó la entrada (cada día puede ser otra)', () => {
     const d = datos({
-      asignaciones: [
-        { empleado_id: 'e1', proyecto_id: 'p1', desde: '2027-02-01', hasta: '2027-02-02' },
-        { empleado_id: 'e1', proyecto_id: 'p2', desde: '2027-02-03', hasta: null },
-      ],
       obras: { p1: OBRA, p2: { ...OBRA, hora_entrada: '06:30' } },
-      marcaciones: [],
+      marcaciones: [
+        { empleado_id: 'e1', proyecto_id: 'p1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'valida' },
+        { empleado_id: 'e1', proyecto_id: 'p2', fecha: '2027-02-03', tipo: 'entrada', hora: '2027-02-03T11:35:00Z', estado: 'valida' },
+      ],
     });
-    expect(armarDias(['2027-02-02', '2027-02-03'], d).map((x) => [x.fecha, x.proyecto])).toEqual([
-      ['2027-02-02', 'p1'],
-      ['2027-02-03', 'p2'],
+    const dias = armarDias(['2027-02-02', '2027-02-03'], d);
+    expect(dias.map((x) => [x.fecha, x.proyecto, x.entrada.obra.hora_entrada])).toEqual([
+      ['2027-02-02', 'p1', '07:00'],
+      ['2027-02-03', 'p2', '06:30'],
     ]);
   });
 });

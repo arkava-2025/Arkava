@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Etiqueta } from '@/components/panel/ui';
+import { BotonPrimario, Etiqueta, Seccion } from '@/components/panel/ui';
 import { obtenerFicha } from '@/lib/db/empleados';
+import { llamadosDeEmpleado } from '@/lib/db/llamados';
+import { saldoReal } from '@/lib/db/puntos';
+import { liquidar } from '../../puntos/acciones';
+import { ETIQUETA_MOTIVO } from '@/lib/llamados/memorando';
 import { asignacionesDeEmpleado } from '@/lib/db/proyectos';
 import { vigenteEn } from '@/lib/proyectos/equipo';
 import { ETIQUETAS_PROYECTO } from '@/lib/proyectos/tipos';
 import { formatoFecha } from '@/lib/fechas';
-import { Seccion } from '@/components/panel/ui';
 import { estadoPin } from '@/lib/empleados/ficha';
 import { tarifaVigente } from '@/lib/empleados/tarifas';
 import { ETIQUETAS } from '@/lib/empleados/tipos';
@@ -23,6 +26,8 @@ import {
   SeccionRetiro,
 } from './secciones';
 
+const ESTADO_LLAMADO = { pendiente: 'Pendiente', emitido: 'Emitido', firmado: 'Firmado', anulado: 'Anulado' } as const;
+
 export const metadata: Metadata = { title: 'Empleado — Admin Arkava' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,7 +37,7 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
   await requireAdmin();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const [ficha, obras] = await Promise.all([obtenerFicha(id), asignacionesDeEmpleado(id)]);
+  const [ficha, obras, llamados, saldo] = await Promise.all([obtenerFicha(id), asignacionesDeEmpleado(id), llamadosDeEmpleado(id), saldoReal(id)]);
   if (!ficha) notFound();
 
   const hoy = hoyBogota();
@@ -85,8 +90,38 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
             </ul>
           )}
         </Seccion>
+        <Seccion
+          titulo={`Llamados de atención (${llamados.filter((l) => l.estado === 'emitido' || l.estado === 'firmado').length})`}
+          descripcion="Cuentan los emitidos y firmados. Los pendientes esperan tu revisión."
+        >
+          {llamados.length === 0 ? (
+            <p className="text-sm text-neutral-500">Sin llamados.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {llamados.map((l) => (
+                <li key={l.id} className={l.estado === 'anulado' ? 'text-neutral-400 line-through' : ''}>
+                  <Link href={`/llamados/${l.id}`} className="hover:underline">
+                    {formatoFecha(l.fecha)} · {ETIQUETA_MOTIVO[l.motivo]}
+                  </Link>{' '}
+                  <Etiqueta color={l.estado === 'pendiente' ? 'ambar' : l.estado === 'anulado' ? 'gris' : 'marca'}>{ESTADO_LLAMADO[l.estado]}</Etiqueta>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Seccion>
         <SeccionPin empleadoId={e.id} estadoPin={estadoPin(e, new Date())} activo={e.estado === 'activo'} />
         <SeccionHorarios horarios={ficha.horarios} empleadoId={e.id} hoy={hoy} />
+        {e.estado === 'retirado' && saldo !== 0 ? (
+          <Seccion titulo="Puntos sin liquidar" descripcion="Al retirarlo se liquidó su saldo, pero después cambió (por ejemplo, se corrigió un día anterior al retiro).">
+            <form action={liquidar.bind(null, e.id)} className="flex flex-wrap items-center gap-3">
+              <p className="text-sm">
+                Saldo actual: <strong>{saldo}</strong> puntos.{' '}
+                <Link href={`/puntos/${e.id}`} className="text-marca underline">Ver movimientos</Link>
+              </p>
+              <BotonPrimario pendiente="Liquidando…">Liquidar saldo</BotonPrimario>
+            </form>
+          </Seccion>
+        ) : null}
         <SeccionRetiro ficha={ficha} hoy={hoy} />
       </div>
     </div>

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { Etiqueta, Seccion } from '@/components/panel/ui';
 import { armarJornadas } from '@/lib/asistencia/jornadas';
 import { ETIQUETA_LLEGADA, horaBogota } from '@/lib/asistencia/llegada';
-import { marcacionesDelDia, marcacionesEnRevision, sinMarcar, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
+import { asistenciaDelDia } from '@/lib/asistencia/por-obra';
+import { esperadosDelDia, marcacionesDelDia, marcacionesEnRevision, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
 import { esFechaValida, formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { BotonesRevision, Foto } from './revision';
@@ -70,10 +71,11 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
   const fecha = pedida && esFechaValida(pedida) && pedida <= hoy ? pedida : hoy;
   const soloRevision = revision === '1';
 
-  const { marcaciones, obras } = await marcacionesDelDia(fecha);
+  const [{ marcaciones, obras }, { esperados, opcional }] = await Promise.all([marcacionesDelDia(fecha), esperadosDelDia(fecha)]);
   const urls = await urlsFirmadas('marcaciones', marcaciones.map((m) => m.foto_path).filter((p): p is string => Boolean(p)));
   const conMarcacion = new Set(marcaciones.filter((m) => m.estado !== 'rechazada').map((m) => m.empleado_id));
-  const faltan = await sinMarcar(fecha, conMarcacion);
+  const { obras: grupos, noAsistieron, conPermiso } = asistenciaDelDia(marcaciones, obras, esperados);
+  const faltan = noAsistieron.length;
   const enRevision = marcaciones.filter((m) => m.estado === 'en_revision').length;
   const rechazadas = marcaciones.filter((m) => m.estado === 'rechazada');
 
@@ -104,54 +106,95 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
           <p className={`mt-1 text-2xl font-semibold ${enRevision ? 'text-amber-700' : 'text-tinta'}`}>{enRevision}</p>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-          <p className="text-sm text-neutral-500">Asignados sin marcar</p>
-          <p className={`mt-1 text-2xl font-semibold ${faltan.length ? 'text-red-700' : 'text-tinta'}`}>{faltan.length}</p>
+          <p className="text-sm text-neutral-500">{opcional ? 'No vinieron (día opcional)' : 'No asistieron'}</p>
+          <p className={`mt-1 text-2xl font-semibold ${faltan && !opcional ? 'text-red-700' : 'text-tinta'}`}>{faltan}</p>
         </div>
       </div>
 
       <div className="mt-6 flex flex-col gap-5">
-        {obras.length === 0 ? <p className="text-sm text-neutral-500">Nadie marcó este día.</p> : null}
-        {obras.map((obra) => {
-          const delaObra = marcaciones.filter((m) => m.proyecto_id === obra.id);
-          const jornadas = armarJornadas(delaObra, obra).filter((j) => !soloRevision || j.enRevision);
-          if (jornadas.length === 0) return null;
+        {grupos.length === 0 ? <p className="text-sm text-neutral-500">Nadie ha marcado en ninguna obra este día.</p> : null}
+        {grupos.map((g) => {
+          const jornadas = armarJornadas(g.marcaciones, g.obra).filter((j) => !soloRevision || j.enRevision);
+          if (soloRevision && jornadas.length === 0) return null;
           return (
-            <Seccion key={obra.id} titulo={obra.nombre} descripcion={`Entrada ${obra.hora_entrada}`}>
+            <Seccion key={g.obra.id} titulo={g.obra.nombre} descripcion={`Entrada ${g.obra.hora_entrada} · llegaron ${g.llegaron}`}>
+              {jornadas.length === 0 ? (
+                <p className="text-sm text-neutral-500">Solo hay marcaciones rechazadas en esta obra.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="text-xs uppercase tracking-wide text-neutral-500">
+                      <tr>
+                        <th className="py-2 pr-4 font-medium">Empleado</th>
+                        <th className="py-2 pr-4 font-medium">Entrada</th>
+                        <th className="py-2 pr-4 font-medium">Llegada</th>
+                        <th className="py-2 pr-4 font-medium">Salida</th>
+                        <th className="py-2 text-right font-medium">Horas</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100">
+                      {jornadas.map((j) => (
+                        <tr key={j.empleado_id}>
+                          <td className="py-2 pr-4 font-medium">{j.nombre}</td>
+                          <td className="py-2 pr-4"><Celda m={j.entrada} urls={urls} /></td>
+                          <td className="py-2 pr-4">{j.llegada ? <Etiqueta color={COLOR_LLEGADA[j.llegada]}>{ETIQUETA_LLEGADA[j.llegada]}</Etiqueta> : null}</td>
+                          <td className="py-2 pr-4">{j.sinSalida && fecha < hoy ? <Etiqueta color="rojo">Sin salida</Etiqueta> : <Celda m={j.salida} urls={urls} />}</td>
+                          <td className="py-2 text-right tabular-nums">{j.horas ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Seccion>
+          );
+        })}
+
+        {!soloRevision && (noAsistieron.length > 0 || conPermiso.length > 0) ? (
+          <Seccion
+            titulo={`${opcional ? 'No vinieron' : 'No asistieron'} (${noAsistieron.length})`}
+            descripcion={
+              opcional
+                ? 'Domingo o festivo: venir es opcional, no es falta.'
+                : 'Empleados activos que no marcaron en ninguna obra este día. Los que tienen permiso aprobado van aparte.'
+            }
+          >
+            {noAsistieron.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase tracking-wide text-neutral-500">
                     <tr>
                       <th className="py-2 pr-4 font-medium">Empleado</th>
-                      <th className="py-2 pr-4 font-medium">Entrada</th>
-                      <th className="py-2 pr-4 font-medium">Llegada</th>
-                      <th className="py-2 pr-4 font-medium">Salida</th>
-                      <th className="py-2 text-right font-medium">Horas</th>
+                      <th className="py-2 font-medium">Estado</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {jornadas.map((j) => (
-                      <tr key={j.empleado_id}>
-                        <td className="py-2 pr-4 font-medium">{j.nombre}</td>
-                        <td className="py-2 pr-4"><Celda m={j.entrada} urls={urls} /></td>
-                        <td className="py-2 pr-4">{j.llegada ? <Etiqueta color={COLOR_LLEGADA[j.llegada]}>{ETIQUETA_LLEGADA[j.llegada]}</Etiqueta> : null}</td>
-                        <td className="py-2 pr-4">{j.sinSalida && fecha < hoy ? <Etiqueta color="rojo">Sin salida</Etiqueta> : <Celda m={j.salida} urls={urls} />}</td>
-                        <td className="py-2 text-right tabular-nums">{j.horas ?? '—'}</td>
+                    {noAsistieron.map((p) => (
+                      <tr key={p.empleado_id}>
+                        <td className="py-2 pr-4 font-medium">
+                          <a href={`/empleados/${p.empleado_id}`} className="hover:underline">{p.nombre}</a>
+                        </td>
+                        <td className="py-2">{opcional ? <Etiqueta>Día opcional</Etiqueta> : <Etiqueta color="rojo">No marcó</Etiqueta>}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </Seccion>
-          );
-        })}
-
-        {!soloRevision && faltan.length > 0 ? (
-          <Seccion titulo={`Asignados sin marcar (${faltan.length})`} descripcion="Estaban asignados a una obra este día y no tienen marcación válida.">
-            <ul className="grid gap-1 text-sm sm:grid-cols-2">
-              {faltan.map((f) => (
-                <li key={f.empleado_id}>{f.nombre} <span className="text-neutral-500">· {f.obra}</span></li>
-              ))}
-            </ul>
+            ) : (
+              <p className="text-sm text-neutral-500">Todos marcaron.</p>
+            )}
+            {conPermiso.length > 0 ? (
+              <div className="mt-4 border-t border-neutral-100 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-marca">Con permiso ({conPermiso.length})</p>
+                <ul className="mt-2 flex flex-col gap-1 text-sm">
+                  {conPermiso.map((p) => (
+                    <li key={p.empleado_id}>
+                      <span className="font-medium">{p.nombre}</span> <span className="text-neutral-500">· {p.motivo}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Seccion>
         ) : null}
 

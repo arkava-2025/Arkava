@@ -11,8 +11,8 @@ export type CategoriaGuia = 'acceso' | 'personas' | 'obras' | 'asistencia' | 'av
 /** Temas para navegar la guía por funcionalidad, cruzando los tres portales. */
 export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: string }[] = [
   { id: 'acceso', titulo: 'Entrar y seguridad', descripcion: 'Cómo entra cada quien a su portal y qué protege su cuenta.' },
-  { id: 'personas', titulo: 'Empleados y PIN', descripcion: 'Fichas, tarifas, contratos, PIN, horarios especiales y retiros.' },
-  { id: 'obras', titulo: 'Obras y equipos', descripcion: 'Crear obras, su horario, asignar el equipo y el encargado.' },
+  { id: 'personas', titulo: 'Empleados y PIN', descripcion: 'Fichas, tarifas, contratos, PIN, horarios especiales, permisos, llamados, alertas y retiros.' },
+  { id: 'obras', titulo: 'Obras y equipos', descripcion: 'Crear obras, su horario y nombrar al encargado.' },
   { id: 'asistencia', titulo: 'Asistencia y tablets', descripcion: 'Preparar la tablet, marcar entrada y salida, y revisar la asistencia.' },
   { id: 'avances', titulo: 'Avances, destajo y novedades', descripcion: 'Actividades y valores, lo que reporta el encargado y cómo se mide.' },
   { id: 'configuracion', titulo: 'Calendario y configuración', descripcion: 'Festivos y ajustes generales.' },
@@ -41,7 +41,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos'];
+export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -114,7 +114,7 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'Ficha del empleado → "Retirar empleado", con fecha y motivo.',
-          'Retirar no borra nada: cierra su contrato, su asignación a obra, su PIN y sus sesiones. El historial se conserva.',
+          'Retirar no borra nada: cierra su contrato, su asignación a obra, su PIN y sus sesiones, y liquida su saldo de puntos. El historial se conserva.',
           'Para reactivarlo: "Reactivar empleado". Vuelve sin contrato ni PIN: regístrale un contrato y genérale un PIN nuevo.',
         ],
       },
@@ -136,10 +136,12 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'equipo',
         categoria: 'obras',
-        titulo: 'Asignar el equipo y el encargado',
+        titulo: 'El encargado de cada obra',
         estado: 'disponible',
+        intro: 'No hace falta asignar a los trabajadores: cada uno llega a la obra que sabe y marca en esa tablet. La obra del día es donde marcó.',
         pasos: [
-          'Ficha de la obra → "Asignar empleado". El selector muestra en qué obra está hoy cada persona.',
+          'Lo que sí se asigna es el encargado: ficha de la obra → "Asignar empleado" con rol Encargado. Solo él puede entrar al modo encargado de esa tablet y reportar avances.',
+          'También puedes asignar trabajadores si quieres llevar el registro de quién va a cada obra (aparecen en la ficha), pero no es necesario para marcar ni para los puntos.',
           'Elige la fecha desde la que trabaja ahí y el rol (trabajador o encargado). Si estaba en otra obra, esa se cierra sola el día anterior.',
           'Una persona está en una sola obra por día y cada obra tiene un solo encargado. Si las fechas chocan, el sistema avisa.',
           'Una asignación a futuro aparece en "Programadas" y se puede cancelar. Para sacar a alguien de la obra usa "Terminar" con su último día.',
@@ -191,8 +193,9 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Revisar la asistencia del día',
         estado: 'disponible',
         pasos: [
-          'Asistencia: elige la fecha. Arriba ves cuántos marcaron, cuántas marcaciones están en revisión y quiénes estaban asignados y no marcaron.',
-          'Por obra: entrada, estado de llegada, salida y horas de cada persona, con la foto de cada marcación (tócala para ampliarla).',
+          'Asistencia: elige la fecha. Arriba ves cuántos marcaron, cuántas marcaciones están en revisión y cuántos no asistieron.',
+          'Una sección por obra con quienes llegaron a ella (a tiempo o tarde): entrada, estado de llegada, salida y horas, con la foto de cada marcación (tócala para ampliarla). La obra es donde marcó cada uno.',
+          'Debajo de las obras, la tabla general "No asistieron": empleados activos que no marcaron en ninguna obra; los que tenían permiso aprobado van aparte. En domingos y festivos aparece como día opcional (no es falta).',
           'Las hechas sin internet aparecen "en revisión": mira la foto y pulsa Aprobar o Rechazar. Al rechazar una, las demás del día se reordenan (la más temprana queda como entrada).',
           'Si alguien no marcó salida, aparece "Sin salida" desde el día siguiente.',
           'Una rechazada por error se puede volver a aprobar desde la lista de rechazadas.',
@@ -210,6 +213,7 @@ export const GUIA: PortalGuia[] = [
           'Mide en obra y pulsa "Medir" con la cantidad real. Si coincide exactamente queda "Medido"; cualquier diferencia queda marcada ("Reportó de más" en rojo, "de menos" en ámbar).',
           'Si el trabajo no se hizo o quedó mal, "Rechazar" con el motivo: no se paga.',
           'Al final está la precisión de cada encargado: cuántos avances coincidieron y cuántas veces reportó de más.',
+          'Si se mide menos de lo reportado, el sistema propone un llamado de atención al encargado ("Avance reportado de más"). Si vuelves a medir y coincide, el llamado se retira solo.',
         ],
         enlaces: [{ texto: 'Avances', ruta: '/avances' }],
       },
@@ -239,8 +243,24 @@ export const GUIA: PortalGuia[] = [
           'Cambiar el horario de una obra o el valor de una regla aplica desde el siguiente cierre; los días ya cerrados no cambian.',
           'Puntos muestra el saldo de cada empleado, cuánto vale hoy con la escala y el pasivo total. Al entrar a un empleado ves sus movimientos y puedes hacer un ajuste manual con motivo (bonos o correcciones).',
           'Antes de la fecha de arranque oficial todo queda en modo prueba: tú lo ves, al empleado no le cuenta. Configúrala en Puntos → Arranque oficial (hoy o una fecha futura).',
+          'Los puntos vencen el 31 de diciembre. En noviembre y diciembre el inicio y Puntos lo avisan. El 1 de enero el sistema deja los saldos en cero y registra cuánto valía lo que venció; si después se corrige un día de diciembre, también vence esa diferencia.',
+          'Al retirar a un empleado su saldo se liquida solo, con su valor en pesos para la última nómina (un saldo negativo se cierra en cero). Si después cambia algo anterior al retiro, la ficha muestra "Puntos sin liquidar" para liquidarlo. Si el retiro fue un error y lo reactivas, sus puntos no vuelven solos: devuélvelos con un ajuste manual si la liquidación no se pagó.',
         ],
         enlaces: [{ texto: 'Puntos', ruta: '/puntos' }],
+      },
+      {
+        id: 'alertas',
+        categoria: 'personas',
+        titulo: 'Alertas',
+        estado: 'disponible',
+        intro: 'Avisan cuando algo se repite en el mismo mes, para actuar antes de que sea costumbre.',
+        pasos: [
+          'Cada noche el sistema cuenta por empleado y por mes: tardanzas (desde 5), ausencias (desde 3), salidas sin marcar (desde 3) y avances reportados de más por el encargado (desde 2).',
+          'Al llegar al número aparece una alerta en Alertas → Nuevas y en el inicio. Si después baja (se justificó una ausencia, se aprobó una marcación), se retira sola; si vuelve a subir, reaparece.',
+          'Márcala como vista o, cuando hagas algo (hablar con la persona, emitir un llamado), como atendida con una nota.',
+          'En Alertas → Reglas cambias desde cuántas veces aparece cada alerta o la desactivas.',
+        ],
+        enlaces: [{ texto: 'Alertas', ruta: '/alertas' }],
       },
       {
         id: 'permisos',
@@ -259,9 +279,18 @@ export const GUIA: PortalGuia[] = [
         id: 'llamados',
         categoria: 'personas',
         titulo: 'Llamados de atención',
-        estado: 'proximamente',
-        fase: 'F3b',
-        pasos: ['El cierre propondrá los llamados (tardanza después de 7:30, sin salida, salida temprana, ausencia y avance inflado) para que los emitas como memorando en PDF.'],
+        estado: 'disponible',
+        intro: 'El sistema propone llamados; tú decides cuáles se emiten. Ninguno le llega al empleado sin que lo emitas.',
+        pasos: [
+          'Cada noche el cierre propone llamados por: llegar después del último corte (7:30), no marcar salida, salir antes sin permiso y faltar sin permiso. Al medir un avance con menos de lo reportado, propone uno al encargado.',
+          'Llamados → Pendientes: entra a cada uno. Si estaba justificado, anúlalo con el motivo. Si no, revisa el texto (es lo que dirá el memorando; puedes corregirlo) y pulsa "Emitir memorando (PDF)".',
+          'Imprime el memorando, hazlo firmar y márcalo como firmado. Puedes subir la foto o el escaneo del firmado (opcional).',
+          'Si el día se corrige (apruebas una marcación o registras un permiso), el llamado pendiente se retira solo. Los emitidos y firmados no cambian, pero quedan marcados "Hecho corregido" (también en el inicio) para que decidas si anulas el emitido.',
+          'Para hechos que el sistema no detecta, crea un llamado manual con la fecha, el motivo y qué pasó.',
+          'Configura en Llamados quién firma los memorandos. El formato es provisional hasta tener la plantilla de Arkava.',
+          'La ficha de cada empleado muestra sus llamados.',
+        ],
+        enlaces: [{ texto: 'Llamados', ruta: '/llamados' }],
       },
     ],
   },
@@ -291,10 +320,10 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Marcar entrada y salida',
         estado: 'disponible',
         pasos: [
-          'La pantalla muestra a quienes están asignados hoy a esa obra. Cada uno toca su nombre.',
+          'La pantalla muestra a todos los empleados activos (primero el encargado de la obra y quienes ya marcaron ahí). Cada uno busca y toca su nombre.',
           'Escribe su PIN de 4 dígitos. Al cuarto dígito la tablet toma la foto y registra.',
           'La primera marcación del día es la entrada y la segunda la salida. Una tercera no se permite.',
-          'La pantalla confirma, por ejemplo "Entrada 06:58" y debajo el nombre y "A tiempo". Si alguien no aparece en la lista, no está asignado hoy a esa obra: asígnalo desde admin y en máximo 5 minutos aparece en la tablet (o recárgala).',
+          'La pantalla confirma, por ejemplo "Entrada 06:58" y debajo el nombre y "A tiempo". Si alguien no aparece, no está activo o es nuevo: revisa su ficha en admin; en máximo 5 minutos aparece en la tablet (o recárgala).',
         ],
       },
       {
@@ -320,7 +349,7 @@ export const GUIA: PortalGuia[] = [
         pasos: [
           'Si la tablet detecta que no hay red, lo indica arriba ("Sin conexión") y sigue funcionando. Si hay WiFi pero el internet no responde, la marcación se guarda igual automáticamente.',
           'Se toca el nombre y luego "Tomar foto y marcar". Sin internet no se pide PIN.',
-          'La marcación queda guardada en la tablet y se envía sola cuando vuelve la red. Arriba se ve cuántas faltan por enviar. Si alguna no se puede registrar (por ejemplo, la persona no estaba asignada ese día), la tablet muestra un aviso con el nombre y el motivo.',
+          'La marcación queda guardada en la tablet y se envía sola cuando vuelve la red. Arriba se ve cuántas faltan por enviar. Si alguna no se puede registrar (por ejemplo, la persona ya no estaba activa), la tablet muestra un aviso con el nombre y el motivo.',
           'Esas marcaciones quedan en revisión: administración las confirma con la foto.',
         ],
       },
@@ -356,20 +385,32 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'El empleado abre somos.arkava.com.co en su celular y entra con su cédula y el mismo PIN que usa en la tablet.',
+          'La primera vez, con el PIN temporal que le dio administración, el portal le pide elegir uno propio de 4 dígitos (no vale 1234, 0000 ni el final de su cédula). Es el mismo PIN de la tablet.',
+          'Después puede cambiarlo en "Mi PIN" escribiendo el actual. Cambiarlo cierra su sesión en otros celulares.',
           'La sesión dura 30 días en ese celular.',
-          'Si olvidó el PIN o quedó bloqueado, administración le genera uno nuevo desde su ficha.',
+          'Si olvidó el PIN o quedó bloqueado, administración le genera uno nuevo (temporal) desde su ficha.',
         ],
       },
       {
-        id: 'portal',
+        id: 'consultar',
         categoria: 'puntos',
-        titulo: 'Puntos, canjes y solicitudes',
-        estado: 'proximamente',
-        fase: 'F4',
+        titulo: 'Qué ve el empleado',
+        estado: 'disponible',
         pasos: [
-          'Verá su saldo de puntos y cuánto vale en pesos, su historial, sus jornadas y sus llamados de atención.',
-          'Podrá canjear puntos y pedir permisos, préstamos (adelantos sin interés) y reportar incapacidades. Administración aprueba desde el panel.',
+          'Inicio: su saldo de puntos, cuánto vale hoy en pesos, una barra con los tres tramos ($150, $300 y $500 por punto) y cuántos puntos le faltan para el siguiente; su semana y cuántos llamados tiene.',
+          'Puntos: cómo se ganan y su historial explicado día por día ("Llegaste a tiempo y marcaste la salida: +10"). Las correcciones no se muestran: solo el resultado de cada día.',
+          'Jornadas: entrada y salida de los últimos 45 días, ausencias y marcaciones que esperan revisión.',
+          'Llamados: solo los que administración emitió o firmó, con su PDF. Los pendientes y los anulados no los ve.',
+          'Mientras no haya fecha de arranque de los puntos ve el aviso "los puntos aún no cuentan"; en noviembre y diciembre, el de vencimiento.',
         ],
+      },
+      {
+        id: 'solicitudes',
+        categoria: 'puntos',
+        titulo: 'Canjes y solicitudes',
+        estado: 'proximamente',
+        fase: 'F4b–F4c',
+        pasos: ['Podrá canjear puntos y pedir permisos, préstamos (adelantos sin interés) y reportar incapacidades. Administración aprueba desde el panel.'],
       },
     ],
   },
@@ -382,7 +423,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   },
   {
     pregunta: 'En la tablet alguien no aparece en la lista',
-    respuesta: 'No está asignado hoy a esa obra. Entra a la ficha de la obra → "Asignar empleado" con la fecha de hoy.',
+    respuesta: 'La tablet muestra a todos los empleados activos; usa el buscador. Si no aparece, revisa en admin que esté activo (o que ya esté creado) y recarga la tablet.',
   },
   {
     pregunta: 'Asigné a alguien a la obra equivocada',
@@ -392,7 +433,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   {
     pregunta: '¿Cómo se ganan y se pierden puntos?',
     respuesta:
-      'Llegar hasta las 7:10 y marcar la salida suma 10 puntos. De 7:10 a 7:20 no suma ni resta. De 7:20 a 7:30 resta un punto por minuto. Después de las 7:30 resta 10 (tope por confirmar) y hay llamado de atención. No marcar salida hace perder los 10 del día. Domingos y festivos suman si trabaja a tiempo y nunca restan. Los puntos vencen el 31 de diciembre.',
+      'Llegar hasta las 7:10 y marcar la salida suma 10 puntos. De 7:10 a 7:20 no suma ni resta. De 7:20 a 7:30 resta un punto por minuto. Después de las 7:30 resta 10 (el tope) y se propone un llamado de atención. No marcar salida hace perder los 10 del día. Domingos y festivos suman si trabaja a tiempo y nunca restan. Los puntos vencen el 31 de diciembre.',
   },
   {
     pregunta: 'El encargado no puede entrar al modo encargado',

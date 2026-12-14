@@ -1,12 +1,23 @@
 import Link from 'next/link';
+import { contarAlertas } from '@/lib/db/alertas';
 import { listarEmpleados } from '@/lib/db/empleados';
+import { contarHechoCorregido, contarPorEstado } from '@/lib/db/llamados';
 import { contarPendientes } from '@/lib/db/revision';
+import { hoyBogota } from '@/lib/fechas';
+import { avisoVencimiento } from '@/lib/reglas/calendario';
 import { ETIQUETAS, TIPOS_PAGO } from '@/lib/empleados/tipos';
 import { requireAdmin } from '@/lib/guardias';
 
 export default async function InicioAdmin() {
   const admin = await requireAdmin();
-  const [empleados, pendientes] = await Promise.all([listarEmpleados(), contarPendientes()]);
+  const [empleados, pendientes, alertas, llamados, corregidos] = await Promise.all([
+    listarEmpleados(),
+    contarPendientes(),
+    contarAlertas(),
+    contarPorEstado(),
+    contarHechoCorregido(),
+  ]);
+  const vence = avisoVencimiento(hoyBogota());
   const activos = empleados.filter((e) => e.estado === 'activo');
 
   return (
@@ -14,21 +25,31 @@ export default async function InicioAdmin() {
       <h1 className="text-2xl font-semibold text-tinta">Hola, {admin.nombre.split(' ')[0]}</h1>
       <p className="mt-1 text-sm text-neutral-500">Resumen del equipo de Arkava.</p>
 
+      {vence ? (
+        <Link href="/puntos" className="mt-4 block rounded-xl border border-marca-pastel/40 bg-suave px-4 py-3 text-sm text-marca hover:underline">
+          <strong>Los puntos de {vence.anio} vencen el 31 de diciembre</strong>
+          {vence.dias > 0 ? ` (faltan ${vence.dias} días)` : ' (hoy)'}. Lo que no se canjee queda en cero el 1 de enero.
+        </Link>
+      ) : null}
+
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {(
           [
             ['/asistencia?revision=1', 'Marcaciones en revisión', pendientes.marcaciones],
             ['/avances', 'Avances por medir', pendientes.avances],
             ['/novedades', 'Novedades abiertas', pendientes.novedades],
+            ['/alertas', 'Alertas nuevas', alertas.nueva],
+            ['/llamados', 'Llamados por revisar', llamados.pendiente],
+            ...(corregidos ? ([['/llamados?estado=emitido', 'Llamados emitidos con el hecho corregido', corregidos]] as const) : []),
           ] as const
         ).map(([href, texto, n]) => (
           <Link
             key={href}
             href={href}
-            className={`rounded-2xl border p-5 transition hover:border-marca-pastel ${n ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-white'}`}
+            className={`rounded-2xl border p-5 transition hover:border-marca-pastel ${n ? 'border-marca-pastel bg-suave' : 'border-neutral-200 bg-white'}`}
           >
             <p className="text-sm text-neutral-600">{texto}</p>
-            <p className={`mt-2 text-3xl font-semibold ${n ? 'text-amber-800' : 'text-tinta'}`}>{n}</p>
+            <p className={`mt-2 text-3xl font-semibold ${n ? 'text-marca' : 'text-tinta'}`}>{n}</p>
           </Link>
         ))}
       </div>

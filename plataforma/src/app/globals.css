@@ -5,7 +5,8 @@
   --color-marca: #2E483E;
   --color-marca-claro: #546758;
   --color-marca-pastel: #82A198;
-  --color-crema: #F9F6E7;
+  /* Verde casi blanco para resaltar (antes crema): la marca combina verde y blanco. */
+  --color-suave: #EEF3F0;
   --color-tinta: #1E1A1B;
 }
 

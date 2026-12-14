@@ -1,10 +1,18 @@
 import { randomInt } from 'node:crypto';
 
-/** PINs que cualquiera probaría primero. */
-const PREDECIBLES = new Set(['1234', '4321', '0123', '9876', '2580', '0852']);
+/** PINs que cualquiera probaría primero (además de las secuencias). */
+const PREDECIBLES = new Set(['2580', '0852', '1212', '1004', '2000']);
 
-const esPredecible = (pin: string, documento: string): boolean =>
-  PREDECIBLES.has(pin) || /^(\d)\1{3}$/.test(pin) || pin === documento.slice(-4);
+/** 0123…6789 y al revés. */
+const esSecuencia = (pin: string): boolean => {
+  const d = [...pin].map(Number);
+  const paso = d[1] - d[0];
+  return Math.abs(paso) === 1 && d.every((x, i) => i === 0 || x - d[i - 1] === paso);
+};
+
+/** Mismas reglas para el PIN que genera admin y el que elige el empleado. */
+export const esPredecible = (pin: string, documento: string): boolean =>
+  PREDECIBLES.has(pin) || esSecuencia(pin) || /^(\d)\1{3}$/.test(pin) || pin === documento.slice(-4);
 
 /**
  * PIN de 4 dígitos que genera admin para entregar al empleado. Nunca sale de

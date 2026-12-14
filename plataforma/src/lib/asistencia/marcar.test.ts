@@ -9,7 +9,7 @@ const FOTO = new Uint8Array(30_000);
 const deps = (cambios: Partial<DepsMarcacion> = {}): DepsMarcacion => ({
   dispositivo: { id: 'd1', proyecto_id: 'p1' },
   proyecto: { hora_entrada: '07:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 },
-  asignadoHoy: vi.fn(async () => true),
+  esActivo: vi.fn(async () => true),
   buscarPinHash: vi.fn(async () => 'hash'),
   verificar: vi.fn(async (pin: string) => pin === '4821'),
   reservarIntento: vi.fn(async () => true),
@@ -47,10 +47,10 @@ describe('procesarMarcacion', () => {
     expect((await procesarMarcacion(entrada({ foto: new Uint8Array(300_000) }), deps())).status).toBe(400);
   });
 
-  it('quien no está asignado hoy a la obra no marca (y no gasta intentos de PIN)', async () => {
-    const d = deps({ asignadoHoy: vi.fn(async () => false) });
+  it('cualquier empleado activo marca en cualquier obra; uno inactivo o retirado no (y no gasta intentos de PIN)', async () => {
+    const d = deps({ esActivo: vi.fn(async () => false) });
     const r = await procesarMarcacion(entrada(), d);
-    expect(r).toMatchObject({ status: 403, cuerpo: { error: 'No estás asignado a esta obra hoy.' } });
+    expect(r).toMatchObject({ status: 403, cuerpo: { error: 'Esta persona no está activa. Habla con administración.' } });
     expect(d.reservarIntento).not.toHaveBeenCalled();
   });
 
@@ -86,7 +86,7 @@ describe('procesarMarcacion', () => {
     const r = await procesarMarcacion(entrada({ pin: undefined, offline: true, horaDispositivo: '2027-01-31T12:00:00Z' }), d);
     expect(r.status).toBe(200);
     expect(d.verificar).not.toHaveBeenCalled();
-    expect(d.asignadoHoy).toHaveBeenCalledWith(EMPLEADO, 'p1', '2027-01-31');
+    expect(d.esActivo).toHaveBeenCalledWith(EMPLEADO);
     expect(d.registrar).toHaveBeenCalledWith(expect.objectContaining({ offline: true }));
   });
 
@@ -98,7 +98,6 @@ describe('procesarMarcacion', () => {
       d,
     );
     expect(r.status).toBe(200);
-    expect(d.asignadoHoy).toHaveBeenCalledWith(EMPLEADO, OTRA, '2027-01-31');
     expect(d.registrar).toHaveBeenCalledWith(expect.objectContaining({ proyectoId: OTRA }));
   });
 

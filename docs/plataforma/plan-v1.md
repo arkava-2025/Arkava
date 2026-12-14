@@ -70,7 +70,15 @@ Se parte en tres entregas:
 
 **Listo cuando:** al día siguiente, admin ve puntos, novedades y memorandos pendientes sin digitar nada.
 
-**F3a — Motor y puntos** (2026-12-12, rama `feat/plataforma-f3`, plan [`../superpowers/plans/2026-12-12-plataforma-f3a-motor.md`](../superpowers/plans/2026-12-12-plataforma-f3a-motor.md)): cierre diario de los últimos 7 días, puntos idempotentes con reversos, tope y modo prueba, novedades automáticas, permisos, hora del sábado, pantallas de Puntos y Permisos. Siguen F3b (llamados) y F3c (alertas, vencimiento, retiro, limpieza).
+**F3a — Motor y puntos** (2026-12-12, rama `feat/plataforma-f3`, plan [`../superpowers/plans/2026-12-12-plataforma-f3a-motor.md`](../superpowers/plans/2026-12-12-plataforma-f3a-motor.md)): cierre diario de los últimos 7 días, puntos idempotentes con reversos, tope y modo prueba, novedades automáticas, permisos, hora del sábado, pantallas de Puntos y Permisos. 
+
+**F3b — Llamados de atención** (2026-12-13, rama `feat/plataforma-f3b`, plan [`../superpowers/plans/2026-12-13-plataforma-f3b-llamados.md`](../superpowers/plans/2026-12-13-plataforma-f3b-llamados.md)): el cierre y la medición de avances proponen llamados; admin los emite como memorando PDF provisional, los marca firmados (con foto opcional) o los anula, y crea llamados manuales. 
+
+**F3c — Alertas, vencimiento, retiro y limpieza** (2026-12-13, rama `feat/plataforma-f3c`, plan [`../superpowers/plans/2026-12-13-plataforma-f3c-alertas.md`](../superpowers/plans/2026-12-13-plataforma-f3c-alertas.md)): alertas mensuales con umbral editable que se crean, retiran y reabren solas; llamados emitidos marcados si su hecho se corrige; liquidación de puntos al retiro; vencimiento anual en enero por fecha contable; limpieza de fotos de más de 90 días; cierre nocturno por pasos independientes. Con esto la Fase 3 queda completa en código.
+
+## Ensayo del piloto con datos de prueba (2026-12-13)
+
+`pnpm prueba:sembrar` (en `plataforma/`) carga 2 obras "PRUEBA …" y 30 empleados ficticios (cédulas 999000001–999000030, PIN 1234) con 4 semanas de historia (16 nov – 12 dic 2026) y perfiles: puntuales, tardes leves y graves, sin salida, ausentes, salida temprana, permisos, horario especial, domingos y festivos, sin internet, saldo en el tope y un retiro; corre el cierre día por día. `pnpm prueba:verificar` comprueba 69 resultados esperados con cuentas hechas a mano (recién sembrado). `pnpm prueba:limpiar` borra todo lo de prueba (filas, fotos, PDF, auditoría) y deja la configuración inicial; **correrlo antes de cargar la data real**.
 
 ## Fase 4 — Somos Arkava
 **Objetivo:** el empleado ve su información y pide cosas.
@@ -82,6 +90,8 @@ Se parte en tres entregas:
 - Admin: bandeja de aprobaciones, catálogo de premios con fotos, canjes, pasivo de puntos.
 
 **Listo cuando:** un empleado entra desde su celular, ve sus puntos y solicita un permiso que admin aprueba.
+
+**F4a — Consultar** (2026-12-14, rama `feat/plataforma-f4a`, plan [`../superpowers/plans/2026-12-14-plataforma-f4a-somos-consulta.md`](../superpowers/plans/2026-12-14-plataforma-f4a-somos-consulta.md)): cambio obligatorio del PIN temporal en el primer ingreso y cambio voluntario; inicio con saldo, valor, barra de tramos y avisos; historial de puntos explicado; jornadas de 45 días; llamados emitidos o firmados con su PDF. Siguen F4b (solicitudes) y F4c (premios y canjes), que necesitan reglas de Arkava.
 
 ## Fase 5 — Salida a todas las obras
 - Tablets en las 4 obras, capacitación de encargados y empleados.

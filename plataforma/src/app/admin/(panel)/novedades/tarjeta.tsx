@@ -47,7 +47,7 @@ export const TarjetaNovedad = ({ n, urls }: { n: NovedadAdmin; urls: Record<stri
       {n.resolucion ? <p className="mt-2 text-sm text-neutral-600">Resolución: {n.resolucion}</p> : null}
       {n.estado === 'abierta' || n.estado === 'en_revision' ? (
         abierto ? (
-          <form action={accion} className="mt-3 grid gap-3 rounded-xl bg-crema/60 p-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
+          <form action={accion} className="mt-3 grid gap-3 rounded-xl bg-suave/60 p-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
             <CampoSelect etiqueta="Resultado" name="estado" opciones={[['resuelta', 'Resuelta'], ['descartada', 'Descartada']]} defaultValue="resuelta" />
             <CampoTexto etiqueta="¿Cómo se resolvió?" name="resolucion" required />
             <div className="flex gap-2">

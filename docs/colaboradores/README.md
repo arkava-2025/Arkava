@@ -1,6 +1,6 @@
 # Colaboradores
 
-> **Estado:** en definición. Aún no existe código. Ver [VISION-2027](../VISION-2027.md).
+> **Estado:** F4a construida (consultar puntos, jornadas y llamados; cambio de PIN). Solicitudes y canjes en definición. Ver [VISION-2027](../VISION-2027.md).
 
 Espacio para las personas que trabajan con Arkava.
 
@@ -28,4 +28,6 @@ Datos en Supabase (ver [VISION-2027](../VISION-2027.md#stack)).
 _Qué datos comparte con la web, admin, colaboradores y encargado._
 
 ## 6. Pendientes y decisiones abiertas
--
+- **Adelantos (F4b):** monto máximo y cada cuánto se pueden pedir.
+- **Canjes (F4c):** fechas exactas de los cortes (¿marzo, junio y diciembre?) y cuántos días dura cada ventana; catálogo de premios; si el bono en dinero se paga en la nómina siguiente.
+- **Decidido en F4a (2026-12-14):** el empleado solo ve llamados emitidos o firmados; el historial muestra el neto de cada día (sin las correcciones internas); el PIN temporal se cambia obligatoriamente en el primer ingreso.

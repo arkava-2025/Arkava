@@ -6,8 +6,12 @@ import { horaBogota } from '@/lib/asistencia/llegada';
 import type { EntradaDia, ObraHorario, TipoPermiso } from './jornada';
 
 export interface DatosCierre {
-  asignaciones: { empleado_id: string; proyecto_id: string; desde: string; hasta: string | null }[];
-  marcaciones: { empleado_id: string; fecha: string; tipo: 'entrada' | 'salida'; hora: string; estado: string }[];
+  /**
+   * Empleados vinculados (no inactivos). No hay asignación previa: cada uno llega
+   * a la obra que sabe y la obra del día es donde marcó.
+   */
+  empleados: { id: string; fecha_ingreso: string | null; fecha_retiro: string | null }[];
+  marcaciones: { empleado_id: string; proyecto_id: string; fecha: string; tipo: 'entrada' | 'salida'; hora: string; estado: string }[];
   festivos: string[];
   especiales: { empleado_id: string; dias_semana: number[]; hora_entrada: string | null; hora_salida: string | null; desde: string; hasta: string | null }[];
   /** Solo permisos aprobados. */
@@ -20,7 +24,8 @@ export interface DatosCierre {
 export interface DiaAEvaluar {
   empleado: string;
   fecha: string;
-  proyecto: string;
+  /** Obra donde marcó; null si no marcó en ninguna (ausencia). */
+  proyecto: string | null;
   prueba: boolean;
   entrada: EntradaDia;
 }
@@ -32,27 +37,31 @@ export const diaSemanaIso = (fecha: string): number => {
 
 const cubre = (desde: string, hasta: string | null, fecha: string) => desde <= fecha && (hasta === null || hasta >= fecha);
 
+/** Sin marcación no hay obra: el horario no importa (una ausencia no depende de la hora). */
+const OBRA_POR_DEFECTO: ObraHorario = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 };
+
 export const armarDias = (fechas: string[], d: DatosCierre): DiaAEvaluar[] => {
   const festivos = new Set(d.festivos);
   const dias: DiaAEvaluar[] = [];
   for (const fecha of fechas) {
     const diaSemana = diaSemanaIso(fecha);
-    for (const a of d.asignaciones.filter((x) => cubre(x.desde, x.hasta, fecha))) {
-      const obra = d.obras[a.proyecto_id];
-      if (!obra) continue;
-      const marcas = d.marcaciones.filter((m) => m.empleado_id === a.empleado_id && m.fecha === fecha);
+    // Vinculado ese día: desde su ingreso hasta el día de su retiro (inclusive).
+    for (const e of d.empleados.filter((x) => cubre(x.fecha_ingreso ?? '0000-01-01', x.fecha_retiro, fecha))) {
+      const marcas = d.marcaciones.filter((m) => m.empleado_id === e.id && m.fecha === fecha);
       // Un día con marcaciones sin revisar no se toca: se evalúa cuando admin las apruebe o rechace.
       if (marcas.some((m) => m.estado === 'en_revision')) continue;
       const validas = marcas.filter((m) => m.estado === 'valida');
       const especial = d.especiales
-        .filter((h) => h.empleado_id === a.empleado_id && h.dias_semana.includes(diaSemana) && cubre(h.desde, h.hasta, fecha))
+        .filter((h) => h.empleado_id === e.id && h.dias_semana.includes(diaSemana) && cubre(h.desde, h.hasta, fecha))
         .sort((x, y) => y.desde.localeCompare(x.desde))[0];
       const entrada = validas.find((m) => m.tipo === 'entrada');
       const salida = validas.find((m) => m.tipo === 'salida');
+      const proyecto = (entrada ?? validas[0])?.proyecto_id ?? null;
+      const obra = (proyecto && d.obras[proyecto]) || OBRA_POR_DEFECTO;
       dias.push({
-        empleado: a.empleado_id,
+        empleado: e.id,
         fecha,
-        proyecto: a.proyecto_id,
+        proyecto,
         prueba: d.arranque === null || fecha < d.arranque,
         entrada: {
           fecha,
@@ -61,7 +70,7 @@ export const armarDias = (fechas: string[], d: DatosCierre): DiaAEvaluar[] => {
           obra,
           especial: especial ? { hora_entrada: especial.hora_entrada, hora_salida: especial.hora_salida } : null,
           permisos: d.permisos
-            .filter((p) => p.empleado_id === a.empleado_id && p.fecha_inicio <= fecha && p.fecha_fin >= fecha)
+            .filter((p) => p.empleado_id === e.id && p.fecha_inicio <= fecha && p.fecha_fin >= fecha)
             .map((p) => ({ tipo: p.tipo, hora: p.hora?.slice(0, 5) ?? null })),
           entrada: entrada ? horaBogota(entrada.hora) : undefined,
           salida: salida ? horaBogota(salida.hora) : undefined,

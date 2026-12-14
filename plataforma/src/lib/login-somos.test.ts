@@ -9,6 +9,7 @@ const empleado = (cambios: Partial<EmpleadoFila> = {}): EmpleadoFila => ({
   apellidos: 'Gómez',
   estado: 'activo',
   pin_hash: 'hash-1234',
+  pin_temporal: false,
   sesion_version: 1,
   ...cambios,
 });

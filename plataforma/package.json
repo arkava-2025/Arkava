@@ -9,13 +9,17 @@
     "lint": "eslint",
     "test": "vitest run",
     "crear-admin": "tsx --env-file=.env.local scripts/crear-admin.mts",
-    "crear-dispositivo": "tsx --env-file=.env.local scripts/crear-dispositivo.mts"
+    "crear-dispositivo": "tsx --env-file=.env.local scripts/crear-dispositivo.mts",
+    "prueba:sembrar": "tsx --conditions=react-server --env-file=.env.local scripts/prueba/sembrar.mts",
+    "prueba:verificar": "tsx --conditions=react-server --env-file=.env.local scripts/prueba/verificar.mts",
+    "prueba:limpiar": "tsx --env-file=.env.local scripts/prueba/limpiar.mts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.3.1",
     "next": "16.4.6",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1"

@@ -698,10 +698,12 @@ describe('avances y novedades (F2b)', () => {
     await expect(avance(s, { pa: s.paOtra })).rejects.toThrow();
   });
 
-  it('los participantes deben estar asignados a la obra en esa fecha', async () => {
+  it('participantes: cualquier empleado activo (llegan a la obra que saben); un retirado no', async () => {
     const s = await escenario();
-    await expect(avance(s, { participantes: [s.t1, s.ajeno] })).rejects.toThrow();
-    await expect(avance(s, { participantes: [] })).rejects.toThrow();
+    expect((await avance(s, { participantes: [s.t1, s.ajeno] })).rows[0].nueva).toBe(true);
+    await expect(avance(s, { id: uuid(5), participantes: [] })).rejects.toThrow();
+    await db.query(`update empleados set estado = 'retirado' where id = $1`, [s.t2]);
+    await expect(avance(s, { id: uuid(6), participantes: [s.t2] })).rejects.toThrow();
   });
 
   it('la fecha va de hoy hasta 2 días atrás', async () => {
@@ -718,13 +720,15 @@ describe('avances y novedades (F2b)', () => {
     expect((await db.query(`select diferencia::text from avances`)).rows[0]).toEqual({ diferencia: '6.00' });
   });
 
-  it('novedades: válida, y con persona no asignada se rechaza', async () => {
+  it('novedades: válida con cualquier persona activa; con una retirada se rechaza', async () => {
     const s = await escenario();
     const novedad = (id: string, empleado: string | null) =>
       db.query(`select registrar_novedad($1, $2, $3, 'material', $4, 'Faltó estuco', '{}', $5) as nueva`, [id, s.obra, s.encargado, empleado, HOY]);
     await novedad(uuid(10), s.t1);
     await novedad(uuid(11), null);
-    await expect(novedad(uuid(12), s.ajeno)).rejects.toThrow();
+    await novedad(uuid(13), s.ajeno);
+    await db.query(`update empleados set estado = 'retirado' where id = $1`, [s.t2]);
+    await expect(novedad(uuid(12), s.t2)).rejects.toThrow();
     const { rows } = await db.query(`select origen, estado, reportada_por from novedades order by creado_en limit 1`);
     expect(rows[0]).toEqual({ origen: 'dispositivo', estado: 'abierta', reportada_por: s.encargado });
   });
@@ -901,3 +905,309 @@ describe('puntos y jornadas (F3a)', () => {
     expect(rows[0].h).toBe('12:00:00');
   });
 });
+
+describe('llamados de atención (F3b)', () => {
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+  const contexto = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    return { admin, e, p };
+  };
+
+  const aplicar = (c: { e: string; p: string }, fecha: string, llamados: { motivo: string; descripcion: string }[]) =>
+    db.query(`select aplicar_jornadas($1::jsonb)`, [JSON.stringify([{ empleado: c.e, fecha, proyecto: c.p, prueba: false, movimientos: [], novedades: [], llamados }])]);
+
+  const llamados = async () =>
+    (await db.query<{ id: string; motivo: string; estado: string; origen: string; referencia: string | null }>(
+      `select id, motivo::text, estado::text, origen::text, referencia from llamados_atencion order by creado_en`,
+    )).rows;
+
+  const SIN_SALIDA = [{ motivo: 'sin_salida', descripcion: 'No registró la salida.' }];
+
+  it('el cierre propone el llamado una sola vez', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    expect(await llamados()).toEqual([expect.objectContaining({ motivo: 'sin_salida', estado: 'pendiente', origen: 'sistema', referencia: 'jornada:2027-02-02' })]);
+  });
+
+  it('si el día se corrige, el pendiente se anula solo y vuelve si reaparece', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    await aplicar(c, '2027-02-02', []);
+    expect((await llamados())[0].estado).toBe('anulado');
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    expect(await llamados()).toEqual([expect.objectContaining({ estado: 'pendiente' })]);
+  });
+
+  it('un llamado emitido no lo toca el cierre', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    const [l] = await llamados();
+    await db.query(`select emitir_llamado($1, 'llamados/x/memorando.pdf', $2)`, [l.id, c.admin]);
+    await aplicar(c, '2027-02-02', []);
+    expect((await llamados())[0].estado).toBe('emitido');
+  });
+
+  it('un llamado que admin anuló a mano no se reabre', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    const [l] = await llamados();
+    await db.query(`select anular_llamado($1, 'Estaba justificado', $2)`, [l.id, c.admin]);
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    expect(await llamados()).toEqual([expect.objectContaining({ estado: 'anulado' })]);
+  });
+
+  it('emitir, firmar y anular respetan el orden y piden motivo', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    const [l] = await llamados();
+    await expect(db.query(`select firmar_llamado($1, null, $2)`, [l.id, c.admin])).rejects.toThrow();
+    await db.query(`select emitir_llamado($1, 'llamados/x/memorando.pdf', $2)`, [l.id, c.admin]);
+    await expect(db.query(`select anular_llamado($1, ' ', $2)`, [l.id, c.admin])).rejects.toThrow();
+    await db.query(`select firmar_llamado($1, 'llamados/x/firma.jpg', $2)`, [l.id, c.admin]);
+    expect((await db.query(`select estado::text, documento_path, firma_path from llamados_atencion`)).rows[0]).toEqual({
+      estado: 'firmado',
+      documento_path: 'llamados/x/memorando.pdf',
+      firma_path: 'llamados/x/firma.jpg',
+    });
+    await expect(db.query(`select anular_llamado($1, 'tarde', $2)`, [l.id, c.admin])).rejects.toThrow();
+  });
+
+  it('admin crea un llamado a mano con descripción obligatoria', async () => {
+    const c = await contexto();
+    await expect(db.query(`select crear_llamado($1, '2027-02-03', 'otro', ' ', $2)`, [c.e, c.admin])).rejects.toThrow();
+    await db.query(`select crear_llamado($1, '2027-02-03', 'otro', 'Uso indebido de herramientas', $2)`, [c.e, c.admin]);
+    expect(await llamados()).toEqual([expect.objectContaining({ motivo: 'otro', origen: 'admin', estado: 'pendiente', referencia: null })]);
+  });
+
+  it('medir de menos propone avance inflado al encargado; medir exacto lo anula', async () => {
+    const c = await contexto();
+    await db.query(`select asignar_empleado($1, $2, '2027-02-01', 'encargado', null)`, [c.e, c.p]);
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id) values ($1, $2) returning id`, [c.p, act])).rows[0].id;
+    await db.query(`select registrar_avance($1, $2, $3, $4, '2027-02-10', 40, '', '{}', $5::uuid[], '2027-02-10')`, [uuid(9), c.p, c.e, pa, [c.e]]);
+    await db.query(`select medir_avance($1, 46, null, $2)`, [uuid(9), c.admin]);
+    expect(await llamados()).toEqual([]);
+    await db.query(`select medir_avance($1, 34, null, $2)`, [uuid(9), c.admin]);
+    await db.query(`select medir_avance($1, 30, null, $2)`, [uuid(9), c.admin]);
+    const l = await db.query<{ empleado_id: string; fecha: string; descripcion: string }>(`select empleado_id, fecha::text, descripcion from llamados_atencion`);
+    expect(l.rows).toEqual([{ empleado_id: c.e, fecha: '2027-02-10', descripcion: expect.stringContaining('40') }]);
+    expect((await llamados())[0]).toMatchObject({ motivo: 'avance_inflado', estado: 'pendiente', referencia: `avance:${uuid(9)}` });
+    await db.query(`select medir_avance($1, 40, null, $2)`, [uuid(9), c.admin]);
+    expect((await llamados())[0].estado).toBe('anulado');
+  });
+
+  const avanceDeObra = async (c: { e: string; p: string }) => {
+    await db.query(`update proyectos set nombre = 'Edificio Norte' where id = $1`, [c.p]);
+    await db.query(`select asignar_empleado($1, $2, '2027-02-01', 'encargado', null)`, [c.e, c.p]);
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura de muros', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id, descripcion) values ($1, $2, 'piso 2') returning id`, [c.p, act])).rows[0].id;
+    await db.query(`select registrar_avance($1, $2, $3, $4, '2027-02-10', 40.5, '', '{}', $5::uuid[], '2027-02-10')`, [uuid(9), c.p, c.e, pa, [c.e]]);
+  };
+
+  it('el avance inflado describe actividad, obra y cantidades con coma decimal; se reabre y actualiza', async () => {
+    const c = await contexto();
+    await avanceDeObra(c);
+    await db.query(`select medir_avance($1, 34, null, $2)`, [uuid(9), c.admin]);
+    await db.query(`select medir_avance($1, 40.5, null, $2)`, [uuid(9), c.admin]);
+    await db.query(`select medir_avance($1, 30, null, $2)`, [uuid(9), c.admin]);
+    const { rows } = await db.query<{ estado: string; descripcion: string }>(`select estado::text, descripcion from llamados_atencion`);
+    expect(rows).toEqual([
+      {
+        estado: 'pendiente',
+        descripcion: 'Reportó 40,5 m2 de Pintura de muros (piso 2) en la obra Edificio Norte el 10/02/2027 y se midieron 30 m2: 10,5 m2 de más.',
+      },
+    ]);
+    await db.query(`select medir_avance($1, 45, null, $2)`, [uuid(9), c.admin]);
+    expect((await llamados())[0].estado).toBe('anulado');
+  });
+
+  it('si el motivo del día cambia, el anterior se retira y aparece el nuevo', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', [{ motivo: 'ausencia', descripcion: 'No vino.' }]);
+    await aplicar(c, '2027-02-02', [{ motivo: 'tardanza_grave', descripcion: 'Llegó 07:45.' }]);
+    expect((await llamados()).map((l) => [l.motivo, l.estado])).toEqual([
+      ['ausencia', 'anulado'],
+      ['tardanza_grave', 'pendiente'],
+    ]);
+  });
+
+  it('admin corrige la descripción de un pendiente y el cierre ya no la reescribe', async () => {
+    const c = await contexto();
+    await aplicar(c, '2027-02-02', SIN_SALIDA);
+    const [l] = await llamados();
+    await db.query(`select editar_llamado($1, 'Se fue sin marcar la salida a las 3 p. m.', $2)`, [l.id, c.admin]);
+    await aplicar(c, '2027-02-02', [{ motivo: 'sin_salida', descripcion: 'Otra cosa.' }]);
+    expect((await db.query(`select descripcion from llamados_atencion`)).rows[0]).toEqual({ descripcion: 'Se fue sin marcar la salida a las 3 p. m.' });
+    await db.query(`select emitir_llamado($1, 'llamados/x/memorando.pdf', $2)`, [l.id, c.admin]);
+    await expect(db.query(`select editar_llamado($1, 'Cambio', $2)`, [l.id, c.admin])).rejects.toThrow();
+  });
+});
+
+
+describe('alertas, vencimiento y retiro (F3c)', () => {
+  const contexto = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    return { admin, e, p };
+  };
+
+  const novedad = (c: { e: string; p: string }, fecha: string, tipo: string, origen = 'sistema', estado = 'abierta') =>
+    db.query(
+      `insert into novedades (id, proyecto_id, fecha, empleado_id, tipo, origen, descripcion, estado) values (gen_random_uuid(), $1, $2, $3, $4, $5, 'x', $6)`,
+      [c.p, fecha, c.e, tipo, origen, estado],
+    );
+
+  const evaluar = (mes = '2027-02-01') => db.query(`select evaluar_alertas($1::date)`, [mes]);
+
+  const alertas = async () =>
+    (await db.query<{ codigo: string; periodo: string; conteo: number; estado: string }>(
+      `select r.codigo, a.periodo, a.conteo, a.estado::text from alertas a join alertas_reglas r on r.id = a.regla_id order by r.codigo`,
+    )).rows;
+
+  it('crea la alerta al llegar al umbral y actualiza el conteo sin duplicar', async () => {
+    const c = await contexto();
+    for (const d of ['02', '03', '04', '05']) await novedad(c, `2027-02-${d}`, 'tardanza');
+    await novedad(c, '2027-02-06', 'tardanza', 'sistema', 'descartada');
+    await novedad(c, '2027-01-30', 'tardanza');
+    await evaluar();
+    expect(await alertas()).toEqual([]);
+    await novedad(c, '2027-02-08', 'tardanza');
+    await evaluar();
+    await evaluar();
+    expect(await alertas()).toEqual([{ codigo: 'tardanzas_mes', periodo: '2027-02', conteo: 5, estado: 'nueva' }]);
+    await novedad(c, '2027-02-09', 'tardanza');
+    await evaluar();
+    expect((await alertas())[0].conteo).toBe(6);
+  });
+
+  it('se retira si baja del umbral, vuelve si sube; una atendida no se reabre', async () => {
+    const c = await contexto();
+    for (const d of ['02', '03', '04']) await novedad(c, `2027-02-${d}`, 'ausencia', 'dispositivo');
+    await novedad(c, '2027-02-04', 'ausencia', 'sistema');
+    await evaluar();
+    expect(await alertas()).toEqual([{ codigo: 'ausencias_mes', periodo: '2027-02', conteo: 3, estado: 'nueva' }]);
+    await db.query(`update novedades set estado = 'descartada' where fecha = '2027-02-02'`);
+    await evaluar();
+    expect((await alertas())[0]).toMatchObject({ conteo: 2, estado: 'retirada' });
+    await novedad(c, '2027-02-05', 'ausencia', 'dispositivo');
+    await evaluar();
+    expect((await alertas())[0]).toMatchObject({ conteo: 3, estado: 'nueva' });
+    await db.query(`select atender_alerta((select id from alertas), 'Hablamos con él', $1)`, [c.admin]);
+    await db.query(`update novedades set estado = 'descartada' where fecha = '2027-02-03'`);
+    await evaluar();
+    expect((await alertas())[0]).toMatchObject({ conteo: 2, estado: 'atendida' });
+  });
+
+  it('una regla inactiva no crea alertas; el umbral se respeta', async () => {
+    const c = await contexto();
+    for (const d of ['02', '03', '04']) await novedad(c, `2027-02-${d}`, 'sin_salida');
+    await db.query(`update alertas_reglas set activa = false where codigo = 'sin_salida_mes'`);
+    await evaluar();
+    expect(await alertas()).toEqual([]);
+  });
+
+  it('avances con diferencia positiva cuentan para el encargado', async () => {
+    const c = await contexto();
+    await db.query(`select asignar_empleado($1, $2, '2027-02-01', 'encargado', null)`, [c.e, c.p]);
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id) values ($1, $2) returning id`, [c.p, act])).rows[0].id;
+    const ids = ['00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000103'];
+    for (const [i, id] of ids.entries()) {
+      await db.query(`select registrar_avance($1, $2, $3, $4, $5, 40, '', '{}', $6::uuid[], $5)`, [id, c.p, c.e, pa, `2027-02-1${i}`, [c.e]]);
+    }
+    await db.query(`select medir_avance($1, 30, null, $2)`, [ids[0], c.admin]);
+    await db.query(`select medir_avance($1, 45, null, $2)`, [ids[1], c.admin]);
+    await evaluar();
+    expect(await alertas()).toEqual([]);
+    await db.query(`select medir_avance($1, 39, null, $2)`, [ids[2], c.admin]);
+    await evaluar();
+    expect(await alertas()).toEqual([{ codigo: 'avances_diferencia_mes', periodo: '2027-02', conteo: 2, estado: 'nueva' }]);
+  });
+
+  it('un llamado emitido cuyo hecho desaparece queda marcado; si vuelve, se desmarca', async () => {
+    const c = await contexto();
+    const aplicar = (llamados: { motivo: string; descripcion: string }[]) =>
+      db.query(`select aplicar_jornadas($1::jsonb)`, [JSON.stringify([{ empleado: c.e, fecha: '2027-02-02', proyecto: c.p, prueba: false, movimientos: [], novedades: [], llamados }])]);
+    await aplicar([{ motivo: 'sin_salida', descripcion: 'x' }]);
+    const id = (await db.query<{ id: string }>(`select id from llamados_atencion`)).rows[0].id;
+    await db.query(`select emitir_llamado($1, 'llamados/x/m.pdf', $2)`, [id, c.admin]);
+    await aplicar([]);
+    expect((await db.query(`select estado::text, hecho_corregido from llamados_atencion`)).rows[0]).toEqual({ estado: 'emitido', hecho_corregido: true });
+    await aplicar([{ motivo: 'sin_salida', descripcion: 'x' }]);
+    expect((await db.query(`select hecho_corregido from llamados_atencion`)).rows[0]).toEqual({ hecho_corregido: false });
+  });
+
+  const saldo = async (e: string) => Number((await db.query<{ s: string }>(`select coalesce(sum(cantidad), 0)::text as s from puntos_movimientos where empleado_id = $1 and not prueba`, [e])).rows[0].s);
+
+  it('al retirar se liquida el saldo con su valor en pesos, una sola vez', async () => {
+    const c = await contexto();
+    await db.query(`select ajustar_puntos($1, 1000, 'Saldo', $2)`, [c.e, c.admin]);
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2027-03-01', 'Renuncia')`, [c.e]);
+    const { rows } = await db.query<{ cantidad: number; valor: string }>(`select cantidad, valor_pesos::int::text as valor from puntos_movimientos where tipo = 'liquidacion_retiro'`);
+    expect(rows).toEqual([{ cantidad: -1000, valor: String(800 * 150 + 200 * 300) }]);
+    expect(await saldo(c.e)).toBe(0);
+    await db.query(`select liquidar_puntos($1, $2)`, [c.e, c.admin]);
+    expect(await contar(`puntos_movimientos where tipo = 'liquidacion_retiro'`)).toBe(1);
+  });
+
+  it('saldo negativo al retiro se cierra en cero sin valor; solo se liquida a un retirado', async () => {
+    const c = await contexto();
+    await db.query(`select ajustar_puntos($1, -30, 'Resta', $2)`, [c.e, c.admin]);
+    await expect(db.query(`select liquidar_puntos($1, $2)`, [c.e, c.admin])).rejects.toThrow();
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2027-03-01', 'Renuncia')`, [c.e]);
+    expect((await db.query(`select cantidad, valor_pesos::int as valor from puntos_movimientos where tipo = 'liquidacion_retiro'`)).rows).toEqual([{ cantidad: 30, valor: 0 }]);
+  });
+
+  it('el vencimiento deja todos los saldos reales en cero, una vez por año; la prueba no vence', async () => {
+    const c = await contexto();
+    const otro = await crearEmpleado('888888');
+    await db.query(`select ajustar_puntos($1, 500, 'Saldo', $2)`, [c.e, c.admin]);
+    await db.query(`select ajustar_puntos($1, -20, 'Resta', $2)`, [otro, c.admin]);
+    await db.query(`select aplicar_jornadas($1::jsonb)`, [
+      JSON.stringify([{ empleado: c.e, fecha: '2027-12-20', proyecto: c.p, prueba: true, movimientos: [{ regla: 'puntualidad_diaria', cantidad: 10 }], novedades: [] }]),
+    ]);
+    await db.query(`select vencer_puntos(2027)`);
+    await db.query(`select vencer_puntos(2027)`);
+    expect(await saldo(c.e)).toBe(0);
+    expect(await saldo(otro)).toBe(0);
+    expect((await db.query(`select referencia, valor_pesos::int as valor from puntos_movimientos where tipo = 'vencimiento' and empleado_id = $1`, [c.e])).rows).toEqual([
+      { referencia: 'vencimiento:2027', valor: 75000 },
+    ]);
+    expect(await contar(`puntos_movimientos where tipo = 'vencimiento'`)).toBe(2);
+    expect(await contar(`puntos_movimientos where prueba`)).toBe(1);
+  });
+
+  it('el vencimiento no toca a los retirados; al liquidar primero vence lo del año anterior', async () => {
+    const c = await contexto();
+    const anioPasado = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric' }).format(new Date())) - 1;
+    await db.query(`select aplicar_jornadas($1::jsonb)`, [
+      JSON.stringify([{ empleado: c.e, fecha: `${anioPasado}-12-20`, proyecto: c.p, prueba: false, movimientos: [{ regla: 'puntualidad_diaria', cantidad: 10 }], novedades: [] }]),
+    ]);
+    await db.query(`select ajustar_puntos($1, 100, 'Bono', $2)`, [c.e, c.admin]);
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2027-03-01', 'Renuncia')`, [c.e]);
+    const movs = async () =>
+      (await db.query<{ tipo: string; cantidad: number }>(`select tipo::text, cantidad from puntos_movimientos where tipo in ('vencimiento', 'liquidacion_retiro') order by tipo`)).rows;
+    expect(await movs()).toEqual([
+      { tipo: 'liquidacion_retiro', cantidad: -100 },
+      { tipo: 'vencimiento', cantidad: -10 },
+    ]);
+    await db.query(`select vencer_puntos($1)`, [anioPasado]);
+    await db.query(`select ajustar_puntos($1, 5, 'Corrección', $2)`, [c.e, c.admin]);
+    await db.query(`select vencer_puntos($1)`, [anioPasado + 1]);
+    expect(await movs()).toHaveLength(2);
+  });
+
+  it('una ausencia sin obra (no marcó en ninguna) crea la novedad sin proyecto', async () => {
+    const c = await contexto();
+    await db.query(`select aplicar_jornadas($1::jsonb)`, [
+      JSON.stringify([{ empleado: c.e, fecha: '2027-02-02', proyecto: null, prueba: false, movimientos: [], novedades: [{ tipo: 'ausencia', descripcion: 'No marcó en ninguna obra.' }], llamados: [] }]),
+    ]);
+    expect((await db.query(`select tipo::text, proyecto_id from novedades`)).rows).toEqual([{ tipo: 'ausencia', proyecto_id: null }]);
+  });
+});
+

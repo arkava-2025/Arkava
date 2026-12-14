@@ -94,7 +94,7 @@ export default async function Empleados({
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {lista.map((e) => (
-                <tr key={e.id} className="transition hover:bg-crema/50">
+                <tr key={e.id} className="transition hover:bg-suave/50">
                   <td className="px-4 py-3">
                     <Link href={`/empleados/${e.id}`} className="font-medium text-marca hover:underline">
                       {e.nombres} {e.apellidos}

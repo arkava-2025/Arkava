@@ -6,6 +6,7 @@ import { reglasDePuntos, saldosDeEmpleados } from '@/lib/db/puntos';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
+import { avisoVencimiento } from '@/lib/reglas/calendario';
 import { FormArranque, FormRegla } from './formularios';
 
 export const metadata: Metadata = { title: 'Puntos — Admin Arkava' };
@@ -14,13 +15,21 @@ export default async function Puntos() {
   await requireAdmin();
   const [{ saldos, pasivo }, reglas, arranque] = await Promise.all([saldosDeEmpleados(), reglasDePuntos(), leerParametro<string>('puntos_arranque')]);
   const enPrueba = !arranque || arranque > hoyBogota();
+  const vence = avisoVencimiento(hoyBogota());
   return (
     <div className="max-w-5xl">
       <h1 className="text-2xl font-semibold text-tinta">Puntos</h1>
       <p className="mt-1 text-sm text-neutral-500">El sistema los calcula cada noche desde la asistencia. Escala: 1–800 a $150, 801–1.600 a $300, 1.601–2.400 a $500.</p>
 
+      {vence ? (
+        <p className="mt-4 rounded-xl border border-marca-pastel/40 bg-suave px-4 py-3 text-sm text-marca">
+          <strong>Los puntos de {vence.anio} vencen el 31 de diciembre</strong>
+          {vence.dias > 0 ? ` (faltan ${vence.dias} días)` : ' (hoy)'}. En enero el sistema deja todos los saldos en cero y registra cuánto valía lo que venció.
+        </p>
+      ) : null}
+
       {enPrueba ? (
-        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mt-4 rounded-xl border border-marca-pastel/40 bg-suave px-4 py-3 text-sm text-marca">
           <strong>Modo prueba.</strong> {arranque ? `Los puntos empiezan a contar el ${formatoFecha(arranque)}.` : 'Aún no hay fecha de arranque oficial.'} Mientras tanto se calculan para revisar, pero no cuentan en el saldo de los empleados.
         </p>
       ) : null}
