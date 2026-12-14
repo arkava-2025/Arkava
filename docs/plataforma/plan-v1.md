@@ -91,6 +91,8 @@ Se parte en tres entregas:
 
 **Listo cuando:** un empleado entra desde su celular, ve sus puntos y solicita un permiso que admin aprueba.
 
+**F4a — Consultar** (2026-12-14, rama `feat/plataforma-f4a`, plan [`../superpowers/plans/2026-12-14-plataforma-f4a-somos-consulta.md`](../superpowers/plans/2026-12-14-plataforma-f4a-somos-consulta.md)): cambio obligatorio del PIN temporal en el primer ingreso y cambio voluntario; inicio con saldo, valor, barra de tramos y avisos; historial de puntos explicado; jornadas de 45 días; llamados emitidos o firmados con su PDF. Siguen F4b (solicitudes) y F4c (premios y canjes), que necesitan reglas de Arkava.
+
 ## Fase 5 — Salida a todas las obras
 - Tablets en las 4 obras, capacitación de encargados y empleados.
 - Puntos visibles para todos desde una fecha de arranque oficial (ej. 1 de enero o 1 de febrero de 2027).
