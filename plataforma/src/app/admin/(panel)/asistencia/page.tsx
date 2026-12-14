@@ -84,7 +84,9 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-tinta">Asistencia</h1>
-          <p className="mt-1 text-sm text-neutral-500">{formatoFecha(fecha)}</p>
+          <p className="mt-1 text-sm text-neutral-500">
+            {formatoFecha(fecha)} · <a href={`/asistencia/semana?fecha=${fecha}`} className="text-marca underline">Ver la semana</a>
+          </p>
         </div>
         <form className="flex flex-wrap items-center gap-2 text-sm">
           <label htmlFor="fecha" className="sr-only">Fecha</label>

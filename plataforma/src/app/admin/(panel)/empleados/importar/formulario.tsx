@@ -56,7 +56,7 @@ export const Importar = () => {
         {r && !r.faltan.length ? (
           <div className="mt-4 flex flex-col gap-4">
             <p className="text-sm">
-              <strong className="text-marca">{r.validas.length} listos para crear</strong>
+              <strong className="text-marca">{r.validas.length} {r.validas.length === 1 ? 'listo' : 'listos'} para crear</strong>
               {r.errores.length ? <> · <strong className="text-red-700">{r.errores.length} con errores</strong> (corrígelos en el archivo y vuelve a cargarlo, o créalos sin ellos)</> : null}
             </p>
             {r.errores.length ? (
@@ -70,7 +70,7 @@ export const Importar = () => {
             ) : null}
             {r.validas.length ? (
               <details className="text-sm">
-                <summary className="cursor-pointer text-neutral-700">Ver los {r.validas.length} que se van a crear</summary>
+                <summary className="cursor-pointer text-neutral-700">Ver {r.validas.length === 1 ? 'el que se va' : `los ${r.validas.length} que se van`} a crear</summary>
                 <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                   {r.validas.map((v) => (
                     <li key={v.fila}>{v.nombre} <span className="text-neutral-500">· {v.documento}</span></li>
@@ -81,7 +81,7 @@ export const Importar = () => {
             {r.validas.length ? (
               <form action={crear}>
                 <input type="hidden" name="texto" value={vista.texto ?? ''} />
-                <BotonPrimario pendiente="Creando empleados…">Crear {r.validas.length} empleados y generar sus PIN</BotonPrimario>
+                <BotonPrimario pendiente="Creando empleados…">Crear {r.validas.length} {r.validas.length === 1 ? 'empleado y generar su PIN' : 'empleados y generar sus PIN'}</BotonPrimario>
               </form>
             ) : null}
           </div>
