@@ -4,6 +4,7 @@ import { leerParametro, primeraMarcacion, ultimaCorridaCierre } from '@/lib/db/c
 import { saludDelCierre } from '@/lib/reglas/salud-cierre';
 import { listarEmpleados } from '@/lib/db/empleados';
 import { contarHechoCorregido, contarPorEstado } from '@/lib/db/llamados';
+import { contarSolicitudesPendientes } from '@/lib/db/solicitudes';
 import { contarPendientes } from '@/lib/db/revision';
 import { hoyBogota } from '@/lib/fechas';
 import { avisoVencimiento } from '@/lib/reglas/calendario';
@@ -12,7 +13,7 @@ import { requireAdmin } from '@/lib/guardias';
 
 export default async function InicioAdmin() {
   const admin = await requireAdmin();
-  const [empleados, pendientes, alertas, llamados, corregidos, ultimoCierre, ultimaCorrida, primera] = await Promise.all([
+  const [empleados, pendientes, alertas, llamados, corregidos, ultimoCierre, ultimaCorrida, primera, solicitudes] = await Promise.all([
     listarEmpleados(),
     contarPendientes(),
     contarAlertas(),
@@ -21,6 +22,7 @@ export default async function InicioAdmin() {
     leerParametro<string>('ultimo_cierre'),
     ultimaCorridaCierre(),
     primeraMarcacion(),
+    contarSolicitudesPendientes(),
   ]);
   const salud = saludDelCierre({ primeraMarcacion: primera, ultimoCierre: typeof ultimoCierre === 'string' ? ultimoCierre : null, ahora: new Date(), ultimaCorrida });
   const vence = avisoVencimiento(hoyBogota());
@@ -53,6 +55,7 @@ export default async function InicioAdmin() {
             ['/asistencia?revision=1', 'Marcaciones en revisión', pendientes.marcaciones],
             ['/avances', 'Avances por medir', pendientes.avances],
             ['/novedades', 'Novedades abiertas', pendientes.novedades],
+            ['/solicitudes', 'Solicitudes por revisar', solicitudes],
             ['/alertas', 'Alertas nuevas', alertas.nueva],
             ['/llamados', 'Llamados por revisar', llamados.pendiente],
             ...(corregidos ? ([['/llamados?estado=emitido', 'Llamados emitidos con el hecho corregido', corregidos]] as const) : []),

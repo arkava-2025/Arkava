@@ -41,7 +41,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
+export const RUTAS_PANEL = ['/', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -304,6 +304,19 @@ export const GUIA: PortalGuia[] = [
         enlaces: [{ texto: 'Alertas', ruta: '/alertas' }],
       },
       {
+        id: 'bandeja-solicitudes',
+        categoria: 'personas',
+        titulo: 'Aprobar solicitudes de los empleados',
+        estado: 'disponible',
+        pasos: [
+          'Solicitudes (o la tarjeta del inicio) muestra los permisos e incapacidades que pidieron los empleados desde Somos.',
+          'En las incapacidades, "Ver soporte" abre la foto o el PDF.',
+          'Aprobar: los días que ya pasaron se corrigen solos (no restan puntos, no cuentan como ausencia y el llamado propuesto se retira). Una incapacidad aprobada cuenta como permiso de día completo.',
+          'Rechazar exige un comentario: el empleado lo ve en Somos.',
+        ],
+        enlaces: [{ texto: 'Solicitudes', ruta: '/solicitudes' }],
+      },
+      {
         id: 'permisos',
         categoria: 'personas',
         titulo: 'Registrar permisos',
@@ -447,11 +460,14 @@ export const GUIA: PortalGuia[] = [
       },
       {
         id: 'solicitudes',
-        categoria: 'puntos',
-        titulo: 'Canjes y solicitudes',
-        estado: 'proximamente',
-        fase: 'F4b–F4c',
-        pasos: ['Podrá canjear puntos y pedir permisos, préstamos (adelantos sin interés) y reportar incapacidades. Administración aprueba desde el panel.'],
+        categoria: 'personas',
+        titulo: 'Pedir permisos y reportar incapacidades',
+        estado: 'disponible',
+        pasos: [
+          'En Somos, pestaña "Pedir": el empleado pide un permiso (día completo, salida temprana o llegada tarde, con el motivo) o reporta una incapacidad con la foto del soporte y la EPS o ARL.',
+          'Puede justificar hasta 7 días atrás y pedir hasta 90 días adelante. Ve el estado de cada solicitud y el comentario de administración, y puede cancelar las que siguen pendientes.',
+          'Adelantos (préstamos) y canjes de puntos llegan después (F4c), cuando Arkava defina sus reglas.',
+        ],
       },
     ],
   },

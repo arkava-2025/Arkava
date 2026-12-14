@@ -53,7 +53,9 @@ for (const lote of lotes(empleados, 10)) {
     if (pagina.length < 1000) break;
   }
 }
+const incapacidades = ok(await enE('incapacidades', 'id, soporte_path'), 'incapacidades') as unknown as { id: string; soporte_path: string | null }[];
 const otros = [
+  ...ids(incapacidades),
   ...ids(ok(await enE('alertas'), 'alertas') as unknown as { id: string }[]),
   ...ids(ok(await enE('permisos'), 'permisos') as unknown as { id: string }[]),
   ...ids(ok(await enE('horarios_especiales'), 'horarios') as unknown as { id: string }[]),
@@ -63,7 +65,10 @@ const otros = [
 const borrarArchivos = async (bucket: string, rutas: string[]) => {
   for (const lote of lotes(rutas.filter(Boolean))) ok(await db.storage.from(bucket).remove(lote), `archivos ${bucket}`);
 };
-await borrarArchivos('documentos', llamados.flatMap((l) => [l.documento_path, l.firma_path]).filter((x): x is string => Boolean(x)));
+await borrarArchivos('documentos', [
+  ...llamados.flatMap((l) => [l.documento_path, l.firma_path]),
+  ...incapacidades.map((i) => i.soporte_path),
+].filter((x): x is string => Boolean(x)));
 await borrarArchivos('marcaciones', [...marcacionesFotos]);
 await borrarArchivos('obra', [...avances, ...novedades].flatMap((x) => x.fotos_paths ?? []));
 
@@ -75,6 +80,7 @@ await borrar('alertas', 'empleado_id', empleados);
 await borrar('llamados_atencion', 'empleado_id', empleados);
 await borrar('puntos_movimientos', 'empleado_id', empleados);
 await borrar('permisos', 'empleado_id', empleados);
+await borrar('incapacidades', 'empleado_id', empleados);
 await borrar('avance_participantes', 'avance_id', ids(avances));
 await borrar('avance_participantes', 'empleado_id', empleados);
 await borrar('avances', 'id', ids(avances));
@@ -143,5 +149,5 @@ for (const [codigo, umbral] of UMBRALES) ok(await db.from('alertas_reglas').upda
 // Comprobación.
 const quedan = async (t: string) => (await db.from(t).select('id', { count: 'exact', head: true })).count ?? 0;
 const resumen: Record<string, number> = {};
-for (const t of ['empleados', 'proyectos', 'marcaciones', 'avances', 'novedades', 'puntos_movimientos', 'llamados_atencion', 'alertas', 'permisos']) resumen[t] = await quedan(t);
+for (const t of ['empleados', 'proyectos', 'marcaciones', 'avances', 'novedades', 'puntos_movimientos', 'llamados_atencion', 'alertas', 'permisos', 'incapacidades']) resumen[t] = await quedan(t);
 console.log('Listo. Filas que quedan en la base:', resumen);

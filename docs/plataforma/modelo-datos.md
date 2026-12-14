@@ -379,6 +379,8 @@ Estado común: enum `pendiente`, `aprobada`, `rechazada`, `cancelada`, con `resu
 
 Permisos e incapacidades aprobados justifican la ausencia: el sistema no crea novedad de ausencia esos días.
 
+**Implementado (F4b):** `incapacidades` (`tipo`, fechas de hasta 180 días, `entidad`, `observacion`, `soporte_path` en el bucket `documentos`, estado común); `resolver_permiso` / `resolver_incapacidad` (solo pendientes; rechazar exige comentario) y `cancelar_solicitud` (el empleado, solo las suyas pendientes). Una incapacidad aprobada se trata como permiso de día completo en el cierre, la asistencia del día y el tablero semanal. Préstamos pendientes de reglas.
+
 ## 8. Alertas
 
 ### `alertas_reglas`
