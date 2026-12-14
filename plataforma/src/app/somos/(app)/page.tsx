@@ -20,7 +20,7 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
   const [resumen, movimientos, jornadas, llamados] = await Promise.all([
     resumenEmpleado(empleado.id),
     movimientosEmpleado(empleado.id),
-    jornadasEmpleado(empleado.id, restarDias(hoy, 7)),
+    jornadasEmpleado(empleado.id, restarDias(hoy, 6)),
     llamadosEmpleado(empleado.id),
   ]);
   const progreso = progresoTramos(resumen.saldo, resumen.escala);
@@ -51,7 +51,7 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
           <span className="text-sm text-neutral-600">valen hoy <strong className="text-marca">{formatoCOP(valorPuntos(resumen.saldo, resumen.escala))}</strong></span>
         </p>
         <div className="mt-4">
-          <BarraTramos p={progreso} />
+          <BarraTramos p={progreso} escala={resumen.escala} />
         </div>
         <p className="mt-3 text-sm text-neutral-700">{textoTramo(resumen.saldo, progreso)}</p>
         <Link href="/puntos" className="mt-3 inline-block text-sm font-medium text-marca underline">
@@ -59,7 +59,7 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
         </Link>
       </Tarjeta>
 
-      <Tarjeta titulo="Esta semana" accion={<Link href="/jornadas" className="text-sm text-marca underline">Todas</Link>}>
+      <Tarjeta titulo="Últimos 7 días" accion={<Link href="/jornadas" className="text-sm text-marca underline">Todas</Link>}>
         {jornadas.length === 0 ? (
           <p className="text-sm text-neutral-500">Sin jornadas en los últimos 7 días.</p>
         ) : (
@@ -69,11 +69,11 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
                 <span>
                   <span className="font-medium text-tinta">{formatoFecha(j.fecha)}</span>
                   <span className="block text-xs text-neutral-500">
-                    {j.ausencia ? 'No marcaste' : `${j.entrada ? horaBogota(j.entrada) : '—'} a ${j.salida ? horaBogota(j.salida) : 'sin salida'}`}
+                    {j.ausencia ? (j.ausencia === 'justificada' ? 'Ausencia justificada' : 'No marcaste') : `${j.entrada ? horaBogota(j.entrada) : '—'} a ${j.salida ? horaBogota(j.salida) : 'sin salida'}`}
                     {j.enRevision ? ' · en revisión' : ''}
                   </span>
                 </span>
-                <Puntos n={puntosDelDia.get(j.fecha) ?? 0} />
+                {j.fecha < hoy ? <Puntos n={puntosDelDia.get(j.fecha) ?? 0} /> : <span className="text-xs text-neutral-400">hoy</span>}
               </li>
             ))}
           </ul>
@@ -83,6 +83,9 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
       <Link href="/llamados" className="rounded-2xl border border-neutral-200 bg-white p-4 transition hover:border-marca-pastel">
         <p className="text-sm text-neutral-500">Llamados de atención</p>
         <p className="mt-1 text-2xl font-semibold text-tinta">{llamados.length}</p>
+        {llamados.some((l) => l.estado === 'emitido') ? (
+          <p className="mt-1 text-sm text-amber-800">{llamados.filter((l) => l.estado === 'emitido').length} por firmar</p>
+        ) : null}
       </Link>
     </div>
   );

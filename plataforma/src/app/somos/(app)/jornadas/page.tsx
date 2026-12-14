@@ -32,7 +32,7 @@ export default async function MisJornadas() {
                   {j.obra ? <span className="text-xs text-neutral-500"> · {j.obra}</span> : null}
                   <span className="block text-xs text-neutral-600">
                     {j.ausencia
-                      ? 'No marcaste ese día'
+                      ? j.ausencia === 'justificada' ? 'Ausencia justificada' : 'No marcaste ese día'
                       : `Entrada ${j.entrada ? horaBogota(j.entrada) : '—'} · Salida ${j.salida ? horaBogota(j.salida) : j.fecha < hoy ? 'no marcada' : '—'}`}
                   </span>
                   {j.enRevision ? <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-2 text-[11px] text-amber-800">En revisión (marcaste sin internet)</span> : null}

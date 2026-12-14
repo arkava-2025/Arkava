@@ -30,7 +30,7 @@ export const resolverCambioPin = async (
   if (!valido.ok) return valido;
 
   if (!e.pin_temporal) {
-    if (!(await deps.reservarIntento(e.id))) return { ok: false, error: 'Por seguridad, el cambio de PIN quedó bloqueado un rato. Inténtalo más tarde.' };
+    if (!(await deps.reservarIntento(e.id))) return { ok: false, error: 'Por seguridad, tu PIN quedó bloqueado por varios intentos fallidos. Espera 15 minutos; si sigue bloqueado, pide a administración un PIN nuevo.' };
     if (!(await deps.verificar(entrada.actual ?? '', e.pin_hash))) return { ok: false, error: 'Tu PIN actual no es correcto.' };
     await deps.confirmarIntento(e.id);
   }

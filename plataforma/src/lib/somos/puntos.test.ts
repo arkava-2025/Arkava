@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ESCALA_POR_DEFECTO } from '@/lib/reglas/valor';
-import { historialEmpleado, progresoTramos, type MovimientoEmpleado } from './puntos';
+import { historialEmpleado, progresoTramos, reglasEnPalabras, type MovimientoEmpleado } from './puntos';
+import { REGLAS_POR_DEFECTO } from '@/lib/reglas/jornada';
 
 describe('progresoTramos', () => {
   it('saldo dentro del primer tramo', () => {
@@ -20,6 +21,7 @@ describe('progresoTramos', () => {
 
 const m = (c: Partial<MovimientoEmpleado>): MovimientoEmpleado => ({
   cantidad: 10,
+  solicitado: 10,
   tipo: 'acumulacion',
   regla: 'puntualidad_diaria',
   referencia: 'jornada:2027-02-02',
@@ -63,5 +65,34 @@ describe('historialEmpleado', () => {
 
   it('la fecha de lo que no es jornada es la de Bogotá', () => {
     expect(historialEmpleado([m({ cantidad: 5, tipo: 'ajuste', regla: 'ajuste_manual', referencia: null, motivo: 'x', creado_en: '2027-02-06T03:00:00Z' })])[0].fecha).toBe('2027-02-05');
+  });
+});
+
+describe('historialEmpleado — en el tope', () => {
+  it('en el tope no muestra "−0": explica que ya no suma; si cupo una parte, lo dice', () => {
+    expect(historialEmpleado([m({ cantidad: 0 })])[0]).toEqual({
+      fecha: '2027-02-02',
+      puntos: 0,
+      detalle: ['Llegaste a tiempo y marcaste la salida, pero estás en el tope de 2.400: ese día no suma'],
+    });
+    expect(historialEmpleado([m({ cantidad: 3 })])[0].detalle).toEqual(['Llegaste a tiempo y marcaste la salida: +3 (llegaste al tope de 2.400)']);
+  });
+});
+
+describe('reglasEnPalabras', () => {
+  const OBRA = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 };
+
+  it('usa la hora y los cortes de la obra y los valores de las reglas', () => {
+    expect(reglasEnPalabras(OBRA, REGLAS_POR_DEFECTO)).toEqual([
+      'Llegar hasta las 07:10 y marcar la salida: +10 por día.',
+      'Llegar entre las 07:10 y las 07:20: no suma ni resta.',
+      'Después de las 07:20 resta 1 punto por cada minuto (máximo 10). Ejemplo: llegar a las 07:25 resta 5.',
+      'Salir antes de la hora sin permiso resta 1 punto por minuto (máximo 10).',
+      'Con un permiso aprobado no se resta.',
+    ]);
+  });
+
+  it('otra obra con entrada a las 6:30', () => {
+    expect(reglasEnPalabras({ ...OBRA, hora_entrada: '06:30' }, REGLAS_POR_DEFECTO)[0]).toBe('Llegar hasta las 06:40 y marcar la salida: +10 por día.');
   });
 });

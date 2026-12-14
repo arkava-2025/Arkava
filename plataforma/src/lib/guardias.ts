@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import 'server-only';
 import { redirect } from 'next/navigation';
 import {
@@ -9,6 +10,7 @@ import {
 import { sha256Hex } from '@/lib/dispositivo-token';
 import type { AdminFila } from '@/lib/login-admin';
 import { validarSesionEmpleado, type EmpleadoFila } from '@/lib/login-somos';
+import { destinoSomos } from '@/lib/somos/acceso';
 import { guardarCookieSesion, leerCookie, leerSesion } from '@/lib/sesion';
 import { encargadoHoy } from '@/lib/db/encargado';
 import { validarSesionEncargado } from '@/lib/asistencia/encargado';
@@ -26,10 +28,22 @@ export const requireAdmin = async (): Promise<AdminFila> => {
   return admin;
 };
 
-export const requireEmpleado = async (): Promise<EmpleadoFila> => {
+/** Una sola consulta por petición aunque la pidan el layout y la página. */
+const empleadoDeSesion = cache(async (): Promise<EmpleadoFila | null> => {
   const sesion = await leerSesion('somos');
   const empleado = sesion ? await buscarEmpleadoPorId(sesion.sub) : null;
-  if (!validarSesionEmpleado(sesion, empleado)) redirect('/login');
+  return validarSesionEmpleado(sesion, empleado) ? empleado : null;
+});
+
+/**
+ * Sesión de Somos Arkava. Por defecto exige que el PIN ya no sea temporal (cada
+ * página, ruta y acción lo valida: el layout no es frontera de seguridad);
+ * solo la pantalla y la acción de cambiar PIN aceptan el temporal.
+ */
+export const requireEmpleado = async (opciones: { permitirTemporal?: boolean } = {}): Promise<EmpleadoFila> => {
+  const empleado = await empleadoDeSesion();
+  const destino = destinoSomos(empleado, { permitirTemporal: opciones.permitirTemporal ?? false });
+  if (destino) redirect(destino);
   return empleado as EmpleadoFila;
 };
 

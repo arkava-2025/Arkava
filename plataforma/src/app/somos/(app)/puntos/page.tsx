@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import { Puntos, Tarjeta } from '@/components/somos/piezas';
-import { movimientosEmpleado, resumenEmpleado } from '@/lib/db/somos';
+import { movimientosEmpleado, reglasDelEmpleado, resumenEmpleado } from '@/lib/db/somos';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
 import { valorPuntos } from '@/lib/reglas/valor';
-import { historialEmpleado } from '@/lib/somos/puntos';
+import { historialEmpleado, reglasEnPalabras } from '@/lib/somos/puntos';
 
 export const metadata: Metadata = { title: 'Mis puntos — Somos Arkava' };
 
 export default async function MisPuntos() {
   const empleado = await requireEmpleado();
-  const [resumen, movimientos] = await Promise.all([resumenEmpleado(empleado.id), movimientosEmpleado(empleado.id)]);
+  const [resumen, movimientos, reglas] = await Promise.all([resumenEmpleado(empleado.id), movimientosEmpleado(empleado.id), reglasDelEmpleado(empleado.id)]);
   const historial = historialEmpleado(movimientos);
   return (
     <div className="flex flex-col gap-4">
@@ -22,10 +22,11 @@ export default async function MisPuntos() {
         </p>
       </div>
       <Tarjeta titulo="Cómo se ganan">
+        {reglas.nombreObra ? <p className="mb-2 text-xs text-neutral-500">Con el horario de {reglas.nombreObra}.</p> : null}
         <ul className="space-y-1 text-sm text-neutral-700">
-          <li>Llegar hasta 10 minutos después de la hora de entrada y marcar la salida: <strong>+10</strong> por día.</li>
-          <li>Llegar entre 10 y 20 minutos tarde: no suma ni resta.</li>
-          <li>Llegar más de 20 minutos tarde o salir antes sin permiso: resta 1 por minuto, máximo 10.</li>
+          {reglasEnPalabras(reglas.obra, reglas.reglas).map((r) => (
+            <li key={r}>{r}</li>
+          ))}
           <li>Domingos y festivos suman si trabajas a tiempo y nunca restan.</li>
           <li>El tope es 2.400 puntos y vencen el 31 de diciembre.</li>
         </ul>

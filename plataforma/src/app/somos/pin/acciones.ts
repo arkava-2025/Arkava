@@ -13,7 +13,7 @@ export interface EstadoPin {
 }
 
 export const cambiarPin = async (_p: EstadoPin, fd: FormData): Promise<EstadoPin> => {
-  const empleado = await requireEmpleado();
+  const empleado = await requireEmpleado({ permitirTemporal: true });
   const r = await resolverCambioPin(
     {
       empleado,
@@ -25,6 +25,7 @@ export const cambiarPin = async (_p: EstadoPin, fd: FormData): Promise<EstadoPin
   );
   if (!r.ok) return { error: r.error };
   await guardarCookieSesion({ sub: empleado.id, portal: 'somos', v: r.version });
-  await auditar({ actorId: empleado.id, accion: 'cambiar_pin', tabla: 'empleados', registroId: empleado.id, datos: { era_temporal: empleado.pin_temporal } });
+  // El PIN ya cambió: si la auditoría falla no se le muestra un error al empleado.
+  await auditar({ actorId: empleado.id, accion: 'cambiar_pin', tabla: 'empleados', registroId: empleado.id, datos: { era_temporal: empleado.pin_temporal } }).catch(() => {});
   redirect('/?pin=1');
 };

@@ -2,7 +2,9 @@ import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase';
 import { revisar } from '@/lib/db/empleados';
 import { escalaVigente } from '@/lib/db/puntos';
-import { leerParametro } from '@/lib/db/cierre';
+import { leerParametro, reglasVigentes } from '@/lib/db/cierre';
+import { hoyBogota } from '@/lib/fechas';
+import type { ObraHorario, ReglasPuntos } from '@/lib/reglas/jornada';
 import type { MovimientoEmpleado } from '@/lib/somos/puntos';
 import type { TramoEscala } from '@/lib/reglas/valor';
 
@@ -35,7 +37,7 @@ export const movimientosEmpleado = async (empleadoId: string): Promise<Movimient
     const pagina = revisar(
       await supabaseAdmin()
         .from('puntos_movimientos')
-        .select('cantidad, tipo, referencia, motivo, anulado_por, creado_en, puntos_reglas(codigo)')
+        .select('cantidad, solicitado, tipo, referencia, motivo, anulado_por, creado_en, puntos_reglas(codigo)')
         .eq('empleado_id', empleadoId)
         .eq('prueba', false)
         .order('creado_en')
@@ -53,10 +55,11 @@ export interface JornadaEmpleado {
   entrada: string | null;
   salida: string | null;
   enRevision: boolean;
-  ausencia: boolean;
+  /** Ausencia registrada (por el sistema o el encargado); 'justificada' si admin la resolvió. */
+  ausencia: false | 'sin_justificar' | 'justificada';
 }
 
-/** Jornadas desde una fecha: marcaciones (sin las rechazadas) y ausencias que registró el sistema. */
+/** Jornadas desde una fecha: marcaciones (sin las rechazadas) y ausencias no descartadas. */
 export const jornadasEmpleado = async (empleadoId: string, desde: string): Promise<JornadaEmpleado[]> => {
   const db = supabaseAdmin();
   const [marcas, ausencias] = await Promise.all([
@@ -70,7 +73,7 @@ export const jornadasEmpleado = async (empleadoId: string, desde: string): Promi
       .limit(500),
     db
       .from('novedades')
-      .select('fecha, proyectos(nombre)')
+      .select('fecha, estado, proyectos(nombre)')
       .eq('empleado_id', empleadoId)
       .eq('tipo', 'ausencia')
       .neq('estado', 'descartada')
@@ -79,15 +82,15 @@ export const jornadasEmpleado = async (empleadoId: string, desde: string): Promi
   ]);
   const dias = new Map<string, JornadaEmpleado>();
   const dia = (fecha: string, obra: string | null) =>
-    dias.get(fecha) ?? dias.set(fecha, { fecha, obra, entrada: null, salida: null, enRevision: false, ausencia: false }).get(fecha)!;
+    dias.get(fecha) ?? dias.set(fecha, { fecha, obra, entrada: null, salida: null, enRevision: false, ausencia: false as JornadaEmpleado['ausencia'] }).get(fecha)!;
   for (const m of revisar(marcas) as unknown as { fecha: string; tipo: 'entrada' | 'salida'; hora: string; estado: string; proyectos: { nombre: string } | null }[]) {
     const d = dia(m.fecha, m.proyectos?.nombre ?? null);
     d[m.tipo] = m.hora;
     if (m.estado === 'en_revision') d.enRevision = true;
   }
-  for (const a of revisar(ausencias) as unknown as { fecha: string; proyectos: { nombre: string } | null }[]) {
+  for (const a of revisar(ausencias) as unknown as { fecha: string; estado: string; proyectos: { nombre: string } | null }[]) {
     const d = dia(a.fecha, a.proyectos?.nombre ?? null);
-    if (!d.entrada) d.ausencia = true;
+    if (!d.entrada) d.ausencia = a.estado === 'resuelta' ? 'justificada' : d.ausencia || 'sin_justificar';
   }
   return [...dias.values()].sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
 };
@@ -112,3 +115,23 @@ export const llamadosEmpleado = async (empleadoId: string): Promise<LlamadoEmple
       .order('fecha', { ascending: false })
       .limit(100),
   ) as LlamadoEmpleado[];
+
+const OBRA_POR_DEFECTO: ObraHorario = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 };
+
+/** Horario y cortes de la obra donde está asignado hoy (o los de por defecto) y los valores de las reglas. */
+export const reglasDelEmpleado = async (empleadoId: string): Promise<{ obra: ObraHorario; nombreObra: string | null; reglas: ReglasPuntos }> => {
+  const hoy = hoyBogota();
+  const [asignacion, reglas] = await Promise.all([
+    supabaseAdmin()
+      .from('asignaciones')
+      .select('proyectos(nombre, hora_entrada, hora_salida, hora_salida_sabado, corte_puntos_min, corte_tarde_min, corte_grave_min)')
+      .eq('empleado_id', empleadoId)
+      .lte('desde', hoy)
+      .or(`hasta.is.null,hasta.gte.${hoy}`)
+      .limit(1)
+      .maybeSingle(),
+    reglasVigentes(),
+  ]);
+  const p = (revisar(asignacion) as unknown as { proyectos: (ObraHorario & { nombre: string }) | null } | null)?.proyectos ?? null;
+  return { obra: p ?? OBRA_POR_DEFECTO, nombreObra: p?.nombre ?? null, reglas };
+};

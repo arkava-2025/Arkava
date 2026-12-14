@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { BotonSalir } from '@/components/acceso';
 import { Navegacion } from '@/components/somos/navegacion';
@@ -7,9 +6,8 @@ import { requireEmpleado } from '@/lib/guardias';
 import { cerrarSesion } from '../login/acciones';
 
 export default async function LayoutSomos({ children }: { children: ReactNode }) {
+  // Con el PIN temporal que entregó admin, requireEmpleado manda a /pin (también en cada página y ruta).
   const empleado = await requireEmpleado();
-  // Con el PIN temporal que entregó admin, lo primero es elegir uno propio.
-  if (empleado.pin_temporal) redirect('/pin');
   return (
     <div className="min-h-dvh bg-crema pb-20 sm:pb-8">
       <header className="border-b border-neutral-200 bg-white">
