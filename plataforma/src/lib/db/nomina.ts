@@ -78,7 +78,8 @@ export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colil
       recurrentes: datos.recurrentes.get(e.id) ?? [],
     };
     const r = calcularColilla(entrada);
-    const sinMedir = datos.sinMedir.get(e.id) ?? 0;
+    // Avances sin medir solo importan a quien cobra destajo.
+    const sinMedir = e.tipo_pago === 'dia' ? 0 : (datos.sinMedir.get(e.id) ?? 0);
     if (sinMedir) r.avisos.push(`${sinMedir} ${sinMedir === 1 ? 'avance' : 'avances'} del periodo sin medir: no se pagan hasta medirlos.`);
     if (!r.lineas.length) continue;
     const ok = await rpc('guardar_liquidacion', {
