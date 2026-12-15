@@ -76,6 +76,14 @@ await borrarArchivos('obra', [...avances, ...novedades].flatMap((x) => x.fotos_p
 const borrar = async (t: string, col: string, valores: string[]) => {
   for (const lote of lotes(valores)) ok(await db.from(t).delete().in(col, lote), `borrar ${t}`);
 };
+// Nómina: colillas (sus líneas se borran en cascada), paralelo y periodos que quedan vacíos.
+await borrar('nomina_paralelo', 'empleado_id', empleados);
+await borrar('nomina_liquidaciones', 'empleado_id', empleados);
+const periodos = ok(await db.from('nomina_periodos').select('id, nomina_liquidaciones(id)').gte('creado_en', m.creado_en), 'periodos') as unknown as {
+  id: string;
+  nomina_liquidaciones: { id: string }[];
+}[];
+await borrar('nomina_periodos', 'id', periodos.filter((p) => p.nomina_liquidaciones.length === 0).map((p) => p.id));
 await borrar('alertas', 'empleado_id', empleados);
 await borrar('llamados_atencion', 'empleado_id', empleados);
 await borrar('puntos_movimientos', 'empleado_id', empleados);
@@ -149,5 +157,5 @@ for (const [codigo, umbral] of UMBRALES) ok(await db.from('alertas_reglas').upda
 // Comprobación.
 const quedan = async (t: string) => (await db.from(t).select('id', { count: 'exact', head: true })).count ?? 0;
 const resumen: Record<string, number> = {};
-for (const t of ['empleados', 'proyectos', 'marcaciones', 'avances', 'novedades', 'puntos_movimientos', 'llamados_atencion', 'alertas', 'permisos', 'incapacidades']) resumen[t] = await quedan(t);
+for (const t of ['empleados', 'proyectos', 'marcaciones', 'avances', 'novedades', 'puntos_movimientos', 'llamados_atencion', 'alertas', 'permisos', 'incapacidades', 'nomina_periodos']) resumen[t] = await quedan(t);
 console.log('Listo. Filas que quedan en la base:', resumen);
