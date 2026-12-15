@@ -63,7 +63,7 @@ export const abrirPeriodo = (inicio: string, adminId: string) => rpc('abrir_peri
 export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colillas: number }> => {
   const db = supabaseAdmin();
   const { inicio, fin } = periodo;
-  const datos = await cargar(db, inicio, fin);
+  const datos = await cargar(db, periodo.id, inicio, fin);
   const guardados: string[] = [];
   for (const e of datos.empleados) {
     const entrada: EntradaColilla = {
@@ -81,7 +81,8 @@ export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colil
     // Avances sin medir solo importan a quien cobra destajo.
     const sinMedir = e.tipo_pago === 'dia' ? 0 : (datos.sinMedir.get(e.id) ?? 0);
     if (sinMedir) r.avisos.push(`${sinMedir} ${sinMedir === 1 ? 'avance' : 'avances'} del periodo sin medir: no se pagan hasta medirlos.`);
-    if (!r.lineas.length) continue;
+    // Con avisos se guarda aunque no haya líneas: así nadie queda fuera sin que se note.
+    if (!r.lineas.length && !r.avisos.length) continue;
     const ok = await rpc('guardar_liquidacion', {
       p_periodo: periodo.id,
       p_empleado: e.id,
@@ -96,13 +97,58 @@ export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colil
   return { colillas: guardados.length };
 };
 
-const cargar = async (db: Db, inicio: string, fin: string) => {
-  const [empleados, contratos, tarifas, parametros, festivos, marcaciones, avances, permisos, recurrentes] = await Promise.all([
+type AvanceFila = {
+  id: string;
+  fecha: string;
+  estado: string;
+  cantidad_medida: number | null;
+  valor_unitario: number | null;
+  proyecto_actividades: { proyecto_id: string; descripcion: string | null; actividades: { nombre: string; unidad: string }; proyectos: { nombre: string } };
+  avance_participantes: { empleado_id: string; porcentaje: number }[];
+};
+
+const consultarAvances = (db: Db, desde: string, hasta: string, estados: string[]) =>
+  todas<AvanceFila>((a, b) =>
+    db
+      .from('avances')
+      .select('id, fecha, estado, cantidad_medida, valor_unitario, proyecto_actividades(proyecto_id, descripcion, actividades(nombre, unidad), proyectos(nombre)), avance_participantes(empleado_id, porcentaje)')
+      .gte('fecha', desde)
+      .lte('fecha', hasta)
+      .in('estado', estados)
+      .order('id')
+      .range(a, b),
+  );
+
+/**
+ * Avances de periodos anteriores ya cerrados a la edición que se midieron después y no
+ * quedaron en ninguna colilla: se pagan en este periodo. Solo mira periodos que la
+ * plataforma liquidó (lo de antes se pagó con el Excel).
+ */
+const avancesAtrasados = async (db: Db, periodoId: string, inicio: string): Promise<AvanceFila[]> => {
+  const previos = revisar(
+    await db.from('nomina_periodos').select('inicio, fin').lt('fin', inicio).neq('estado', 'abierto').order('inicio', { ascending: false }).limit(4),
+  ) as { inicio: string; fin: string }[];
+  if (!previos.length) return [];
+  const candidatos = (await consultarAvances(db, previos.at(-1)!.inicio, previos[0].fin, ['medido', 'con_diferencia'])).filter((a) =>
+    previos.some((p) => a.fecha >= p.inicio && a.fecha <= p.fin),
+  );
+  const pagados = new Set<string>();
+  for (let i = 0; i < candidatos.length; i += 100) {
+    const refs = candidatos.slice(i, i + 100).map((a) => `avance:${a.id}`);
+    const filas = revisar(
+      await db.from('nomina_lineas').select('referencia, nomina_liquidaciones!inner(periodo_id)').in('referencia', refs).neq('nomina_liquidaciones.periodo_id', periodoId),
+    ) as { referencia: string }[];
+    for (const f of filas) pagados.add(f.referencia);
+  }
+  return candidatos.filter((a) => !pagados.has(`avance:${a.id}`));
+};
+
+const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) => {
+  const [empleados, contratos, tarifas, parametros, festivos, marcaciones, delPeriodo, atrasados, permisos, recurrentes] = await Promise.all([
     todas<{ id: string; tipo_pago: 'dia' | 'destajo' | 'mixto' }>((a, b) =>
       db
         .from('empleados')
         .select('id, tipo_pago')
-        .neq('estado', 'inactivo')
         .or(`fecha_ingreso.is.null,fecha_ingreso.lte.${fin}`)
         .or(`fecha_retiro.is.null,fecha_retiro.gte.${inicio}`)
         .order('id')
@@ -127,24 +173,8 @@ const cargar = async (db: Db, inicio: string, fin: string) => {
         .order('id')
         .range(a, b),
     ),
-    todas<{
-      id: string;
-      fecha: string;
-      estado: string;
-      cantidad_medida: number | null;
-      valor_unitario: number | null;
-      proyecto_actividades: { proyecto_id: string; descripcion: string | null; actividades: { nombre: string; unidad: string }; proyectos: { nombre: string } };
-      avance_participantes: { empleado_id: string; porcentaje: number }[];
-    }>((a, b) =>
-      db
-        .from('avances')
-        .select('id, fecha, estado, cantidad_medida, valor_unitario, proyecto_actividades(proyecto_id, descripcion, actividades(nombre, unidad), proyectos(nombre)), avance_participantes(empleado_id, porcentaje)')
-        .gte('fecha', inicio)
-        .lte('fecha', fin)
-        .in('estado', ['reportado', 'medido', 'con_diferencia'])
-        .order('id')
-        .range(a, b),
-    ),
+    consultarAvances(db, inicio, fin, ['reportado', 'medido', 'con_diferencia']),
+    avancesAtrasados(db, periodoId, inicio),
     db.from('permisos').select('empleado_id, fecha_inicio, fecha_fin').eq('estado', 'aprobada').eq('tipo', 'dias').eq('remunerado', true).lte('fecha_inicio', fin).gte('fecha_fin', inicio),
     db.from('deducciones_recurrentes').select('empleado_id, concepto, monto').lte('desde', fin).or(`hasta.is.null,hasta.gte.${inicio}`),
   ]);
@@ -179,6 +209,7 @@ const cargar = async (db: Db, inicio: string, fin: string) => {
     ]);
   }
 
+  const avances = [...delPeriodo, ...atrasados];
   const avancesPorEmpleado = new Map<string, EntradaColilla['avances']>();
   const sinMedir = new Map<string, number>();
   for (const a of avances) {
@@ -355,12 +386,27 @@ export const conceptosManuales = async (): Promise<{ codigo: string; nombre: str
   revisar(await supabaseAdmin().from('nomina_conceptos').select('codigo, nombre, clase').order('orden')) as { codigo: string; nombre: string; clase: 'devengo' | 'deduccion' }[];
 
 // Paralelo con el Excel.
-export const paraleloDe = async (periodoId: string): Promise<Map<string, { neto_excel: number; nota: string | null }>> =>
+export const paraleloDe = async (periodoId: string): Promise<Map<string, { neto_excel: number; nota: string | null; empleado: string }>> =>
   new Map(
-    (revisar(await supabaseAdmin().from('nomina_paralelo').select('empleado_id, neto_excel, nota').eq('periodo_id', periodoId)) as { empleado_id: string; neto_excel: number; nota: string | null }[]).map(
-      (p) => [p.empleado_id, { neto_excel: Number(p.neto_excel), nota: p.nota }],
-    ),
+    (
+      revisar(await supabaseAdmin().from('nomina_paralelo').select('empleado_id, neto_excel, nota, empleados(nombres, apellidos)').eq('periodo_id', periodoId)) as unknown as {
+        empleado_id: string;
+        neto_excel: number;
+        nota: string | null;
+        empleados: { nombres: string; apellidos: string };
+      }[]
+    ).map((p) => [p.empleado_id, { neto_excel: Number(p.neto_excel), nota: p.nota, empleado: `${p.empleados.nombres} ${p.empleados.apellidos}` }]),
   );
+
+/** Empleados por cédula (para el paralelo: también quien no tiene colilla en la plataforma). */
+export const empleadosPorDocumento = async (documentos: string[]): Promise<Map<string, string>> => {
+  const m = new Map<string, string>();
+  for (let i = 0; i < documentos.length; i += 100) {
+    const filas = revisar(await supabaseAdmin().from('empleados').select('id, documento').in('documento', documentos.slice(i, i + 100))) as { id: string; documento: string }[];
+    for (const f of filas) m.set(f.documento, f.id);
+  }
+  return m;
+};
 
 export const guardarParalelo = async (periodoId: string, filas: { empleado_id: string; neto_excel: number }[]): Promise<void> => {
   if (!filas.length) return;

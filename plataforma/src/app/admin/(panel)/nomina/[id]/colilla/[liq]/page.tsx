@@ -8,7 +8,7 @@ import { formatoFecha } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { ETIQUETAS } from '@/lib/empleados/tipos';
 import { aprobar, borrarLinea, desaprobar } from '../../../acciones';
-import { FormLinea } from '../../../formularios';
+import { BotonAccion, FormLinea } from '../../../formularios';
 
 export const metadata: Metadata = { title: 'Colilla — Admin Arkava' };
 
@@ -39,9 +39,9 @@ const Tabla = ({ lineas, editable, ruta }: { lineas: LineaColilla[]; editable: b
           <td className="py-2 text-right font-medium tabular-nums">{formatoCOP(l.total)}</td>
           <td className="py-2 pl-2 text-right">
             {editable && l.origen === 'manual' ? (
-              <form action={borrarLinea.bind(null, l.id, ruta)}>
-                <button type="submit" className="text-xs text-red-700 underline">Quitar</button>
-              </form>
+              <BotonAccion accion={borrarLinea.bind(null, l.id, ruta)} className="text-xs text-red-700 underline" pendiente="Quitando…">
+                Quitar
+              </BotonAccion>
             ) : null}
           </td>
         </tr>
@@ -99,13 +99,13 @@ export default async function ColillaPage({ params }: { params: Promise<{ id: st
         {periodo.estado === 'abierto' ? (
           <div className="flex gap-3">
             {c.estado === 'borrador' ? (
-              <form action={aprobar.bind(null, liq, ruta)}>
-                <button type="submit" className="rounded-lg bg-marca px-5 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro">Aprobar colilla</button>
-              </form>
+              <BotonAccion accion={aprobar.bind(null, liq, ruta)} className="rounded-lg bg-marca px-5 py-2.5 text-sm font-semibold text-white hover:bg-marca-claro disabled:opacity-60" pendiente="Aprobando…">
+                Aprobar colilla
+              </BotonAccion>
             ) : (
-              <form action={desaprobar.bind(null, liq, ruta)}>
-                <button type="submit" className="rounded-lg border border-neutral-300 bg-white px-5 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">Devolver a borrador</button>
-              </form>
+              <BotonAccion accion={desaprobar.bind(null, liq, ruta)} className="rounded-lg border border-neutral-300 bg-white px-5 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-60" pendiente="Devolviendo…">
+                Devolver a borrador
+              </BotonAccion>
             )}
           </div>
         ) : null}

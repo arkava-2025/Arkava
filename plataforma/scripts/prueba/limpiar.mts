@@ -84,6 +84,12 @@ const periodos = ok(await db.from('nomina_periodos').select('id, nomina_liquidac
   nomina_liquidaciones: { id: string }[];
 }[];
 await borrar('nomina_periodos', 'id', periodos.filter((p) => p.nomina_liquidaciones.length === 0).map((p) => p.id));
+// Los periodos que conservan colillas reales vuelven a sumar sus totales.
+for (const p of periodos.filter((x) => x.nomina_liquidaciones.length > 0)) {
+  const liqs = ok(await db.from('nomina_liquidaciones').select('devengado, deducciones, neto').eq('periodo_id', p.id), 'colillas') as unknown as { devengado: number; deducciones: number; neto: number }[];
+  const suma = (c: 'devengado' | 'deducciones' | 'neto') => liqs.reduce((t, l) => t + Number(l[c]), 0);
+  ok(await db.from('nomina_periodos').update({ devengado: suma('devengado'), deducciones: suma('deducciones'), neto: suma('neto'), personas: liqs.length }).eq('id', p.id), 'totales del periodo');
+}
 await borrar('alertas', 'empleado_id', empleados);
 await borrar('llamados_atencion', 'empleado_id', empleados);
 await borrar('puntos_movimientos', 'empleado_id', empleados);
@@ -98,7 +104,7 @@ await borrar('marcaciones', 'proyecto_id', proyectos);
 await borrar('proyecto_actividades', 'proyecto_id', proyectos);
 await borrar('asignaciones', 'empleado_id', empleados);
 await borrar('asignaciones', 'proyecto_id', proyectos);
-for (const t of ['horarios_especiales', 'tarifas', 'contratos', 'cuentas_pago']) await borrar(t, 'empleado_id', empleados);
+for (const t of ['horarios_especiales', 'tarifas', 'contratos', 'cuentas_pago', 'deducciones_recurrentes']) await borrar(t, 'empleado_id', empleados);
 await borrar('dispositivos', 'id', dispositivos);
 await borrar('proyectos', 'id', proyectos);
 await borrar('empleados', 'id', empleados);

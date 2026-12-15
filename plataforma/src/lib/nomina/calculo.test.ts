@@ -127,3 +127,24 @@ describe('calcularColilla — deducciones', () => {
     expect(r.avisos).toContain('El neto queda negativo: revisa los descuentos.');
   });
 });
+
+describe('calcularColilla — casos que no deben pasar en silencio', () => {
+  it('un día con salida pero sin entrada válida no se paga, avisa y no lo cubre un permiso', () => {
+    const r = calcularColilla(entrada({ jornadas: [dia('2027-02-01', { entrada: null })], permisosRemunerados: [{ fecha_inicio: '2027-02-01', fecha_fin: '2027-02-01' }] }));
+    expect(r.lineas).toEqual([]);
+    expect(r.avisos.join(' ')).toMatch(/sin entrada válida el 1 feb 2027/i);
+  });
+
+  it('a quien cobra a destajo no le avisa de días en revisión', () => {
+    const r = calcularColilla(entrada({ empleado: { tipo_pago: 'destajo', tipo_contrato: 'obra_labor' }, jornadas: [dia('2027-02-01', { enRevision: true })] }));
+    expect(r.avisos).toEqual([]);
+  });
+
+  it('avisa del permiso sin tarifa y de la falta de contrato (sin auxilio)', () => {
+    const permiso = calcularColilla(entrada({ tarifas: [], permisosRemunerados: [{ fecha_inicio: '2027-02-02', fecha_fin: '2027-02-02' }] }));
+    expect(permiso.avisos.join(' ')).toMatch(/permiso remunerado.*sin tarifa/i);
+    const sinContrato = calcularColilla(entrada({ empleado: { tipo_pago: 'dia', tipo_contrato: null }, jornadas: [dia('2027-02-01')] }));
+    expect(resumen(sinContrato).map((l) => l[0])).toEqual(['basico']);
+    expect(sinContrato.avisos.join(' ')).toMatch(/sin contrato vigente/i);
+  });
+});

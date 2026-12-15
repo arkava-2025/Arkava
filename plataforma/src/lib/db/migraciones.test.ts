@@ -1333,8 +1333,42 @@ describe('nómina: periodos y liquidaciones (V2a)', () => {
     const liq = (await db.query<{ id: string }>(`select id from nomina_liquidaciones`)).rows[0].id;
     const auto = (await db.query<{ id: string }>(`select id from nomina_lineas where origen = 'auto'`)).rows[0].id;
     await expect(db.query(`select borrar_linea_manual($1)`, [auto])).rejects.toThrow();
-    const manual = (await db.query<{ id: string }>(`select agregar_linea_manual($1, 'deduccion', 'otro', 'Aseo', 'UND', 1, 20000, $2) as id`, [liq, b.admin])).rows[0].id;
+    const manual = (await db.query<{ id: string }>(`select agregar_linea_manual($1, 'deduccion', 'otro_descuento', 'Aseo', 'UND', 1, 20000, $2) as id`, [liq, b.admin])).rows[0].id;
     await db.query(`select borrar_linea_manual($1)`, [manual]);
     expect((await db.query(`select deducciones::int from nomina_liquidaciones`)).rows[0]).toEqual({ deducciones: 0 });
+  });
+
+  it('limpiar quita las líneas automáticas viejas de quien ya no tiene cálculo y conserva las manuales', async () => {
+    const b = await base();
+    const otro = await crearEmpleado('2002');
+    const periodo = (await abrir('2027-02-01', b.admin)).rows[0].id;
+    await guardar(periodo, b.e, [linea('devengo', 'basico', 10, 80000)]);
+    await guardar(periodo, otro, [linea('devengo', 'basico', 5, 80000)]);
+    const liq = (await db.query<{ id: string }>(`select id from nomina_liquidaciones where empleado_id = $1`, [b.e])).rows[0].id;
+    await db.query(`update nomina_liquidaciones set avisos = '["viejo"]' where id = $1`, [liq]);
+    await db.query(`select agregar_linea_manual($1, 'devengo', 'otro', 'Bono', 'UND', 1, 30000, $2)`, [liq, b.admin]);
+    // En el recálculo ninguno de los dos tiene cálculo.
+    await db.query(`select limpiar_liquidaciones_vacias($1, $2::uuid[])`, [periodo, []]);
+    expect((await db.query(`select empleado_id, devengado::int, avisos from nomina_liquidaciones`)).rows).toEqual([{ empleado_id: b.e, devengado: 30000, avisos: [] }]);
+    expect((await db.query(`select neto::int, personas from nomina_periodos`)).rows[0]).toEqual({ neto: 30000, personas: 1 });
+  });
+
+  it('una línea manual exige un concepto de su clase y redondea la cantidad a 3 decimales', async () => {
+    const b = await base();
+    const periodo = (await abrir('2027-02-01', b.admin)).rows[0].id;
+    await guardar(periodo, b.e, [linea('devengo', 'basico', 10, 80000)]);
+    const liq = (await db.query<{ id: string }>(`select id from nomina_liquidaciones`)).rows[0].id;
+    await expect(db.query(`select agregar_linea_manual($1, 'devengo', 'prestamo', 'x', 'UND', 1, 1000, $2)`, [liq, b.admin])).rejects.toThrow(/concepto/);
+    await expect(db.query(`select agregar_linea_manual($1, 'devengo', 'no_existe', 'x', 'UND', 1, 1000, $2)`, [liq, b.admin])).rejects.toThrow(/concepto/);
+    await db.query(`select agregar_linea_manual($1, 'devengo', 'hora_extra', 'Extra', 'HR', 0.3333, 15000, $2)`, [liq, b.admin]);
+    expect((await db.query(`select cantidad::text, total::int from nomina_lineas where origen = 'manual'`)).rows[0]).toEqual({ cantidad: '0.333', total: 4995 });
+  });
+
+  it('no se aprueba una colilla con neto negativo', async () => {
+    const b = await base();
+    const periodo = (await abrir('2027-02-01', b.admin)).rows[0].id;
+    await guardar(periodo, b.e, [linea('devengo', 'basico', 1, 80000), linea('deduccion', 'arriendo', 1, 500000)]);
+    const liq = (await db.query<{ id: string }>(`select id from nomina_liquidaciones`)).rows[0].id;
+    await expect(db.query(`select aprobar_liquidacion($1, $2)`, [liq, b.admin])).rejects.toThrow(/negativo/);
   });
 });

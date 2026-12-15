@@ -18,7 +18,10 @@ export default async function Paralelo({ params }: { params: Promise<{ id: strin
   const periodo = await obtenerPeriodo(id);
   if (!periodo) notFound();
   const [liquidaciones, excel] = await Promise.all([liquidacionesDe(id), paraleloDe(id)]);
-  const filas = liquidaciones.map((l) => ({ ...l, excel: excel.get(l.empleado_id)?.neto_excel ?? null }));
+  const conColilla = new Set(liquidaciones.map((l) => l.empleado_id));
+  // También quien el Excel pagó y la plataforma no: plataforma = $0.
+  const soloExcel = [...excel].filter(([id]) => !conColilla.has(id)).map(([empleado_id, x]) => ({ id: null, empleado_id, empleado: x.empleado, neto: 0, excel: x.neto_excel as number | null }));
+  const filas = [...liquidaciones.map((l) => ({ id: l.id as string | null, empleado_id: l.empleado_id, empleado: l.empleado, neto: l.neto, excel: excel.get(l.empleado_id)?.neto_excel ?? null })), ...soloExcel];
   const comparadas = filas.filter((f) => f.excel !== null);
   const iguales = comparadas.filter((f) => Math.abs(f.neto - (f.excel as number)) < 1).length;
   return (
@@ -47,8 +50,10 @@ export default async function Paralelo({ params }: { params: Promise<{ id: strin
             {filas.map((f) => {
               const dif = f.excel === null ? null : f.neto - f.excel;
               return (
-                <tr key={f.id}>
-                  <td className="px-4 py-2.5"><Link href={`/nomina/${id}/colilla/${f.id}`} className="font-medium text-marca hover:underline">{f.empleado}</Link></td>
+                <tr key={f.empleado_id}>
+                  <td className="px-4 py-2.5">
+                    {f.id ? <Link href={`/nomina/${id}/colilla/${f.id}`} className="font-medium text-marca hover:underline">{f.empleado}</Link> : <span className="font-medium text-tinta">{f.empleado} <span className="text-xs font-normal text-red-700">sin colilla en la plataforma</span></span>}
+                  </td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{formatoCOP(f.neto)}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{f.excel === null ? '—' : formatoCOP(f.excel)}</td>
                   <td className={`px-4 py-2.5 text-right font-medium tabular-nums ${dif === null ? 'text-neutral-400' : Math.abs(dif) < 1 ? 'text-emerald-700' : 'text-red-700'}`}>

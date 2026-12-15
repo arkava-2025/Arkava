@@ -1,12 +1,23 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, type ReactNode } from 'react';
 import { Aviso, BotonPrimario, CampoTexto } from '@/components/panel/ui';
 import type { ParametroFila } from '@/lib/db/nomina';
 import { abrir, agregarLinea, aprobarSinAvisos, cargarParalelo, guardarParametros, recalcular, type EstadoNomina } from './acciones';
 
 const Mensaje = ({ e }: { e: EstadoNomina }) => (e.error ? <Aviso>{e.error}</Aviso> : e.exito ? <Aviso tipo="exito">{e.exito}</Aviso> : null);
 const secundario = 'rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50';
+
+/** Botón de una acción de colilla (aprobar, devolver, quitar línea) que muestra el error si falla. */
+export const BotonAccion = ({ accion, className, pendiente, children }: { accion: () => Promise<EstadoNomina>; className: string; pendiente: string; children: ReactNode }) => {
+  const [estado, ejecutar, enCurso] = useActionState<EstadoNomina, FormData>(() => accion(), {});
+  return (
+    <form action={ejecutar} className="inline-flex flex-col items-start gap-1">
+      <button type="submit" disabled={enCurso} className={className}>{enCurso ? pendiente : children}</button>
+      {estado.error ? <span className="text-xs text-red-700">{estado.error}</span> : null}
+    </form>
+  );
+};
 
 export const FormAbrir = ({ sugerido }: { sugerido: string }) => {
   const [estado, accion] = useActionState<EstadoNomina, FormData>(abrir, {});
@@ -72,7 +83,7 @@ export const FormParalelo = ({ periodoId }: { periodoId: string }) => {
         name="texto"
         rows={6}
         className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm outline-none focus:border-marca"
-        placeholder={'Una persona por línea: cédula;neto del Excel\n1036000000;1.250.000'}
+        placeholder={'Una persona por línea: cédula;neto (o nombre;cédula;neto)\n1036000000;1.250.000'}
       />
       <div><BotonPrimario pendiente="Cargando…">Cargar netos del Excel</BotonPrimario></div>
       <Mensaje e={estado} />
@@ -98,7 +109,7 @@ export const FormParametros = ({ base }: { base: ParametroFila | null }) => {
       </div>
       <CampoTexto etiqueta="Nota" name="nota" defaultValue={base?.nota ?? ''} />
       <label className="flex items-center gap-2 text-sm text-neutral-700">
-        <input type="checkbox" name="confirmado" defaultChecked={base?.confirmado ?? false} /> Valores confirmados con el contador
+        <input type="checkbox" name="confirmado" defaultChecked={false} /> Valores confirmados con el contador (márcalo cada vez que guardes valores revisados)
       </label>
       <div><BotonPrimario>Guardar vigencia</BotonPrimario></div>
       <Mensaje e={estado} />

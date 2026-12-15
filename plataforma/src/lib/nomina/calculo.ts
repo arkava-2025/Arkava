@@ -88,12 +88,15 @@ export const calcularColilla = (e: EntradaColilla): { lineas: LineaNomina[]; avi
   // Días trabajados.
   const pagados: { concepto: string; proyecto_id: string | null; obra: string; valor: number; detalle: string; unidad: string; fecha: string }[] = [];
   const enRevision = e.jornadas.filter((j) => j.enRevision).map((j) => j.fecha).sort();
-  if (enRevision.length) {
+  if (porDia && enRevision.length) {
     avisos.push(
       `${enRevision.length} ${enRevision.length === 1 ? 'día' : 'días'} con marcaciones en revisión no se paga${enRevision.length === 1 ? '' : 'n'} hasta que las apruebes (${enRevision.map(formatoFecha).join(', ')}).`,
     );
   }
   if (porDia) {
+    for (const j of e.jornadas.filter((x) => !x.entrada && !x.enRevision)) {
+      avisos.push(`Marcó salida sin entrada válida el ${formatoFecha(j.fecha)}: ese día no se pagó. Revisa sus marcaciones.`);
+    }
     for (const j of [...e.jornadas].filter((x) => x.entrada && !x.enRevision).sort((a, b) => a.fecha.localeCompare(b.fecha))) {
       const tarifa = vigente(e.tarifas, j.fecha);
       if (!tarifa?.diaria) {
@@ -120,18 +123,21 @@ export const calcularColilla = (e: EntradaColilla): { lineas: LineaNomina[]; avi
 
   // Permisos remunerados: días laborales cubiertos sin jornada pagada.
   if (porDia) {
-    const conJornada = new Set(pagados.map((d) => d.fecha));
+    // Un día con cualquier marcación no lo cubre el permiso (se paga o se revisa como jornada).
+    const conJornada = new Set(e.jornadas.map((j) => j.fecha));
     const permiso = e.permisosRemunerados
       .flatMap((p) => fechasEntre(p.fecha_inicio > e.periodo.inicio ? p.fecha_inicio : e.periodo.inicio, p.fecha_fin < e.periodo.fin ? p.fecha_fin : e.periodo.fin))
       .filter((f, i, a) => a.indexOf(f) === i && diaSemana(f) !== 0 && !festivos.has(f) && !conJornada.has(f))
       .flatMap((f) => {
         const diaria = vigente(e.tarifas, f)?.diaria;
+        if (!diaria) avisos.push(`Permiso remunerado el ${formatoFecha(f)} sin tarifa diaria vigente: no se liquidó.`);
         return diaria ? [{ concepto: 'permiso_remunerado', proyecto_id: null, obra: '', unidad: 'DIA', detalle: 'Permiso remunerado', valor: diaria }] : [];
       });
     lineas.push(...agrupar(permiso));
   }
 
   // Auxilio de transporte por día trabajado (contrato de obra o labor).
+  if (porDia && pagados.length && !e.empleado.tipo_contrato) avisos.push('Sin contrato vigente en el periodo: no se le pagó auxilio de transporte. Revisa su ficha.');
   if (porDia && e.empleado.tipo_contrato === 'obra_labor' && pagados.length) {
     lineas.push(
       ...agrupar(
