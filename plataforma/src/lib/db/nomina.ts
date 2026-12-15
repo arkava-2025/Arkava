@@ -1,0 +1,388 @@
+import 'server-only';
+import { supabaseAdmin } from '@/lib/supabase';
+import { revisar } from '@/lib/db/empleados';
+import { horaBogota } from '@/lib/asistencia/llegada';
+import { calcularColilla, type EntradaColilla, type ParametrosNomina, type TarifaNomina } from '@/lib/nomina/calculo';
+
+/** Nómina vista desde admin: periodos, cálculo de colillas, líneas manuales, aprobación y paralelo. */
+
+type Db = ReturnType<typeof supabaseAdmin>;
+
+/** Todas las filas de una consulta en páginas de 1.000 (el límite de Supabase). */
+const todas = async <T,>(consulta: (a: number, b: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> => {
+  const filas: T[] = [];
+  for (let a = 0; ; a += 1000) {
+    const pagina = revisar(await consulta(a, a + 999)) as T[];
+    filas.push(...pagina);
+    if (pagina.length < 1000) return filas;
+  }
+};
+
+const rpc = async (fn: string, args: Record<string, unknown>): Promise<{ data?: unknown; error?: string }> => {
+  const { data, error } = await supabaseAdmin().rpc(fn, args);
+  if (!error) return { data };
+  if (error.code === 'P0001') return { error: error.message };
+  throw new Error(error.message);
+};
+
+export type EstadoPeriodo = 'abierto' | 'en_revision' | 'cerrado' | 'pagado';
+
+export interface PeriodoNomina {
+  id: string;
+  inicio: string;
+  fin: string;
+  estado: EstadoPeriodo;
+  devengado: number;
+  deducciones: number;
+  neto: number;
+  personas: number;
+  calculado_en: string | null;
+}
+
+const COLS_PERIODO = 'id, inicio, fin, estado, devengado, deducciones, neto, personas, calculado_en';
+/** Los numeric de Postgres llegan como texto: se convierten a número. */
+const numeros = <T extends object>(f: T, campos: (keyof T)[]): T => {
+  const r = { ...f } as Record<keyof T, unknown>;
+  for (const c of campos) r[c] = Number(r[c]);
+  return r as T;
+};
+
+export const listarPeriodos = async (): Promise<PeriodoNomina[]> =>
+  (revisar(await supabaseAdmin().from('nomina_periodos').select(COLS_PERIODO).order('inicio', { ascending: false }).limit(60)) as PeriodoNomina[]).map((p) =>
+    numeros(p, ['devengado', 'deducciones', 'neto']),
+  );
+
+export const obtenerPeriodo = async (id: string): Promise<PeriodoNomina | null> => {
+  const p = revisar(await supabaseAdmin().from('nomina_periodos').select(COLS_PERIODO).eq('id', id).maybeSingle()) as PeriodoNomina | null;
+  return p ? numeros(p, ['devengado', 'deducciones', 'neto']) : null;
+};
+
+export const abrirPeriodo = (inicio: string, adminId: string) => rpc('abrir_periodo', { p_inicio: inicio, p_admin: adminId }) as Promise<{ data?: string; error?: string }>;
+
+/** Carga todo lo del periodo y calcula la colilla de cada empleado; guarda solo los borradores. */
+export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colillas: number }> => {
+  const db = supabaseAdmin();
+  const { inicio, fin } = periodo;
+  const datos = await cargar(db, inicio, fin);
+  const guardados: string[] = [];
+  for (const e of datos.empleados) {
+    const entrada: EntradaColilla = {
+      periodo: { inicio, fin },
+      empleado: { tipo_pago: e.tipo_pago, tipo_contrato: e.tipo_contrato },
+      tarifas: datos.tarifas.get(e.id) ?? [],
+      parametros: datos.parametros,
+      festivos: datos.festivos,
+      jornadas: datos.jornadas.get(e.id) ?? [],
+      avances: datos.avances.get(e.id) ?? [],
+      permisosRemunerados: datos.permisos.get(e.id) ?? [],
+      recurrentes: datos.recurrentes.get(e.id) ?? [],
+    };
+    const r = calcularColilla(entrada);
+    const sinMedir = datos.sinMedir.get(e.id) ?? 0;
+    if (sinMedir) r.avisos.push(`${sinMedir} ${sinMedir === 1 ? 'avance' : 'avances'} del periodo sin medir: no se pagan hasta medirlos.`);
+    if (!r.lineas.length) continue;
+    const ok = await rpc('guardar_liquidacion', {
+      p_periodo: periodo.id,
+      p_empleado: e.id,
+      p_meta: { tipo_pago: e.tipo_pago, tipo_contrato: e.tipo_contrato, avisos: r.avisos },
+      p_lineas: r.lineas,
+    });
+    if (ok.error) throw new Error(ok.error);
+    guardados.push(e.id);
+  }
+  const limpio = await rpc('limpiar_liquidaciones_vacias', { p_periodo: periodo.id, p_empleados: guardados });
+  if (limpio.error) throw new Error(limpio.error);
+  return { colillas: guardados.length };
+};
+
+const cargar = async (db: Db, inicio: string, fin: string) => {
+  const [empleados, contratos, tarifas, parametros, festivos, marcaciones, avances, permisos, recurrentes] = await Promise.all([
+    todas<{ id: string; tipo_pago: 'dia' | 'destajo' | 'mixto' }>((a, b) =>
+      db
+        .from('empleados')
+        .select('id, tipo_pago')
+        .neq('estado', 'inactivo')
+        .or(`fecha_ingreso.is.null,fecha_ingreso.lte.${fin}`)
+        .or(`fecha_retiro.is.null,fecha_retiro.gte.${inicio}`)
+        .order('id')
+        .range(a, b),
+    ),
+    todas<{ empleado_id: string; tipo: 'obra_labor' | 'prestacion_servicios'; fecha_inicio: string }>((a, b) =>
+      db.from('contratos').select('empleado_id, tipo, fecha_inicio').lte('fecha_inicio', fin).or(`fecha_fin.is.null,fecha_fin.gte.${inicio}`).order('id').range(a, b),
+    ),
+    todas<TarifaNomina & { empleado_id: string }>((a, b) =>
+      db.from('tarifas').select('empleado_id, vigente_desde, diaria, hora_extra, dominical, festivo, auxilio_transporte_dia').lte('vigente_desde', fin).order('id').range(a, b),
+    ),
+    db.from('parametros_nomina').select('vigente_desde, auxilio_transporte_mes, seguridad_social_periodo, recargo_dominical, recargo_festivo, recargo_extra_diurna, porcentaje_retenido, tolerancia_extra_min'),
+    db.from('festivos').select('fecha').gte('fecha', inicio).lte('fecha', fin),
+    todas<{ empleado_id: string; proyecto_id: string; fecha: string; tipo: 'entrada' | 'salida'; hora: string; estado: string; proyectos: { nombre: string; hora_salida: string; hora_salida_sabado: string } }>((a, b) =>
+      db
+        .from('marcaciones')
+        .select('empleado_id, proyecto_id, fecha, tipo, hora, estado, proyectos(nombre, hora_salida, hora_salida_sabado)')
+        .gte('fecha', inicio)
+        .lte('fecha', fin)
+        .neq('estado', 'rechazada')
+        .order('hora')
+        .order('id')
+        .range(a, b),
+    ),
+    todas<{
+      id: string;
+      fecha: string;
+      estado: string;
+      cantidad_medida: number | null;
+      valor_unitario: number | null;
+      proyecto_actividades: { proyecto_id: string; descripcion: string | null; actividades: { nombre: string; unidad: string }; proyectos: { nombre: string } };
+      avance_participantes: { empleado_id: string; porcentaje: number }[];
+    }>((a, b) =>
+      db
+        .from('avances')
+        .select('id, fecha, estado, cantidad_medida, valor_unitario, proyecto_actividades(proyecto_id, descripcion, actividades(nombre, unidad), proyectos(nombre)), avance_participantes(empleado_id, porcentaje)')
+        .gte('fecha', inicio)
+        .lte('fecha', fin)
+        .in('estado', ['reportado', 'medido', 'con_diferencia'])
+        .order('id')
+        .range(a, b),
+    ),
+    db.from('permisos').select('empleado_id, fecha_inicio, fecha_fin').eq('estado', 'aprobada').eq('tipo', 'dias').eq('remunerado', true).lte('fecha_inicio', fin).gte('fecha_fin', inicio),
+    db.from('deducciones_recurrentes').select('empleado_id, concepto, monto').lte('desde', fin).or(`hasta.is.null,hasta.gte.${inicio}`),
+  ]);
+
+  const agrupar = <T,>(filas: T[], clave: (f: T) => string) => {
+    const m = new Map<string, T[]>();
+    for (const f of filas) m.set(clave(f), [...(m.get(clave(f)) ?? []), f]);
+    return m;
+  };
+  const contrato = new Map<string, 'obra_labor' | 'prestacion_servicios'>();
+  for (const c of [...contratos].sort((x, y) => x.fecha_inicio.localeCompare(y.fecha_inicio))) contrato.set(c.empleado_id, c.tipo);
+
+  // Una jornada por empleado y día con la obra de la entrada.
+  const jornadas = new Map<string, EntradaColilla['jornadas']>();
+  for (const [clave, marcas] of agrupar(marcaciones, (m) => `${m.empleado_id}|${m.fecha}`)) {
+    const [empleado, fecha] = clave.split('|');
+    const entrada = marcas.find((m) => m.tipo === 'entrada');
+    const salida = marcas.find((m) => m.tipo === 'salida');
+    const base = entrada ?? marcas[0];
+    const sabado = new Date(`${fecha}T12:00:00Z`).getUTCDay() === 6;
+    jornadas.set(empleado, [
+      ...(jornadas.get(empleado) ?? []),
+      {
+        fecha,
+        proyecto_id: base.proyecto_id,
+        obra: base.proyectos.nombre,
+        entrada: entrada ? horaBogota(entrada.hora) : null,
+        salida: salida ? horaBogota(salida.hora) : null,
+        horaSalidaObra: (sabado ? base.proyectos.hora_salida_sabado : base.proyectos.hora_salida).slice(0, 5),
+        enRevision: marcas.some((m) => m.estado === 'en_revision'),
+      },
+    ]);
+  }
+
+  const avancesPorEmpleado = new Map<string, EntradaColilla['avances']>();
+  const sinMedir = new Map<string, number>();
+  for (const a of avances) {
+    const pa = a.proyecto_actividades;
+    for (const p of a.avance_participantes) {
+      if (a.estado === 'reportado' || a.cantidad_medida === null) {
+        sinMedir.set(p.empleado_id, (sinMedir.get(p.empleado_id) ?? 0) + 1);
+        continue;
+      }
+      avancesPorEmpleado.set(p.empleado_id, [
+        ...(avancesPorEmpleado.get(p.empleado_id) ?? []),
+        {
+          id: a.id,
+          fecha: a.fecha,
+          proyecto_id: pa.proyecto_id,
+          obra: pa.proyectos.nombre,
+          actividad: pa.descripcion ? `${pa.actividades.nombre} (${pa.descripcion})` : pa.actividades.nombre,
+          unidad: pa.actividades.unidad,
+          cantidad_medida: Number(a.cantidad_medida),
+          valor_unitario: a.valor_unitario === null ? null : Number(a.valor_unitario),
+          porcentaje: Number(p.porcentaje),
+        },
+      ]);
+    }
+  }
+
+  const tarifasPor = new Map<string, TarifaNomina[]>();
+  for (const t of tarifas) {
+    tarifasPor.set(t.empleado_id, [
+      ...(tarifasPor.get(t.empleado_id) ?? []),
+      {
+        vigente_desde: t.vigente_desde,
+        diaria: t.diaria === null ? null : Number(t.diaria),
+        hora_extra: t.hora_extra === null ? null : Number(t.hora_extra),
+        dominical: t.dominical === null ? null : Number(t.dominical),
+        festivo: t.festivo === null ? null : Number(t.festivo),
+        auxilio_transporte_dia: t.auxilio_transporte_dia === null ? null : Number(t.auxilio_transporte_dia),
+      },
+    ]);
+  }
+
+  return {
+    empleados: empleados.map((e) => ({ ...e, tipo_contrato: contrato.get(e.id) ?? null })),
+    tarifas: tarifasPor,
+    parametros: (revisar(parametros) as ParametrosNomina[]).map((p) => ({
+      ...p,
+      auxilio_transporte_mes: Number(p.auxilio_transporte_mes),
+      seguridad_social_periodo: p.seguridad_social_periodo === null ? null : Number(p.seguridad_social_periodo),
+      recargo_dominical: Number(p.recargo_dominical),
+      recargo_festivo: Number(p.recargo_festivo),
+      recargo_extra_diurna: Number(p.recargo_extra_diurna),
+      porcentaje_retenido: Number(p.porcentaje_retenido),
+    })),
+    festivos: (revisar(festivos) as { fecha: string }[]).map((f) => f.fecha),
+    jornadas,
+    avances: avancesPorEmpleado,
+    sinMedir,
+    permisos: agrupar(revisar(permisos) as { empleado_id: string; fecha_inicio: string; fecha_fin: string }[], (p) => p.empleado_id),
+    recurrentes: new Map(
+      [...agrupar(revisar(recurrentes) as { empleado_id: string; concepto: string; monto: number }[], (r) => r.empleado_id)].map(([k, v]) => [
+        k,
+        v.map((r) => ({ concepto: r.concepto, monto: Number(r.monto) })),
+      ]),
+    ),
+  };
+};
+
+export interface LineaColilla {
+  id: string;
+  clase: 'devengo' | 'deduccion';
+  concepto: string;
+  nombre_concepto: string;
+  detalle: string;
+  unidad: string;
+  cantidad: number;
+  valor_unitario: number;
+  total: number;
+  origen: 'auto' | 'manual';
+}
+
+export interface LiquidacionFila {
+  id: string;
+  empleado_id: string;
+  empleado: string;
+  documento: string;
+  tipo_pago: 'dia' | 'destajo' | 'mixto';
+  devengado: number;
+  deducciones: number;
+  neto: number;
+  estado: 'borrador' | 'aprobada' | 'cerrada';
+  avisos: string[];
+  dias: number;
+  destajo: number;
+}
+
+export const liquidacionesDe = async (periodoId: string): Promise<LiquidacionFila[]> => {
+  const db = supabaseAdmin();
+  const filas = revisar(
+    await db
+      .from('nomina_liquidaciones')
+      .select('id, empleado_id, tipo_pago, devengado, deducciones, neto, estado, avisos, empleados(nombres, apellidos, documento)')
+      .eq('periodo_id', periodoId)
+      .limit(1000),
+  ) as unknown as (Omit<LiquidacionFila, 'empleado' | 'documento' | 'dias' | 'destajo'> & { empleados: { nombres: string; apellidos: string; documento: string } })[];
+  const ids = filas.map((f) => f.id);
+  const lineas = ids.length
+    ? await todas<{ liquidacion_id: string; concepto: string; cantidad: number; total: number }>((a, b) =>
+        db.from('nomina_lineas').select('liquidacion_id, concepto, cantidad, total').in('liquidacion_id', ids).order('id').range(a, b),
+      )
+    : [];
+  return filas
+    .map(({ empleados, ...l }) => {
+      const propias = lineas.filter((x) => x.liquidacion_id === l.id);
+      return {
+        ...numeros(l, ['devengado', 'deducciones', 'neto']),
+        empleado: `${empleados.nombres} ${empleados.apellidos}`,
+        documento: empleados.documento,
+        dias: propias.filter((x) => ['basico', 'dominical', 'festivo'].includes(x.concepto)).reduce((t, x) => t + Number(x.cantidad), 0),
+        destajo: propias.filter((x) => x.concepto === 'destajo').reduce((t, x) => t + Number(x.total), 0),
+      };
+    })
+    .sort((a, b) => a.empleado.localeCompare(b.empleado, 'es'));
+};
+
+export interface Colilla {
+  id: string;
+  periodo_id: string;
+  empleado_id: string;
+  empleado: string;
+  documento: string;
+  cargo: string | null;
+  tipo_pago: 'dia' | 'destajo' | 'mixto';
+  tipo_contrato: 'obra_labor' | 'prestacion_servicios' | null;
+  devengado: number;
+  deducciones: number;
+  neto: number;
+  estado: 'borrador' | 'aprobada' | 'cerrada';
+  avisos: string[];
+  lineas: LineaColilla[];
+}
+
+export const obtenerColilla = async (id: string): Promise<Colilla | null> => {
+  const db = supabaseAdmin();
+  const l = revisar(
+    await db
+      .from('nomina_liquidaciones')
+      .select('id, periodo_id, empleado_id, tipo_pago, tipo_contrato, devengado, deducciones, neto, estado, avisos, empleados(nombres, apellidos, documento, cargo)')
+      .eq('id', id)
+      .maybeSingle(),
+  ) as unknown as (Omit<Colilla, 'empleado' | 'documento' | 'cargo' | 'lineas'> & { empleados: { nombres: string; apellidos: string; documento: string; cargo: string | null } }) | null;
+  if (!l) return null;
+  const lineas = revisar(
+    await db.from('nomina_lineas').select('id, clase, concepto, detalle, unidad, cantidad, valor_unitario, total, origen, nomina_conceptos(nombre, orden)').eq('liquidacion_id', id),
+  ) as unknown as (Omit<LineaColilla, 'nombre_concepto'> & { nomina_conceptos: { nombre: string; orden: number } })[];
+  const { empleados, ...resto } = l;
+  return {
+    ...numeros(resto, ['devengado', 'deducciones', 'neto']),
+    empleado: `${empleados.nombres} ${empleados.apellidos}`,
+    documento: empleados.documento,
+    cargo: empleados.cargo,
+    lineas: lineas
+      .sort((a, b) => a.nomina_conceptos.orden - b.nomina_conceptos.orden || a.detalle.localeCompare(b.detalle, 'es'))
+      .map(({ nomina_conceptos, ...x }) => ({ ...x, nombre_concepto: nomina_conceptos.nombre, cantidad: Number(x.cantidad), valor_unitario: Number(x.valor_unitario), total: Number(x.total) })),
+  };
+};
+
+export const agregarLineaManual = (liq: string, l: { clase: 'devengo' | 'deduccion'; concepto: string; detalle: string; unidad: string; cantidad: number; valor: number }, adminId: string) =>
+  rpc('agregar_linea_manual', { p_liquidacion: liq, p_clase: l.clase, p_concepto: l.concepto, p_detalle: l.detalle, p_unidad: l.unidad, p_cantidad: l.cantidad, p_valor: l.valor, p_admin: adminId });
+export const borrarLineaManual = (linea: string) => rpc('borrar_linea_manual', { p_linea: linea });
+export const aprobarLiquidacion = (liq: string, adminId: string) => rpc('aprobar_liquidacion', { p_liquidacion: liq, p_admin: adminId });
+export const desaprobarLiquidacion = (liq: string) => rpc('desaprobar_liquidacion', { p_liquidacion: liq });
+
+export const conceptosManuales = async (): Promise<{ codigo: string; nombre: string; clase: 'devengo' | 'deduccion' }[]> =>
+  revisar(await supabaseAdmin().from('nomina_conceptos').select('codigo, nombre, clase').order('orden')) as { codigo: string; nombre: string; clase: 'devengo' | 'deduccion' }[];
+
+// Paralelo con el Excel.
+export const paraleloDe = async (periodoId: string): Promise<Map<string, { neto_excel: number; nota: string | null }>> =>
+  new Map(
+    (revisar(await supabaseAdmin().from('nomina_paralelo').select('empleado_id, neto_excel, nota').eq('periodo_id', periodoId)) as { empleado_id: string; neto_excel: number; nota: string | null }[]).map(
+      (p) => [p.empleado_id, { neto_excel: Number(p.neto_excel), nota: p.nota }],
+    ),
+  );
+
+export const guardarParalelo = async (periodoId: string, filas: { empleado_id: string; neto_excel: number }[]): Promise<void> => {
+  if (!filas.length) return;
+  revisar(
+    await supabaseAdmin()
+      .from('nomina_paralelo')
+      .upsert(filas.map((f) => ({ periodo_id: periodoId, ...f, actualizado_en: new Date().toISOString() }))),
+  );
+};
+
+// Parámetros.
+export interface ParametroFila extends ParametrosNomina {
+  id: string;
+  smmlv: number;
+  confirmado: boolean;
+  nota: string | null;
+}
+
+export const listarParametros = async (): Promise<ParametroFila[]> =>
+  (revisar(await supabaseAdmin().from('parametros_nomina').select('*').order('vigente_desde', { ascending: false })) as ParametroFila[]).map((p) =>
+    numeros(p, ['smmlv', 'auxilio_transporte_mes', 'recargo_dominical', 'recargo_festivo', 'recargo_extra_diurna', 'porcentaje_retenido']),
+  );
+
+export const guardarParametro = async (p: Omit<ParametroFila, 'id' | 'nota'> & { nota: string | null }): Promise<void> => {
+  revisar(await supabaseAdmin().from('parametros_nomina').upsert(p, { onConflict: 'vigente_desde' }));
+};
