@@ -5,7 +5,7 @@ import { bandejaSolicitudes, type SolicitudFila } from '@/lib/db/solicitudes';
 import { listarPrestamos } from '@/lib/db/prestamos';
 import { formatoCOP } from '@/lib/dinero';
 import { ESTADO_PRESTAMO } from '@/lib/nomina/etiquetas';
-import { formatoFecha } from '@/lib/fechas';
+import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { ETIQUETA_PERMISO } from '@/lib/reglas/permisos';
 import type { TipoPermiso } from '@/lib/reglas/jornada';
@@ -50,7 +50,7 @@ export default async function Solicitudes({ searchParams }: { searchParams: Prom
                 <Etiqueta color={ESTADO_PRESTAMO[a.estado].color}>{a.estado === 'solicitado' ? 'Pendiente' : ESTADO_PRESTAMO[a.estado].texto}</Etiqueta>
               </div>
               <p className="mt-1 text-sm text-neutral-700">
-                Pedido el {formatoFecha(a.creado_en.slice(0, 10))} · {a.motivo}
+                Pedido el {formatoFecha(hoyBogota(new Date(a.creado_en)))} · {a.motivo}
                 {a.estado === 'activo' ? <> · saldo {formatoCOP(a.saldo)} · <Link href={`/nomina/prestamos/${a.id}`} className="text-marca underline">ver</Link></> : null}
               </p>
               {a.comentario_admin ? <p className="mt-1 text-xs text-neutral-500">Comentario: {a.comentario_admin}</p> : null}
