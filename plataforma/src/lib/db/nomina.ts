@@ -112,6 +112,18 @@ export const recalcularEmpleado = async (empleadoId: string): Promise<void> => {
   for (const p of abiertos) await recalcularPeriodo(numeros(p, ['devengado', 'deducciones', 'neto']), empleadoId);
 };
 
+/** Recalcula una colilla en borrador (tras agregar o quitar una línea manual, por el tope de los préstamos). */
+export const recalcularColilla = async (liquidacionId: string): Promise<void> => {
+  const l = revisar(await supabaseAdmin().from('nomina_liquidaciones').select('periodo_id, empleado_id, estado').eq('id', liquidacionId).maybeSingle()) as {
+    periodo_id: string;
+    empleado_id: string;
+    estado: string;
+  } | null;
+  if (!l || l.estado !== 'borrador') return;
+  const periodo = await obtenerPeriodo(l.periodo_id);
+  if (periodo?.estado === 'abierto') await recalcularPeriodo(periodo, l.empleado_id);
+};
+
 type AvanceFila = {
   id: string;
   fecha: string;

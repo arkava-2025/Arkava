@@ -14,8 +14,10 @@ import {
   guardarParametro,
   liquidacionesDe,
   obtenerPeriodo,
+  recalcularColilla,
   recalcularPeriodo,
 } from '@/lib/db/nomina';
+import { guardarReglasAdelantos } from '@/lib/db/prestamos';
 import { leerMonto } from '@/lib/dinero';
 import { normalizarDocumento } from '@/lib/credenciales';
 import { esFechaValida } from '@/lib/fechas';
@@ -76,18 +78,30 @@ export const agregarLinea = async (liq: string, ruta: string, _p: EstadoNomina, 
   const r = await agregarLineaManual(liq, { clase, concepto, detalle, unidad: String(fd.get('unidad') ?? 'UND').trim().slice(0, 8) || 'UND', cantidad, valor }, admin.id);
   if (r.error) return { error: r.error };
   await auditar({ actorId: admin.id, accion: 'linea_nomina', tabla: 'nomina_lineas', registroId: liq, datos: { clase, concepto, detalle, cantidad, valor } }).catch(() => {});
+  const aviso = await ajustarColilla(liq);
   revalidatePath(ruta);
-  return { exito: 'Línea agregada.' };
+  return { exito: `Línea agregada.${aviso}` };
 };
 
-export const borrarLinea = async (linea: string, ruta: string): Promise<EstadoNomina> => {
+/** Los préstamos se ajustan a lo que queda del neto: tras tocar una línea manual se recalcula la colilla. */
+const ajustarColilla = async (liq: string): Promise<string> => {
+  try {
+    await recalcularColilla(liq);
+    return '';
+  } catch {
+    return ' No se pudo recalcular la colilla: pulsa "Recalcular borradores" para ajustar los préstamos.';
+  }
+};
+
+export const borrarLinea = async (linea: string, liq: string, ruta: string): Promise<EstadoNomina> => {
   const admin = await requireAdmin();
-  if (!UUID.test(linea)) return { error: 'Línea inválida.' };
+  if (!UUID.test(linea) || !UUID.test(liq)) return { error: 'Línea inválida.' };
   const r = await borrarLineaManual(linea);
   if (r.error) return { error: r.error };
   await auditar({ actorId: admin.id, accion: 'borrar_linea_nomina', tabla: 'nomina_lineas', registroId: linea }).catch(() => {});
+  const aviso = await ajustarColilla(liq);
   revalidatePath(ruta);
-  return {};
+  return aviso ? { error: aviso.trim() } : {};
 };
 
 export const aprobar = async (liq: string, ruta: string): Promise<EstadoNomina> => {
@@ -191,4 +205,18 @@ export const guardarParametros = async (_p: EstadoNomina, fd: FormData): Promise
   await auditar({ actorId: admin.id, accion: 'parametros_nomina', tabla: 'parametros_nomina', registroId: admin.id, datos: valores }).catch(() => {});
   revalidatePath('/admin/nomina/parametros');
   return { exito: 'Guardado. Recalcula los periodos abiertos para aplicarlo.' };
+};
+
+export const guardarAdelantos = async (_p: EstadoNomina, fd: FormData): Promise<EstadoNomina> => {
+  const admin = await requireAdmin();
+  const maximoTexto = String(fd.get('maximo') ?? '').trim();
+  const maximo = maximoTexto ? leerMonto(maximoTexto) : null;
+  const maxActivos = Number(String(fd.get('max_activos') ?? ''));
+  if (maximoTexto && maximo === null) return { error: 'Monto máximo inválido (o déjalo vacío para no poner tope).' };
+  if (!Number.isInteger(maxActivos) || maxActivos < 1 || maxActivos > 5) return { error: 'Los adelantos a la vez deben ser entre 1 y 5.' };
+  const reglas = { habilitados: fd.get('habilitados') === 'on', maximo, max_activos: maxActivos };
+  await guardarReglasAdelantos(reglas);
+  await auditar({ actorId: admin.id, accion: 'reglas_adelantos', tabla: 'parametros', registroId: admin.id, datos: reglas }).catch(() => {});
+  revalidatePath('/admin/nomina/parametros');
+  return { exito: reglas.habilitados ? 'Guardado. Los empleados ya pueden pedir adelantos desde Somos.' : 'Guardado. Los adelantos desde Somos están apagados.' };
 };

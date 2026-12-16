@@ -35,7 +35,7 @@ export default async function Periodo({ params, searchParams }: { params: Promis
         <Etiqueta color={ESTADO_PERIODO[periodo.estado].color}>{ESTADO_PERIODO[periodo.estado].texto}</Etiqueta>
       </div>
       <p className="mt-1 text-sm text-neutral-500">
-        {todas.length} colillas · {aprobadas} aprobadas · {conAvisos} con avisos · <Link href={`/nomina/${id}/paralelo`} className="text-marca underline">Comparar con el Excel</Link>
+        {todas.length} colillas · {aprobadas} aprobadas · {conAvisos} con avisos · <Link href={`/nomina/${id}/caspete`} className="text-marca underline">Caspete</Link> · <Link href={`/nomina/${id}/paralelo`} className="text-marca underline">Comparar con el Excel</Link>
       </p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">

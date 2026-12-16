@@ -11,11 +11,13 @@ import { aprobar, borrarLinea, desaprobar } from '../../../acciones';
 import { BotonAccion, FormLinea } from '../../../formularios';
 
 export const metadata: Metadata = { title: 'Colilla — Admin Arkava' };
+// Agregar o quitar una línea recalcula la colilla.
+export const maxDuration = 300;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cantidad = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString('es-CO', { maximumFractionDigits: 3 }));
 
-const Tabla = ({ lineas, editable, ruta }: { lineas: LineaColilla[]; editable: boolean; ruta: string }) => (
+const Tabla = ({ lineas, editable, liq, ruta }: { lineas: LineaColilla[]; editable: boolean; liq: string; ruta: string }) => (
   <table className="w-full text-left text-sm">
     <thead className="text-xs uppercase tracking-wide text-neutral-500">
       <tr>
@@ -39,7 +41,7 @@ const Tabla = ({ lineas, editable, ruta }: { lineas: LineaColilla[]; editable: b
           <td className="py-2 text-right font-medium tabular-nums">{formatoCOP(l.total)}</td>
           <td className="py-2 pl-2 text-right">
             {editable && l.origen === 'manual' ? (
-              <BotonAccion accion={borrarLinea.bind(null, l.id, ruta)} className="text-xs text-red-700 underline" pendiente="Quitando…">
+              <BotonAccion accion={borrarLinea.bind(null, l.id, liq, ruta)} className="text-xs text-red-700 underline" pendiente="Quitando…">
                 Quitar
               </BotonAccion>
             ) : null}
@@ -80,10 +82,10 @@ export default async function ColillaPage({ params }: { params: Promise<{ id: st
 
       <div className="mt-5 flex flex-col gap-5">
         <Seccion titulo="Devengos" accion={<span className="text-sm font-semibold tabular-nums">{formatoCOP(c.devengado)}</span>}>
-          {devengos.length ? <Tabla lineas={devengos} editable={editable} ruta={ruta} /> : <p className="text-sm text-neutral-500">Sin devengos.</p>}
+          {devengos.length ? <Tabla lineas={devengos} editable={editable} liq={liq} ruta={ruta} /> : <p className="text-sm text-neutral-500">Sin devengos.</p>}
         </Seccion>
         <Seccion titulo="Deducciones" accion={<span className="text-sm font-semibold tabular-nums">{formatoCOP(c.deducciones)}</span>}>
-          {deducciones.length ? <Tabla lineas={deducciones} editable={editable} ruta={ruta} /> : <p className="text-sm text-neutral-500">Sin deducciones.</p>}
+          {deducciones.length ? <Tabla lineas={deducciones} editable={editable} liq={liq} ruta={ruta} /> : <p className="text-sm text-neutral-500">Sin deducciones.</p>}
         </Seccion>
         <div className="flex items-center justify-between rounded-2xl border-2 border-marca bg-white px-5 py-4">
           <p className="text-base font-semibold text-tinta">A pagar</p>
@@ -91,7 +93,7 @@ export default async function ColillaPage({ params }: { params: Promise<{ id: st
         </div>
 
         {editable ? (
-          <Seccion titulo="Agregar línea" descripcion="Horas extra, bonos, descuentos y lo que no se calcula solo. Las líneas manuales no las cambia el recálculo.">
+          <Seccion titulo="Agregar línea" descripcion="Horas extra, bonos, descuentos y lo que no se calcula solo. Las líneas manuales no las cambia el recálculo; los préstamos se ajustan a lo que quede del neto.">
             <FormLinea liq={liq} ruta={ruta} conceptos={conceptos} />
           </Seccion>
         ) : null}
