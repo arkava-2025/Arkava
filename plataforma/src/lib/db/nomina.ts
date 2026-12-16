@@ -9,7 +9,7 @@ import { calcularColilla, type EntradaColilla, type ParametrosNomina, type Tarif
 type Db = ReturnType<typeof supabaseAdmin>;
 
 /** Todas las filas de una consulta en páginas de 1.000 (el límite de Supabase). */
-const todas = async <T,>(consulta: (a: number, b: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> => {
+export const todas = async <T,>(consulta: (a: number, b: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> => {
   const filas: T[] = [];
   for (let a = 0; ; a += 1000) {
     const pagina = revisar(await consulta(a, a + 999)) as T[];
@@ -18,7 +18,7 @@ const todas = async <T,>(consulta: (a: number, b: number) => PromiseLike<{ data:
   }
 };
 
-const rpc = async (fn: string, args: Record<string, unknown>): Promise<{ data?: unknown; error?: string }> => {
+export const rpc = async (fn: string, args: Record<string, unknown>): Promise<{ data?: unknown; error?: string }> => {
   const { data, error } = await supabaseAdmin().rpc(fn, args);
   if (!error) return { data };
   if (error.code === 'P0001') return { error: error.message };
@@ -41,7 +41,7 @@ export interface PeriodoNomina {
 
 const COLS_PERIODO = 'id, inicio, fin, estado, devengado, deducciones, neto, personas, calculado_en';
 /** Los numeric de Postgres llegan como texto: se convierten a número. */
-const numeros = <T extends object>(f: T, campos: (keyof T)[]): T => {
+export const numeros = <T extends object>(f: T, campos: (keyof T)[]): T => {
   const r = { ...f } as Record<keyof T, unknown>;
   for (const c of campos) r[c] = Number(r[c]);
   return r as T;
@@ -59,13 +59,16 @@ export const obtenerPeriodo = async (id: string): Promise<PeriodoNomina | null> 
 
 export const abrirPeriodo = (inicio: string, adminId: string) => rpc('abrir_periodo', { p_inicio: inicio, p_admin: adminId }) as Promise<{ data?: string; error?: string }>;
 
-/** Carga todo lo del periodo y calcula la colilla de cada empleado; guarda solo los borradores. */
-export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colillas: number }> => {
+/**
+ * Carga todo lo del periodo y calcula la colilla de cada empleado; guarda solo los borradores.
+ * Con `soloEmpleado` recalcula únicamente esa colilla (tras una línea manual, un caspete o un préstamo).
+ */
+export const recalcularPeriodo = async (periodo: PeriodoNomina, soloEmpleado?: string): Promise<{ colillas: number }> => {
   const db = supabaseAdmin();
   const { inicio, fin } = periodo;
   const datos = await cargar(db, periodo.id, inicio, fin);
   const guardados: string[] = [];
-  for (const e of datos.empleados) {
+  for (const e of datos.empleados.filter((x) => !soloEmpleado || x.id === soloEmpleado)) {
     const entrada: EntradaColilla = {
       periodo: { inicio, fin },
       empleado: { tipo_pago: e.tipo_pago, tipo_contrato: e.tipo_contrato },
@@ -76,13 +79,18 @@ export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colil
       avances: datos.avances.get(e.id) ?? [],
       permisosRemunerados: datos.permisos.get(e.id) ?? [],
       recurrentes: datos.recurrentes.get(e.id) ?? [],
+      prestamos: datos.prestamos.get(e.id) ?? [],
+      caspete: datos.caspete.get(e.id) ?? [],
+      devoluciones: datos.devoluciones.get(e.id) ?? [],
+      manuales: datos.manuales.get(e.id) ?? { devengado: 0, deducciones: 0 },
     };
     const r = calcularColilla(entrada);
     // Avances sin medir solo importan a quien cobra destajo.
     const sinMedir = e.tipo_pago === 'dia' ? 0 : (datos.sinMedir.get(e.id) ?? 0);
     if (sinMedir) r.avisos.push(`${sinMedir} ${sinMedir === 1 ? 'avance' : 'avances'} del periodo sin medir: no se pagan hasta medirlos.`);
     // Con avisos se guarda aunque no haya líneas: así nadie queda fuera sin que se note.
-    if (!r.lineas.length && !r.avisos.length) continue;
+    // Recalculando una sola colilla que ya existe, se guarda siempre para quitar lo viejo.
+    if (!r.lineas.length && !r.avisos.length && !(soloEmpleado && datos.conColilla.has(e.id))) continue;
     const ok = await rpc('guardar_liquidacion', {
       p_periodo: periodo.id,
       p_empleado: e.id,
@@ -92,9 +100,16 @@ export const recalcularPeriodo = async (periodo: PeriodoNomina): Promise<{ colil
     if (ok.error) throw new Error(ok.error);
     guardados.push(e.id);
   }
+  if (soloEmpleado) return { colillas: guardados.length };
   const limpio = await rpc('limpiar_liquidaciones_vacias', { p_periodo: periodo.id, p_empleados: guardados });
   if (limpio.error) throw new Error(limpio.error);
   return { colillas: guardados.length };
+};
+
+/** Recalcula la colilla de una persona en todos los periodos abiertos (tras un préstamo, abono o devolución). */
+export const recalcularEmpleado = async (empleadoId: string): Promise<void> => {
+  const abiertos = revisar(await supabaseAdmin().from('nomina_periodos').select(COLS_PERIODO).eq('estado', 'abierto')) as PeriodoNomina[];
+  for (const p of abiertos) await recalcularPeriodo(numeros(p, ['devengado', 'deducciones', 'neto']), empleadoId);
 };
 
 type AvanceFila = {
@@ -144,7 +159,7 @@ const avancesAtrasados = async (db: Db, periodoId: string, inicio: string): Prom
 };
 
 const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) => {
-  const [empleados, contratos, tarifas, parametros, festivos, marcaciones, delPeriodo, atrasados, permisos, recurrentes] = await Promise.all([
+  const [empleados, contratos, tarifas, parametros, festivos, marcaciones, delPeriodo, atrasados, permisos, recurrentes, prestamos, caspete, devoluciones, lineasPeriodo] = await Promise.all([
     todas<{ id: string; tipo_pago: 'dia' | 'destajo' | 'mixto' }>((a, b) =>
       db
         .from('empleados')
@@ -177,6 +192,14 @@ const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) =>
     avancesAtrasados(db, periodoId, inicio),
     db.from('permisos').select('empleado_id, fecha_inicio, fecha_fin').eq('estado', 'aprobada').eq('tipo', 'dias').eq('remunerado', true).lte('fecha_inicio', fin).gte('fecha_fin', inicio),
     db.from('deducciones_recurrentes').select('empleado_id, concepto, monto').lte('desde', fin).or(`hasta.is.null,hasta.gte.${inicio}`),
+    todas<{ id: string; empleado_id: string; tipo: 'adelanto' | 'prestamo' | 'arriendo'; motivo: string; cobrar_desde: string; cuota: number | null }>((a, b) =>
+      db.from('prestamos').select('id, empleado_id, tipo, motivo, cobrar_desde, cuota').eq('estado', 'activo').lte('cobrar_desde', fin).order('id').range(a, b),
+    ),
+    db.from('caspete_cargos').select('id, empleado_id, monto, detalle').eq('periodo_id', periodoId),
+    db.from('retenidos_movimientos').select('id, empleado_id, proyecto_id, monto, detalle, proyectos(nombre)').eq('tipo', 'devolucion').eq('periodo_id', periodoId),
+    todas<{ clase: 'devengo' | 'deduccion'; total: number; origen: 'auto' | 'manual'; referencia: string | null; nomina_liquidaciones: { empleado_id: string } }>((a, b) =>
+      db.from('nomina_lineas').select('clase, total, origen, referencia, nomina_liquidaciones!inner(empleado_id, periodo_id)').eq('nomina_liquidaciones.periodo_id', periodoId).order('id').range(a, b),
+    ),
   ]);
 
   const agrupar = <T,>(filas: T[], clave: (f: T) => string) => {
@@ -251,7 +274,41 @@ const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) =>
     ]);
   }
 
+  // Saldo de cada préstamo sin contar lo que ya descuenta este mismo periodo (se vuelve a calcular).
+  const saldos = new Map<string, number>();
+  for (let i = 0; i < prestamos.length; i += 100) {
+    const filas = revisar(await db.from('prestamos_saldos').select('id, saldo').in('id', prestamos.slice(i, i + 100).map((p) => p.id))) as { id: string; saldo: number }[];
+    for (const f of filas) saldos.set(f.id, Number(f.saldo));
+  }
+  const manuales = new Map<string, { devengado: number; deducciones: number }>();
+  for (const l of lineasPeriodo) {
+    if (l.referencia?.startsWith('prestamo:')) {
+      const id = l.referencia.slice('prestamo:'.length);
+      if (saldos.has(id)) saldos.set(id, saldos.get(id)! + Number(l.total));
+    }
+    if (l.origen !== 'manual') continue;
+    const m = manuales.get(l.nomina_liquidaciones.empleado_id) ?? { devengado: 0, deducciones: 0 };
+    if (l.clase === 'devengo') m.devengado += Number(l.total);
+    else m.deducciones += Number(l.total);
+    manuales.set(l.nomina_liquidaciones.empleado_id, m);
+  }
+
   return {
+    conColilla: new Set(lineasPeriodo.map((l) => l.nomina_liquidaciones.empleado_id)),
+    prestamos: agrupar(
+      prestamos.map((p) => ({ ...p, cuota: p.cuota === null ? null : Number(p.cuota), saldo: saldos.get(p.id) ?? 0 })).filter((p) => p.saldo > 0),
+      (p) => p.empleado_id,
+    ),
+    caspete: new Map(
+      [...agrupar(revisar(caspete) as { id: string; empleado_id: string; monto: number; detalle: string }[], (c) => c.empleado_id)].map(([k, v]) => [k, v.map((c) => ({ id: c.id, monto: Number(c.monto), detalle: c.detalle }))]),
+    ),
+    devoluciones: new Map(
+      [...agrupar(revisar(devoluciones) as unknown as { id: string; empleado_id: string; proyecto_id: string | null; monto: number; detalle: string | null; proyectos: { nombre: string } | null }[], (d) => d.empleado_id)].map(([k, v]) => [
+        k,
+        v.map((d) => ({ id: d.id, proyecto_id: d.proyecto_id, obra: d.proyectos?.nombre ?? '', monto: Number(d.monto), detalle: d.detalle })),
+      ]),
+    ),
+    manuales,
     empleados: empleados.map((e) => ({ ...e, tipo_contrato: contrato.get(e.id) ?? null })),
     tarifas: tarifasPor,
     parametros: (revisar(parametros) as ParametrosNomina[]).map((p) => ({
