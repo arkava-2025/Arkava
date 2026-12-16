@@ -1372,3 +1372,91 @@ describe('nómina: periodos y liquidaciones (V2a)', () => {
     await expect(db.query(`select aprobar_liquidacion($1, $2)`, [liq, b.admin])).rejects.toThrow(/negativo/);
   });
 });
+
+describe('préstamos, caspete y retenidos (V2b)', () => {
+  const base = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const periodo = (await db.query<{ id: string }>(`select abrir_periodo('2027-02-01', $1) as id`, [admin])).rows[0].id;
+    return { admin, e, p, periodo };
+  };
+  const prestamo = async (e: string, monto: number, estado = 'activo') =>
+    (await db.query<{ id: string }>(`insert into prestamos (empleado_id, tipo, monto, cobrar_desde, motivo, estado) values ($1, 'prestamo', $2, '2027-02-01', 'x', $3) returning id`, [e, monto, estado])).rows[0].id;
+  const guardar = (periodo: string, e: string, lineas: unknown[]) =>
+    db.query(`select guardar_liquidacion($1, $2, $3::jsonb, $4::jsonb)`, [periodo, e, JSON.stringify({ tipo_pago: 'dia', tipo_contrato: 'obra_labor', avisos: [] }), JSON.stringify(lineas)]);
+  const linea = (clase: string, concepto: string, valor: number, extra: Record<string, unknown> = {}) => ({ clase, concepto, detalle: concepto, unidad: 'UND', cantidad: 1, valor_unitario: valor, ...extra });
+  const saldo = async (id: string) => (await db.query<{ s: number }>(`select saldo_prestamo($1)::int as s`, [id])).rows[0].s;
+  const liqDe = async (e: string) => (await db.query<{ id: string }>(`select id from nomina_liquidaciones where empleado_id = $1`, [e])).rows[0].id;
+
+  it('el saldo resta lo descontado en colillas y los abonos aparte; el abono no pasa del saldo', async () => {
+    const b = await base();
+    const id = await prestamo(b.e, 500000);
+    await guardar(b.periodo, b.e, [linea('devengo', 'basico', 800000), linea('deduccion', 'prestamo', 200000, { referencia: `prestamo:${id}` })]);
+    expect(await saldo(id)).toBe(300000);
+    await db.query(`select abonar_prestamo($1, 'pago', 100000, '2027-02-05', 'Pagó en efectivo', $2)`, [id, b.admin]);
+    expect(await saldo(id)).toBe(200000);
+    await expect(db.query(`select abonar_prestamo($1, 'condonacion', 200001, '2027-02-05', 'x', $2)`, [id, b.admin])).rejects.toThrow(/saldo/);
+    await expect(db.query(`select abonar_prestamo($1, 'condonacion', 1000, '2027-02-05', ' ', $2)`, [id, b.admin])).rejects.toThrow(/motivo/);
+  });
+
+  it('un préstamo se anula solo si no se ha descontado en una colilla aprobada ni tiene abonos', async () => {
+    const b = await base();
+    const id = await prestamo(b.e, 500000);
+    await guardar(b.periodo, b.e, [linea('devengo', 'basico', 800000), linea('deduccion', 'prestamo', 500000, { referencia: `prestamo:${id}` })]);
+    await db.query(`select aprobar_liquidacion($1, $2)`, [await liqDe(b.e), b.admin]);
+    await expect(db.query(`select anular_prestamo($1, 'error', $2)`, [id, b.admin])).rejects.toThrow(/condona/);
+    const otro = await prestamo(b.e, 100000);
+    await db.query(`select anular_prestamo($1, 'Se creó dos veces', $2)`, [otro, b.admin]);
+    expect((await db.query(`select estado::text from prestamos where id = $1`, [otro])).rows[0]).toEqual({ estado: 'anulado' });
+  });
+
+  it('los adelantos de Somos respetan las reglas configurables', async () => {
+    const b = await base();
+    const pedir = (monto: number) => db.query<{ id: string }>(`select pedir_adelanto($1, $2, 'Mercado', '2027-02-03') as id`, [b.e, monto]);
+    await expect(pedir(100000)).rejects.toThrow(/habilitados/);
+    await db.query(`update parametros set valor = '{"habilitados": true, "maximo": 200000, "max_activos": 1}' where clave = 'adelantos'`);
+    await expect(pedir(300000)).rejects.toThrow(/máximo/);
+    const id = (await pedir(150000)).rows[0].id;
+    await expect(pedir(50000)).rejects.toThrow(/revisión o por descontar/);
+    await expect(db.query(`select resolver_adelanto($1, false, '', '2027-02-04', $2)`, [id, b.admin])).rejects.toThrow(/rechaza/);
+    await db.query(`select resolver_adelanto($1, true, null, '2027-02-04', $2)`, [id, b.admin]);
+    expect((await db.query(`select estado::text, cobrar_desde::text from prestamos where id = $1`, [id])).rows[0]).toEqual({ estado: 'activo', cobrar_desde: '2027-02-04' });
+    // Con saldo pendiente sigue contando; descontado del todo, libera el cupo.
+    await expect(pedir(50000)).rejects.toThrow(/por descontar/);
+    await guardar(b.periodo, b.e, [linea('devengo', 'basico', 800000), linea('deduccion', 'prestamo', 150000, { referencia: `prestamo:${id}` })]);
+    const nuevo = (await pedir(50000)).rows[0].id;
+    await db.query(`select cancelar_adelanto($1, $2)`, [nuevo, b.e]);
+    await expect(db.query(`select cancelar_adelanto($1, $2)`, [nuevo, b.e])).rejects.toThrow(/revisión/);
+  });
+
+  it('el caspete se carga y se borra solo con la colilla en borrador', async () => {
+    const b = await base();
+    const filas = (monto: number) => JSON.stringify([{ empleado_id: b.e, monto, detalle: '' }]);
+    expect((await db.query<{ n: number }>(`select cargar_caspete($1, $2::jsonb, $3) as n`, [b.periodo, filas(35000), b.admin])).rows[0].n).toBe(1);
+    expect((await db.query(`select detalle from caspete_cargos`)).rows[0]).toEqual({ detalle: 'Caspete' });
+    await guardar(b.periodo, b.e, [linea('devengo', 'basico', 800000)]);
+    await db.query(`select aprobar_liquidacion($1, $2)`, [await liqDe(b.e), b.admin]);
+    await expect(db.query(`select cargar_caspete($1, $2::jsonb, $3)`, [b.periodo, filas(1000), b.admin])).rejects.toThrow(/borrador la colilla de Luis Gómez/);
+    const cargo = (await db.query<{ id: string }>(`select id from caspete_cargos`)).rows[0].id;
+    await expect(db.query(`select borrar_caspete($1)`, [cargo])).rejects.toThrow(/borrador/);
+    await db.query(`select desaprobar_liquidacion($1)`, [await liqDe(b.e)]);
+    expect((await db.query(`select borrar_caspete($1) as e`, [cargo])).rows[0]).toEqual({ e: b.e });
+    expect(await contar(`caspete_cargos`)).toBe(0);
+  });
+
+  it('el saldo retenido suma colillas y saldo inicial; la devolución no pasa del saldo de esa obra', async () => {
+    const b = await base();
+    await guardar(b.periodo, b.e, [linea('devengo', 'destajo', 1000000, { proyecto_id: b.p }), linea('deduccion', 'retenido', 50000, { proyecto_id: b.p })]);
+    await db.query(`insert into retenidos_movimientos (empleado_id, tipo, monto) values ($1, 'saldo_inicial', 20000)`, [b.e]);
+    const saldos = async () => (await db.query(`select proyecto_id, saldo::int from retenidos_saldos order by proyecto_id nulls last`)).rows;
+    expect(await saldos()).toEqual([{ proyecto_id: b.p, saldo: 50000 }, { proyecto_id: null, saldo: 20000 }]);
+    const devolver = (proyecto: string | null, monto: number) => db.query<{ id: string }>(`select programar_devolucion($1, $2, $3, $4, 'Fin de obra', $5) as id`, [b.e, proyecto, b.periodo, monto, b.admin]);
+    await expect(devolver(b.p, 50001)).rejects.toThrow(/saldo/);
+    await expect(devolver(null, 30000)).rejects.toThrow(/saldo/);
+    const id = (await devolver(b.p, 50000)).rows[0].id;
+    expect(await saldos()).toEqual([{ proyecto_id: b.p, saldo: 0 }, { proyecto_id: null, saldo: 20000 }]);
+    expect((await db.query(`select borrar_devolucion($1) as e`, [id])).rows[0]).toEqual({ e: b.e });
+    expect(await saldos()).toEqual([{ proyecto_id: b.p, saldo: 50000 }, { proyecto_id: null, saldo: 20000 }]);
+  });
+});
