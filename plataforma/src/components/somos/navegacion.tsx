@@ -7,6 +7,7 @@ const ENLACES: [string, string][] = [
   ['/', 'Inicio'],
   ['/puntos', 'Puntos'],
   ['/jornadas', 'Jornadas'],
+  ['/pagos', 'Pagos'],
   ['/llamados', 'Llamados'],
   ['/solicitudes', 'Pedir'],
 ];
@@ -26,7 +27,7 @@ export const Navegacion = () => {
             <Link
               href={href}
               aria-current={activa(href) ? 'page' : undefined}
-              className={`block px-2.5 py-3 text-sm font-medium sm:px-4 sm:rounded-lg sm:py-2 ${activa(href) ? 'text-marca sm:bg-marca sm:text-white' : 'text-neutral-500 hover:text-tinta'}`}
+              className={`block px-2 py-3 text-sm font-medium sm:px-4 sm:rounded-lg sm:py-2 ${activa(href) ? 'text-marca sm:bg-marca sm:text-white' : 'text-neutral-500 hover:text-tinta'}`}
             >
               {texto}
             </Link>

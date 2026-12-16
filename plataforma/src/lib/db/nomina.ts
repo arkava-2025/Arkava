@@ -3,6 +3,8 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { revisar } from '@/lib/db/empleados';
 import { horaBogota } from '@/lib/asistencia/llegada';
 import { calcularColilla, type EntradaColilla, type ParametrosNomina, type TarifaNomina } from '@/lib/nomina/calculo';
+import { enmascarar, pdfColillas } from '@/lib/nomina/colilla-pdf';
+import { ETIQUETAS } from '@/lib/empleados/tipos';
 
 /** Nómina vista desde admin: periodos, cálculo de colillas, líneas manuales, aprobación y paralelo. */
 
@@ -602,6 +604,27 @@ export const colillasDelPeriodo = async (periodoId: string, liquidacionId?: stri
       };
     })
     .sort((a, b) => a.empleado.nombre.localeCompare(b.empleado.nombre, 'es'));
+};
+
+/** PDF con las colillas del periodo (o solo una con `liquidacionId`); null si no hay. */
+export const pdfDelPeriodo = async (periodo: PeriodoNomina, liquidacionId?: string): Promise<{ pdf: Uint8Array; documento: string } | null> => {
+  const colillas = await colillasDelPeriodo(periodo.id, liquidacionId);
+  if (!colillas.length) return null;
+  const pdf = await pdfColillas(
+    colillas.map((c) => ({
+      periodo: { inicio: periodo.inicio, fin: periodo.fin },
+      empleado: c.empleado,
+      tipoPago: ETIQUETAS[c.tipo_pago],
+      cuenta: c.cuenta?.numero ? `${ETIQUETAS[c.cuenta.banco]} ${enmascarar(c.cuenta.numero)}` : null,
+      lineas: c.lineas,
+      devengado: c.devengado,
+      deducciones: c.deducciones,
+      neto: c.neto,
+      referencia: c.id.slice(0, 8),
+      previa: c.estado !== 'cerrada',
+    })),
+  );
+  return { pdf, documento: colillas[0].empleado.documento };
 };
 
 export interface CostoObra {

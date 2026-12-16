@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { auditar } from '@/lib/db/auditoria';
 import { cancelarSolicitud, chequeoSolicitud, MAX_PENDIENTES, pedirPermiso, reportarIncapacidad } from '@/lib/db/solicitudes';
 import { cancelarAdelanto, pedirAdelanto } from '@/lib/db/prestamos';
+import { cancelarCanje, solicitarCanje } from '@/lib/db/canjes';
 import { leerMonto } from '@/lib/dinero';
 import { hoyBogota } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
@@ -54,13 +55,14 @@ export const reportar = async (_p: EstadoSolicitud, fd: FormData): Promise<Estad
   return { exito: 'Listo, tu incapacidad quedó reportada. Administración la revisa y te responde aquí mismo.', enviados: (n ?? 0) + 1 };
 };
 
-export const cancelar = async (clase: 'permiso' | 'incapacidad' | 'adelanto', id: string): Promise<{ error?: string }> => {
+export const cancelar = async (clase: 'permiso' | 'incapacidad' | 'adelanto' | 'canje', id: string): Promise<{ error?: string }> => {
   const empleado = await requireEmpleado();
-  if (!['permiso', 'incapacidad', 'adelanto'].includes(clase) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { error: 'Solicitud inválida.' };
-  const r = clase === 'adelanto' ? await cancelarAdelanto(id, empleado.id) : await cancelarSolicitud(clase, id, empleado.id);
-  revalidatePath('/somos/solicitudes');
+  if (!['permiso', 'incapacidad', 'adelanto', 'canje'].includes(clase) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { error: 'Solicitud inválida.' };
+  const r =
+    clase === 'adelanto' ? await cancelarAdelanto(id, empleado.id) : clase === 'canje' ? await cancelarCanje(id, empleado.id) : await cancelarSolicitud(clase, id, empleado.id);
+  revalidatePath(clase === 'canje' ? '/somos/puntos' : '/somos/solicitudes');
   if (r.error) return { error: r.error };
-  await auditar({ actorId: empleado.id, accion: 'cancelar_solicitud', tabla: { permiso: 'permisos', incapacidad: 'incapacidades', adelanto: 'prestamos' }[clase], registroId: id, datos: { portal: 'somos' } }).catch(() => {});
+  await auditar({ actorId: empleado.id, accion: 'cancelar_solicitud', tabla: { permiso: 'permisos', incapacidad: 'incapacidades', adelanto: 'prestamos', canje: 'canjes' }[clase], registroId: id, datos: { portal: 'somos' } }).catch(() => {});
   return {};
 };
 
@@ -78,4 +80,14 @@ export const pedirAdelantoAccion = async (_p: EstadoSolicitud, fd: FormData): Pr
   await auditar({ actorId: empleado.id, accion: 'pedir_adelanto', tabla: 'prestamos', registroId: r.data, datos: { portal: 'somos', monto } }).catch(() => {});
   revalidatePath('/somos/solicitudes');
   return { exito: 'Listo, tu adelanto quedó en revisión. Si lo aprueban, se descuenta en la siguiente nómina.', enviados: (n ?? 0) + 1 };
+};
+
+/** Canjea todo el saldo por un bono en dinero; los puntos quedan reservados hasta que admin responda. */
+export const canjearAccion = async (_p: EstadoSolicitud): Promise<EstadoSolicitud> => {
+  const empleado = await requireEmpleado();
+  const r = await solicitarCanje(empleado.id, hoyBogota());
+  if (r.error || !r.data) return { error: r.error ?? 'No se pudo enviar.' };
+  await auditar({ actorId: empleado.id, accion: 'solicitar_canje', tabla: 'canjes', registroId: r.data, datos: { portal: 'somos' } }).catch(() => {});
+  revalidatePath('/somos/puntos');
+  return { exito: 'Listo, tu canje quedó en revisión. Si lo aprueban, el bono llega en la siguiente nómina.' };
 };

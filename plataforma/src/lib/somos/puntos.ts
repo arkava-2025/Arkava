@@ -74,6 +74,9 @@ const explicar = (m: MovimientoEmpleado): string => {
       return 'Liquidación de tus puntos por retiro';
     case 'canje':
       return `Canje${m.motivo ? `: ${m.motivo}` : ''}`;
+    case 'reverso':
+      if (m.referencia?.startsWith('canje:')) return `Te devolvimos los puntos${m.motivo ? `: ${m.motivo.toLowerCase()}` : ''}`;
+      return `Corrección${m.motivo ? `: ${m.motivo}` : ''}`;
     default:
       return `Corrección${m.motivo ? `: ${m.motivo}` : ''}`;
   }

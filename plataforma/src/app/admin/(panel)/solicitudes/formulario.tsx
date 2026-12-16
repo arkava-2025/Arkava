@@ -2,10 +2,13 @@
 
 import { useActionState } from 'react';
 import { Aviso } from '@/components/panel/ui';
-import { anular, resolver, resolverAdelantoAccion, type EstadoResolver } from './acciones';
+import { anular, resolver, resolverAdelantoAccion, resolverCanjeAccion, type EstadoResolver } from './acciones';
 
-export const FormResolver = ({ clase, id }: { clase: 'permiso' | 'incapacidad' | 'adelanto'; id: string }) => {
-  const [estado, accion, pendiente] = useActionState<EstadoResolver, FormData>(clase === 'adelanto' ? resolverAdelantoAccion.bind(null, id) : resolver.bind(null, clase, id), {});
+export const FormResolver = ({ clase, id }: { clase: 'permiso' | 'incapacidad' | 'adelanto' | 'canje'; id: string }) => {
+  const [estado, accion, pendiente] = useActionState<EstadoResolver, FormData>(
+    clase === 'adelanto' ? resolverAdelantoAccion.bind(null, id) : clase === 'canje' ? resolverCanjeAccion.bind(null, id) : resolver.bind(null, clase, id),
+    {},
+  );
   if (estado.exito) return <Aviso tipo="exito">{estado.exito}</Aviso>;
   return (
     <form action={accion} className="flex flex-col gap-2">

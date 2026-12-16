@@ -124,13 +124,14 @@ export const chequeoSolicitud = async (empleadoId: string, desde: string, hasta:
 
 export const contarSolicitudesPendientes = async (): Promise<number> => {
   const db = supabaseAdmin();
-  const [p, i, a] = await Promise.all([
+  const [p, i, a, c] = await Promise.all([
     db.from('permisos').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente'),
     db.from('incapacidades').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente'),
     db.from('prestamos').select('id', { count: 'exact', head: true }).eq('estado', 'solicitado'),
+    db.from('canjes').select('id', { count: 'exact', head: true }).eq('estado', 'solicitado'),
   ]);
-  if (p.error || i.error || a.error) throw new Error((p.error ?? i.error ?? a.error)!.message);
-  return (p.count ?? 0) + (i.count ?? 0) + (a.count ?? 0);
+  if (p.error || i.error || a.error || c.error) throw new Error((p.error ?? i.error ?? a.error ?? c.error)!.message);
+  return (p.count ?? 0) + (i.count ?? 0) + (a.count ?? 0) + (c.count ?? 0);
 };
 
 export const pedirPermiso = async (empleadoId: string, s: SolicitudPermiso): Promise<string> =>
