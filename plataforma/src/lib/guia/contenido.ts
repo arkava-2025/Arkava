@@ -6,7 +6,7 @@
 
 export type EstadoSeccion = 'disponible' | 'proximamente';
 
-export type CategoriaGuia = 'acceso' | 'personas' | 'obras' | 'asistencia' | 'avances' | 'configuracion' | 'puntos';
+export type CategoriaGuia = 'acceso' | 'personas' | 'obras' | 'asistencia' | 'avances' | 'configuracion' | 'puntos' | 'nomina';
 
 /** Temas para navegar la guía por funcionalidad, cruzando los tres portales. */
 export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: string }[] = [
@@ -17,6 +17,7 @@ export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: strin
   { id: 'avances', titulo: 'Avances, destajo y novedades', descripcion: 'Actividades y valores, lo que reporta el encargado y cómo se mide.' },
   { id: 'configuracion', titulo: 'Calendario y configuración', descripcion: 'Festivos y ajustes generales.' },
   { id: 'puntos', titulo: 'Puntos y beneficios', descripcion: 'Cómo se ganan y se canjean los puntos.' },
+  { id: 'nomina', titulo: 'Nómina', descripcion: 'Catorcenas, colillas pre-cargadas, revisión, aprobación y paralelo con el Excel.' },
 ];
 
 export interface SeccionGuia {
@@ -41,7 +42,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
+export const RUTAS_PANEL = ['/', '/nomina', '/nomina/parametros', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -302,6 +303,35 @@ export const GUIA: PortalGuia[] = [
           'En Alertas → Reglas cambias desde cuántas veces aparece cada alerta o la desactivas.',
         ],
         enlaces: [{ texto: 'Alertas', ruta: '/alertas' }],
+      },
+      {
+        id: 'nomina',
+        categoria: 'nomina',
+        titulo: 'Liquidar una catorcena',
+        estado: 'disponible',
+        intro: 'Cada colilla llega pre-cargada con lo que registra la plataforma; tú la revisas, la completas y la apruebas.',
+        pasos: [
+          'Nómina → "Abrir periodo" con el lunes en que empieza la catorcena (sugiere el siguiente). Se calcula la colilla de cada persona.',
+          'Por día y mixto: los días trabajados por obra con la tarifa vigente de cada día, domingos y festivos con su tarifa o el recargo legal, y el auxilio de transporte (contrato de obra o labor). Un permiso remunerado se paga como día.',
+          'Destajo y mixto: cada avance medido del periodo por la parte de cada participante, con el retenido del 5 % por obra. Los avances sin medir no se pagan hasta medirlos.',
+          'Deducciones: la seguridad social de Parámetros (o la propia de la persona). Los descuentos de préstamos, arriendo y caspete llegan en la siguiente entrega.',
+          'Los avisos dicen qué revisar: días con marcaciones en revisión (no se pagan hasta aprobarlas), salidas sin marcar, posibles horas extra, personas sin tarifa.',
+          'En la colilla agrega líneas manuales (horas extra, bonos, descuentos). "Recalcular borradores" vuelve a traer los datos sin tocar las líneas manuales ni las colillas aprobadas.',
+          'Aprueba cada colilla (o "Aprobar las que no tienen avisos"). El cierre, los PDF y los archivos de pago llegan en la siguiente entrega.',
+        ],
+        enlaces: [{ texto: 'Nómina', ruta: '/nomina' }],
+      },
+      {
+        id: 'nomina-paralelo',
+        categoria: 'nomina',
+        titulo: 'Paralelo con el Excel y parámetros',
+        estado: 'disponible',
+        pasos: [
+          'Mientras se liquida en los dos lados: en el periodo, "Comparar con el Excel" → pega la cédula y el neto de cada persona del "Resumen Nomina". Muestra quién coincide y la diferencia de los demás.',
+          'Nómina → Parámetros: salario mínimo, auxilio de transporte, seguridad social por catorcena, recargos dominical, festivo y de hora extra, y el % de retenido, por vigencia. Valídalos con el contador y márcalos como confirmados.',
+          'Si cambias un parámetro, recalcula los periodos abiertos.',
+        ],
+        enlaces: [{ texto: 'Parámetros de nómina', ruta: '/nomina/parametros' }],
       },
       {
         id: 'bandeja-solicitudes',
