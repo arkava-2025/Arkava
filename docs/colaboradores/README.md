@@ -18,7 +18,7 @@ Cada empleado entra con su **cédula + el mismo PIN** que usa para marcar en la 
 - Catálogo de premios y beneficios (fotos y costo en puntos, configurado desde admin).
 - Solicitar canje: bono en dinero o premio.
 - Solicitar permisos (días, salida temprana).
-- Solicitar préstamos (adelantos sin interés que se descuentan en la nómina siguiente).
+- Solicitar adelantos (sin interés, se descuentan en la nómina siguiente). **Implementado en V2b**: solo si admin los habilita en Nómina → Parámetros, con monto máximo y cuántos a la vez.
 - Reportar incapacidades.
 
 ## 4. Cómo está construido
@@ -28,6 +28,6 @@ Datos en Supabase (ver [VISION-2027](../VISION-2027.md#stack)).
 _Qué datos comparte con la web, admin, colaboradores y encargado._
 
 ## 6. Pendientes y decisiones abiertas
-- **Adelantos (F4b):** monto máximo y cada cuánto se pueden pedir.
+- **Adelantos:** reglas configurables desde V2b (habilitados, monto máximo, adelantos a la vez); falta que Arkava defina los valores (N10) y los active.
 - **Canjes (F4c):** fechas exactas de los cortes (¿marzo, junio y diciembre?) y cuántos días dura cada ventana; catálogo de premios; si el bono en dinero se paga en la nómina siguiente.
 - **Decidido en F4a (2026-12-14):** el empleado solo ve llamados emitidos o firmados; el historial muestra el neto de cada día (sin las correcciones internas); el PIN temporal se cambia obligatoriamente en el primer ingreso.
