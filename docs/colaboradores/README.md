@@ -1,6 +1,6 @@
 # Colaboradores
 
-> **Estado:** F4a construida (consultar puntos, jornadas y llamados; cambio de PIN). Solicitudes y canjes en definición. Ver [VISION-2027](../VISION-2027.md).
+> **Estado:** F4a, F4b y V2d construidas: consultar puntos, jornadas, llamados y pagos (colillas PDF, préstamos, retenido); permisos, incapacidades y adelantos; canje de puntos por bono en dinero (apagado hasta confirmar las ventanas). Catálogo de premios en definición. Ver [VISION-2027](../VISION-2027.md).
 
 Espacio para las personas que trabajan con Arkava.
 

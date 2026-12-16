@@ -172,4 +172,10 @@ Ver [`../plataforma/modelo-datos.md`](../plataforma/modelo-datos.md). Cambios pr
 - **Pagos**: CSV provisional para Bancolombia, lista de Nequi y lista de pagos a mano (otro banco o sin cuenta). Se generan al descargar y no se guardan (llevan números de cuenta). Falta la plantilla real del banco (N7).
 - **Costos por obra**: mano de obra por obra y periodo (días y destajo).
 
+## 8. Somos y puntos (V2d, 2026-12-16)
+
+- **Canje de puntos**: el empleado canjea todo su saldo por un bono en dinero con la escala, desde Somos, dentro de una ventana o con el saldo en el tope. Admin lo aprueba en Solicitudes; entra solo en la siguiente colilla en borrador como "Bono por puntos" (no cobra seguridad social). Reglas en Puntos → "Canje por bono en dinero", apagadas hasta que Arkava confirme las fechas.
+- **Liquidación al retiro**: el valor de los puntos liquidados entra solo en la siguiente nómina como "Liquidación de puntos", aunque la persona ya no haya trabajado en ese periodo.
+- **Somos → Pagos**: colillas de periodos cerrados en PDF (solo las propias), préstamos y adelantos por descontar y retenido por obra.
+
 Preguntas que quedan: ver [`../PREGUNTAS-ABIERTAS.md`](../PREGUNTAS-ABIERTAS.md).

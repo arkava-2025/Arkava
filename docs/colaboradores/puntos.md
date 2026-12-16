@@ -112,6 +112,8 @@ Reglas:
 - Un canje en dinero se paga en la **catorcena siguiente**, junto con la nómina.
 - **Antes del 31 de diciembre**: avisos en noviembre y diciembre ("te vencen X puntos"). El corte anual es la **temporada de canje navideña**, con el catálogo Oro.
 
+**Construido (V2d, 2026-12-16):** solo el bono en dinero, por **todo el saldo** (el saldo vuelve a cero, según lo decidido; el canje parcial de la sección 3 queda descartado mientras no se pida). Las ventanas, el canje en el tope y un mínimo opcional se configuran en admin → Puntos y están apagados hasta confirmar las fechas. El bono entra solo en la siguiente nómina.
+
 ## 6. Para que motive (opcional, cada uno es una regla configurable)
 
 | Idea | Cómo funciona | Efecto en presupuesto |

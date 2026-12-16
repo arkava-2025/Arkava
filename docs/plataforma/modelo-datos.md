@@ -367,6 +367,8 @@ Restricción única (`empleado_id`, `regla_id`, `referencia`): la misma jornada 
 
 Flujo: dentro de la ventana de un corte, o en cualquier momento si el saldo está en el tope (2.400). Al solicitar se crea el movimiento `canje` (−puntos) para reservarlos y no permitir saldo negativo; se guarda `valor_cop` calculado con la escala. Si se rechaza o cancela, se crea un `reverso`. Un canje de bono en dinero aprobado genera una línea de devengo en la nómina siguiente.
 
+**Implementado (V2d, solo bono en dinero):** `canjes` (`empleado_id`, `puntos`, `valor`, `estado` `solicitado`/`aprobado`/`rechazado`/`cancelado`, `movimiento_id`, `comentario_admin`, `resuelto_por`, `resuelto_en`); uno en revisión por persona. Se canjea **todo el saldo real**. En lugar de `puntos_cortes`, las reglas viven en `parametros.canjes` (`habilitados`, `ventanas` como rangos `MM-DD` que se repiten cada año, `libre_en_tope`, `minimo`), apagadas por defecto; `puede_canjear(saldo, hoy)` aplica la regla. `solicitar_canje` crea el movimiento `canje` (referencia `canje:<id>`, con `valor_pesos`); `resolver_canje` (rechazar exige comentario) y `cancelar_canje` (el empleado, solo el suyo en revisión) devuelven los puntos con un `reverso` y marcan `anulado_por`. Aprobado es definitivo. "Pagado" no es un estado: se deriva de la línea `bono_puntos` con referencia `canje:<id>` en una colilla cerrada. `premios`, `tipo` y `entregado` quedan para cuando exista el catálogo.
+
 ## 7. Solicitudes del empleado
 
 Estado común: enum `pendiente`, `aprobada`, `rechazada`, `cancelada`, con `resuelta_por`, `resuelta_en`, `comentario_admin`.
@@ -386,6 +388,8 @@ Permisos e incapacidades aprobados justifican la ausencia: el sistema no crea no
 - Adelantos desde Somos: reglas en `parametros.adelantos` (`habilitados`, `maximo`, `max_activos`); `pedir_adelanto`, `resolver_adelanto`, `cancelar_adelanto`.
 - `caspete_cargos` (periodo, empleado, monto, detalle) con `cargar_caspete` / `borrar_caspete`; solo con el periodo abierto y la colilla en borrador (`colilla_editable`).
 - `retenidos_movimientos` (`saldo_inicial` o `devolucion`, obra opcional, periodo obligatorio en la devolución). Vista `retenidos_saldos` = retenido en colillas + saldo inicial − devoluciones, por empleado y obra. `programar_devolucion` no pasa del saldo.
+
+**Implementado (V2d, puntos en la nómina):** concepto `liquidacion_puntos`. El recálculo agrega como devengo los canjes aprobados (`bono_puntos`, referencia `canje:<id>`) y las liquidaciones por retiro con valor (`liquidacion_puntos`, referencia `puntos:<movimiento>`) que no estén en una colilla de otro periodo; quien ya se retiró y tiene una liquidación por cobrar recibe colilla aunque no haya trabajado en el periodo. Ninguno de los dos es trabajo (no activa seguridad social ni descuentos fijos).
 
 **Implementado (V2c, cierre):** `nomina_liquidaciones.pago_banco`, `pago_tipo_cuenta`, `pago_numero` (cuenta al cerrar). `cerrar_periodo` exige todo aprobado y sin neto negativo, cierra las colillas y pasa a `liquidado` los avances referenciados (`avance:<id>`); `marcar_pagado` (cerrado → pagado). No hay reapertura. Colillas PDF y archivos de pago se generan al pedirlos, sin guardarse en el bucket.
 
