@@ -80,7 +80,7 @@ export const paraWinAnsi = (s: string): string =>
     })
     .join('');
 
-const partir = (texto: string, fuente: PDFFont, tamano: number, ancho: number): string[] => {
+export const partir = (texto: string, fuente: PDFFont, tamano: number, ancho: number): string[] => {
   const lineas: string[] = [];
   let actual = '';
   const palabras = texto.split(/\s+/).filter(Boolean).flatMap((p) => {
