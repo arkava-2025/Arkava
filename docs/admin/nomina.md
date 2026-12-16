@@ -165,4 +165,11 @@ Ver [`../plataforma/modelo-datos.md`](../plataforma/modelo-datos.md). Cambios pr
 - **Saldos iniciales**: se pegan desde el último periodo del Excel (lectura, sin modificarlo) y admin confirma cada uno.
 - **Adelantos desde Somos**: apagados por defecto; admin define monto máximo y cuántos a la vez (N10).
 
+## 7. Cierre y salidas (V2c, 2026-12-16)
+
+- **Cerrar**: con todo aprobado; queda definitivo (sin reapertura) y guarda la cuenta de pago de ese momento. Los avances pagados pasan a liquidados.
+- **Colillas PDF**: misma estructura de hoy (formato provisional hasta N9), una página por persona con firma del trabajador; la cuenta sale enmascarada.
+- **Pagos**: CSV provisional para Bancolombia, lista de Nequi y lista de pagos a mano (otro banco o sin cuenta). Se generan al descargar y no se guardan (llevan números de cuenta). Falta la plantilla real del banco (N7).
+- **Costos por obra**: mano de obra por obra y periodo (días y destajo).
+
 Preguntas que quedan: ver [`../PREGUNTAS-ABIERTAS.md`](../PREGUNTAS-ABIERTAS.md).

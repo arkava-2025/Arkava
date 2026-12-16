@@ -387,6 +387,8 @@ Permisos e incapacidades aprobados justifican la ausencia: el sistema no crea no
 - `caspete_cargos` (periodo, empleado, monto, detalle) con `cargar_caspete` / `borrar_caspete`; solo con el periodo abierto y la colilla en borrador (`colilla_editable`).
 - `retenidos_movimientos` (`saldo_inicial` o `devolucion`, obra opcional, periodo obligatorio en la devolución). Vista `retenidos_saldos` = retenido en colillas + saldo inicial − devoluciones, por empleado y obra. `programar_devolucion` no pasa del saldo.
 
+**Implementado (V2c, cierre):** `nomina_liquidaciones.pago_banco`, `pago_tipo_cuenta`, `pago_numero` (cuenta al cerrar). `cerrar_periodo` exige todo aprobado y sin neto negativo, cierra las colillas y pasa a `liquidado` los avances referenciados (`avance:<id>`); `marcar_pagado` (cerrado → pagado). No hay reapertura. Colillas PDF y archivos de pago se generan al pedirlos, sin guardarse en el bucket.
+
 ## 8. Alertas
 
 ### `alertas_reglas`
