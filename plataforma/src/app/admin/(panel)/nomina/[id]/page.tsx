@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Etiqueta } from '@/components/panel/ui';
-import { liquidacionesDe, obtenerPeriodo } from '@/lib/db/nomina';
+import { Etiqueta, Seccion } from '@/components/panel/ui';
+import { colillasDelPeriodo, liquidacionesDe, obtenerPeriodo } from '@/lib/db/nomina';
+import { agruparPagos } from '@/lib/nomina/pagos';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { ETIQUETAS } from '@/lib/empleados/tipos';
 import { ESTADO_PERIODO } from '@/lib/nomina/etiquetas';
-import { AccionesPeriodo } from '../formularios';
+import { pagado } from '../acciones';
+import { AccionesPeriodo, BotonAccion, FormCerrar } from '../formularios';
 
 export const metadata: Metadata = { title: 'Liquidación — Admin Arkava' };
 export const maxDuration = 300;
@@ -27,6 +29,10 @@ export default async function Periodo({ params, searchParams }: { params: Promis
   const lista = tipo ? todas.filter((l) => l.tipo_pago === tipo) : todas;
   const aprobadas = todas.filter((l) => l.estado !== 'borrador').length;
   const conAvisos = todas.filter((l) => l.avisos.length).length;
+  const cerrado = periodo.estado === 'cerrado' || periodo.estado === 'pagado';
+  const pagos = cerrado
+    ? agruparPagos((await colillasDelPeriodo(id)).map((c) => ({ documento: c.empleado.documento, nombre: c.empleado.nombre, banco: c.cuenta?.banco ?? null, tipo_cuenta: c.cuenta?.tipo_cuenta ?? null, numero: c.cuenta?.numero ?? null, neto: c.neto })))
+    : null;
   return (
     <div className="max-w-6xl">
       <Link href="/nomina" className="text-sm text-neutral-500 hover:text-marca">← Nómina</Link>
@@ -48,6 +54,30 @@ export default async function Periodo({ params, searchParams }: { params: Promis
       </div>
 
       {periodo.estado === 'abierto' ? <div className="mt-4"><AccionesPeriodo periodoId={id} /></div> : null}
+
+      {pagos ? (
+        <div className="mt-5">
+          <Seccion
+            titulo="Pagos y colillas"
+            descripcion="Los archivos llevan números de cuenta: se generan al descargarlos y no se guardan. Formatos provisionales hasta recibir las plantillas de Bancolombia y Nequi."
+            accion={periodo.estado === 'cerrado' ? <BotonAccion accion={pagado.bind(null, id)} className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-claro disabled:opacity-60" pendiente="Guardando…">Marcar pagado</BotonAccion> : <Etiqueta color="verde">Pagado</Etiqueta>}
+          >
+            <ul className="divide-y divide-neutral-100 text-sm">
+              {([['bancolombia', 'Bancolombia (pagos masivos)', pagos.bancolombia.length, pagos.totales.bancolombia], ['nequi', 'Nequi', pagos.nequi.length, pagos.totales.nequi], ['otros', 'Otro banco o sin cuenta (a mano)', pagos.otros.length, pagos.totales.otros]] as const).map(([tipo, texto, n, total]) => (
+                <li key={tipo} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>{texto} · {n} {n === 1 ? 'persona' : 'personas'}</span>
+                  <span className="flex items-center gap-4">
+                    <span className="font-medium tabular-nums">{formatoCOP(total)}</span>
+                    {n ? <a href={`/nomina/${id}/pagos/${tipo}`} className="text-marca underline">Descargar</a> : <span className="text-neutral-400">—</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {pagos.enCero ? <p className="mt-2 text-xs text-neutral-500">{pagos.enCero} {pagos.enCero === 1 ? 'colilla queda' : 'colillas quedan'} en $0: no se pagan.</p> : null}
+            <a href={`/nomina/${id}/colillas`} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-marca underline">Todas las colillas en PDF (para imprimir y firmar) →</a>
+          </Seccion>
+        </div>
+      ) : null}
 
       <nav className="mt-5 flex flex-wrap gap-2 text-sm">
         {[['', 'Todos'], ['dia', 'Por día'], ['destajo', 'Destajo'], ['mixto', 'Mixto']].map(([v, t]) => (
@@ -92,7 +122,13 @@ export default async function Periodo({ params, searchParams }: { params: Promis
           </table>
         )}
       </div>
-      <p className="mt-3 text-xs text-neutral-500">El cierre del periodo, las colillas en PDF y los archivos de pago llegan en la siguiente entrega (V2c).</p>
+      {periodo.estado === 'abierto' && todas.length ? (
+        <div className="mt-6">
+          <Seccion titulo="Cerrar el periodo" descripcion="Cuando todas las colillas estén aprobadas.">
+            <FormCerrar periodoId={id} listas={aprobadas} total={todas.length} />
+          </Seccion>
+        </div>
+      ) : null}
     </div>
   );
 }

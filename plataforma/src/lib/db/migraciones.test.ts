@@ -1460,3 +1460,61 @@ describe('préstamos, caspete y retenidos (V2b)', () => {
     expect(await saldos()).toEqual([{ proyecto_id: b.p, saldo: 50000 }, { proyecto_id: null, saldo: 20000 }]);
   });
 });
+
+describe('cierre de la nómina (V2c)', () => {
+  const base = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const periodo = (await db.query<{ id: string }>(`select abrir_periodo('2027-02-01', $1) as id`, [admin])).rows[0].id;
+    return { admin, e, p, periodo };
+  };
+  const guardar = (periodo: string, e: string, lineas: unknown[]) =>
+    db.query(`select guardar_liquidacion($1, $2, $3::jsonb, $4::jsonb)`, [periodo, e, JSON.stringify({ tipo_pago: 'destajo', tipo_contrato: null, avisos: [] }), JSON.stringify(lineas)]);
+  const linea = (concepto: string, valor: number, referencia?: string) => ({ clase: 'devengo', concepto, detalle: concepto, unidad: 'UND', cantidad: 1, valor_unitario: valor, referencia });
+  const cerrar = (b: { periodo: string; admin: string }) => db.query<{ n: number }>(`select cerrar_periodo($1, $2) as n`, [b.periodo, b.admin]);
+  const avance = async (b: { e: string; p: string }) => {
+    const act = (await db.query<{ id: string }>(`insert into actividades (nombre, unidad) values ('Pintura', 'm2') returning id`)).rows[0].id;
+    const pa = (await db.query<{ id: string }>(`insert into proyecto_actividades (proyecto_id, actividad_id) values ($1, $2) returning id`, [b.p, act])).rows[0].id;
+    return (
+      await db.query<{ id: string }>(
+        `insert into avances (id, proyecto_actividad_id, fecha, cantidad_reportada, reportado_por, cantidad_medida, valor_unitario, estado) values (gen_random_uuid(), $1, '2027-02-03', 10, $2, 10, 5000, 'medido') returning id`,
+        [pa, b.e],
+      )
+    ).rows[0].id;
+  };
+
+  it('no cierra sin colillas, con borradores o con neto negativo', async () => {
+    const b = await base();
+    await expect(cerrar(b)).rejects.toThrow(/no tiene colillas/);
+    await guardar(b.periodo, b.e, [linea('basico', 80000)]);
+    await expect(cerrar(b)).rejects.toThrow(/Faltan 1 colillas/);
+  });
+
+  it('cierra: colillas cerradas con la cuenta del momento, avances liquidados y nada más se edita', async () => {
+    const b = await base();
+    await db.query(`insert into cuentas_pago (empleado_id, banco, tipo_cuenta, numero) values ($1, 'nequi', 'deposito', '3001234567')`, [b.e]);
+    const av = await avance(b);
+    await guardar(b.periodo, b.e, [linea('destajo', 50000, `avance:${av}`)]);
+    const liq = (await db.query<{ id: string }>(`select id from nomina_liquidaciones`)).rows[0].id;
+    await db.query(`select aprobar_liquidacion($1, $2)`, [liq, b.admin]);
+    expect((await cerrar(b)).rows[0].n).toBe(1);
+    expect((await db.query(`select estado::text, pago_banco::text, pago_numero from nomina_liquidaciones`)).rows[0]).toEqual({ estado: 'cerrada', pago_banco: 'nequi', pago_numero: '3001234567' });
+    expect((await db.query(`select estado::text, neto::int from nomina_periodos`)).rows[0]).toEqual({ estado: 'cerrado', neto: 50000 });
+    expect((await db.query(`select estado::text from avances where id = $1`, [av])).rows[0]).toEqual({ estado: 'liquidado' });
+    await expect(db.query(`select desaprobar_liquidacion($1)`, [liq])).rejects.toThrow();
+    await expect(db.query(`select agregar_linea_manual($1, 'devengo', 'otro', 'x', 'UND', 1, 1000, $2)`, [liq, b.admin])).rejects.toThrow();
+    await expect(guardar(b.periodo, b.e, [linea('basico', 1)])).rejects.toThrow(/no está abierto/);
+    await expect(cerrar(b)).rejects.toThrow(/abierto/);
+  });
+
+  it('marcar pagado solo después de cerrar', async () => {
+    const b = await base();
+    await expect(db.query(`select marcar_pagado($1)`, [b.periodo])).rejects.toThrow(/cerrado/);
+    await guardar(b.periodo, b.e, [linea('basico', 80000)]);
+    await db.query(`select aprobar_liquidacion((select id from nomina_liquidaciones), $1)`, [b.admin]);
+    await cerrar(b);
+    await db.query(`select marcar_pagado($1)`, [b.periodo]);
+    expect((await db.query(`select estado::text, pagado_en is not null as pagado from nomina_periodos`)).rows[0]).toEqual({ estado: 'pagado', pagado: true });
+  });
+});

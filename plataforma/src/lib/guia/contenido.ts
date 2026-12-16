@@ -17,7 +17,7 @@ export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: strin
   { id: 'avances', titulo: 'Avances, destajo y novedades', descripcion: 'Actividades y valores, lo que reporta el encargado y cómo se mide.' },
   { id: 'configuracion', titulo: 'Calendario y configuración', descripcion: 'Festivos y ajustes generales.' },
   { id: 'puntos', titulo: 'Puntos y beneficios', descripcion: 'Cómo se ganan y se canjean los puntos.' },
-  { id: 'nomina', titulo: 'Nómina', descripcion: 'Catorcenas, colillas pre-cargadas, préstamos, caspete, retenidos, aprobación y paralelo con el Excel.' },
+  { id: 'nomina', titulo: 'Nómina', descripcion: 'Catorcenas, colillas pre-cargadas, préstamos, caspete, retenidos, cierre, pagos, costos por obra y paralelo con el Excel.' },
 ];
 
 export interface SeccionGuia {
@@ -42,7 +42,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/nomina', '/nomina/parametros', '/nomina/prestamos', '/nomina/prestamos/saldos-iniciales', '/nomina/retenidos', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
+export const RUTAS_PANEL = ['/', '/nomina', '/nomina/parametros', '/nomina/prestamos', '/nomina/prestamos/saldos-iniciales', '/nomina/retenidos', '/nomina/costos', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -317,7 +317,7 @@ export const GUIA: PortalGuia[] = [
           'Deducciones: la seguridad social de Parámetros (o la propia de la persona), el retenido, el caspete cargado en el periodo y los préstamos, adelantos y arriendos activos. Si el neto no alcanza, el préstamo se descuenta hasta donde se pueda y el resto queda de saldo (la colilla lo avisa).',
           'Los avisos dicen qué revisar: días con marcaciones en revisión (no se pagan hasta aprobarlas), salidas sin marcar, posibles horas extra, personas sin tarifa.',
           'En la colilla agrega líneas manuales (horas extra, bonos, descuentos); al agregar o quitar una, los préstamos se ajustan solos. "Recalcular borradores" vuelve a traer los datos sin tocar las líneas manuales ni las colillas aprobadas.',
-          'Aprueba cada colilla (o "Aprobar las que no tienen avisos"). El cierre, los PDF y los archivos de pago llegan en la siguiente entrega.',
+          'Aprueba cada colilla (o "Aprobar las que no tienen avisos"). Desde la colilla puedes ver la vista previa en PDF.',
         ],
         enlaces: [{ texto: 'Nómina', ruta: '/nomina' }],
       },
@@ -332,6 +332,21 @@ export const GUIA: PortalGuia[] = [
           'Si cambias un parámetro, recalcula los periodos abiertos.',
         ],
         enlaces: [{ texto: 'Parámetros de nómina', ruta: '/nomina/parametros' }],
+      },
+      {
+        id: 'nomina-cierre',
+        categoria: 'nomina',
+        titulo: 'Cerrar, pagar y costos por obra',
+        estado: 'disponible',
+        intro: 'Un periodo cerrado ya no se edita: lo que falte o sobre se corrige con una línea en el siguiente.',
+        pasos: [
+          'Con todas las colillas aprobadas y ninguna en negativo, en el periodo marca la confirmación y pulsa "Cerrar periodo". Se guarda la cuenta de pago de cada persona y los avances pagados pasan a liquidados.',
+          'En "Pagos y colillas" descarga el archivo de Bancolombia, la lista de Nequi y la de pagos a mano (otro banco o sin cuenta). Los formatos son provisionales hasta tener las plantillas del banco; revisa que el total coincida antes de subirlo.',
+          '"Todas las colillas en PDF" sale con una página por persona y espacio para la firma del trabajador.',
+          'Cuando hagas las transferencias, pulsa "Marcar pagado".',
+          'Nómina → Costos por obra muestra lo devengado en cada obra en los últimos 6 periodos y, en el más reciente, cuánto fue por días y cuánto por destajo.',
+        ],
+        enlaces: [{ texto: 'Costos por obra', ruta: '/nomina/costos' }],
       },
       {
         id: 'nomina-prestamos',
