@@ -4,7 +4,8 @@ import { startTransition, useActionState, useState, type FormEvent } from 'react
 import { restarDias } from '@/lib/reglas/dias';
 import { ETIQUETA_PERMISO, TIPOS_PERMISO } from '@/lib/reglas/permisos';
 import { ETIQUETA_INCAPACIDAD } from '@/lib/somos/solicitudes';
-import { cancelar, pedir, reportar, type EstadoSolicitud } from './acciones';
+import { formatoCOP } from '@/lib/dinero';
+import { cancelar, pedir, pedirAdelantoAccion, reportar, type EstadoSolicitud } from './acciones';
 
 const campo = 'w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/15';
 
@@ -147,7 +148,7 @@ export const FormIncapacidad = ({ hoy }: { hoy: string }) => {
 };
 
 /** Cancelar pide confirmar con un segundo toque y muestra si algo falla. */
-export const BotonCancelar = ({ clase, id }: { clase: 'permiso' | 'incapacidad'; id: string }) => {
+export const BotonCancelar = ({ clase, id }: { clase: 'permiso' | 'incapacidad' | 'adelanto'; id: string }) => {
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -179,5 +180,23 @@ export const BotonCancelar = ({ clase, id }: { clase: 'permiso' | 'incapacidad';
       </button>
       {error ? <span className="w-full text-red-700">{error}</span> : null}
     </div>
+  );
+};
+
+export const FormAdelanto = ({ maximo }: { maximo: number | null }) => {
+  const [estado, accion, ocupado] = useActionState<EstadoSolicitud, FormData>(pedirAdelantoAccion, {});
+  const e = estado.errores;
+  return (
+    <form key={estado.enviados ?? 0} onSubmit={enviarSinReiniciar(accion)} className="flex flex-col gap-3">
+      <Campo etiqueta={maximo === null ? '¿Cuánto necesitas?' : `¿Cuánto necesitas? (máximo ${formatoCOP(maximo)})`} error={e?.monto}>
+        <input name="monto" inputMode="numeric" required className={campo} placeholder="Ej. 200.000" />
+      </Campo>
+      <Campo etiqueta="¿Para qué es?" error={e?.motivo}>
+        <textarea name="motivo" rows={2} maxLength={200} required className={campo} placeholder="Ej. mercado, transporte" />
+      </Campo>
+      <p className="text-xs text-neutral-500">No tiene intereses. Se descuenta completo en la siguiente nómina.</p>
+      <Resultado e={estado} />
+      <Enviar texto="Pedir adelanto" ocupado={ocupado} />
+    </form>
   );
 };

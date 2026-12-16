@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Etiqueta } from '@/components/panel/ui';
 import { bandejaSolicitudes, type SolicitudFila } from '@/lib/db/solicitudes';
-import { formatoFecha } from '@/lib/fechas';
+import { listarPrestamos } from '@/lib/db/prestamos';
+import { formatoCOP } from '@/lib/dinero';
+import { ESTADO_PRESTAMO } from '@/lib/nomina/etiquetas';
+import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { ETIQUETA_PERMISO } from '@/lib/reglas/permisos';
 import type { TipoPermiso } from '@/lib/reglas/jornada';
@@ -10,6 +13,8 @@ import { ETIQUETA_INCAPACIDAD, type TipoIncapacidad } from '@/lib/somos/solicitu
 import { FormAnular, FormResolver } from './formulario';
 
 export const metadata: Metadata = { title: 'Solicitudes — Admin Arkava' };
+// Aprobar un adelanto recalcula la colilla abierta de la persona.
+export const maxDuration = 300;
 
 const ESTADO = { pendiente: 'ambar', aprobada: 'verde', rechazada: 'rojo', cancelada: 'gris' } as const;
 const TEXTO = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Cancelada por el empleado' } as const;
@@ -21,22 +26,43 @@ export default async function Solicitudes({ searchParams }: { searchParams: Prom
   await requireAdmin();
   const { ver } = await searchParams;
   const pendientes = ver !== 'resueltas';
-  const lista = await bandejaSolicitudes(pendientes);
+  const [lista, prestamos] = await Promise.all([bandejaSolicitudes(pendientes), listarPrestamos({ estados: pendientes ? ['solicitado'] : ['activo', 'rechazado', 'cancelado'] })]);
+  const adelantos = prestamos.filter((p) => p.origen === 'somos').slice(0, 50);
   const pestana = (activa: boolean) => `rounded-lg px-4 py-2 text-sm font-medium ${activa ? 'bg-marca text-white' : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50'}`;
   return (
     <div className="max-w-4xl">
       <h1 className="text-2xl font-semibold text-tinta">Solicitudes</h1>
       <p className="mt-1 text-sm text-neutral-500">
-        Permisos e incapacidades que piden los empleados desde Somos Arkava. Al aprobar, los días que ya pasaron se corrigen solos: no restan puntos, no cuentan como ausencia y el llamado propuesto se retira.
+        Permisos, incapacidades y adelantos que piden los empleados desde Somos Arkava. Al aprobar, los días que ya pasaron se corrigen solos: no restan puntos, no cuentan como ausencia y el llamado propuesto se retira.
       </p>
       <nav className="mt-5 flex gap-2">
         <Link href="/solicitudes" className={pestana(pendientes)}>Pendientes</Link>
         <Link href="/solicitudes?ver=resueltas" className={pestana(!pendientes)}>Resueltas</Link>
       </nav>
+      {adelantos.length ? (
+        <div className="mt-4 flex flex-col gap-3">
+          {adelantos.map((a) => (
+            <article key={a.id} className="rounded-2xl border border-neutral-200 bg-white p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm">
+                  <Link href={`/empleados/${a.empleado_id}`} className="font-semibold text-marca hover:underline">{a.empleado}</Link> · Adelanto de <strong>{formatoCOP(a.monto)}</strong>
+                </p>
+                <Etiqueta color={ESTADO_PRESTAMO[a.estado].color}>{a.estado === 'solicitado' ? 'Pendiente' : ESTADO_PRESTAMO[a.estado].texto}</Etiqueta>
+              </div>
+              <p className="mt-1 text-sm text-neutral-700">
+                Pedido el {formatoFecha(hoyBogota(new Date(a.creado_en)))} · {a.motivo}
+                {a.estado === 'activo' ? <> · saldo {formatoCOP(a.saldo)} · <Link href={`/nomina/prestamos/${a.id}`} className="text-marca underline">ver</Link></> : null}
+              </p>
+              {a.comentario_admin ? <p className="mt-1 text-xs text-neutral-500">Comentario: {a.comentario_admin}</p> : null}
+              {a.estado === 'solicitado' ? <div className="mt-3"><FormResolver clase="adelanto" id={a.id} /></div> : null}
+            </article>
+          ))}
+        </div>
+      ) : null}
       <div className="mt-4 flex flex-col gap-3">
-        {lista.length === 0 ? (
+        {lista.length === 0 && adelantos.length === 0 ? (
           <p className="rounded-2xl border border-neutral-200 bg-white px-5 py-6 text-sm text-neutral-500">{pendientes ? 'No hay solicitudes por revisar.' : 'Sin solicitudes resueltas.'}</p>
-        ) : (
+        ) : lista.length === 0 ? null : (
           lista.map((s) => (
             <article key={`${s.clase}-${s.id}`} className="rounded-2xl border border-neutral-200 bg-white p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">

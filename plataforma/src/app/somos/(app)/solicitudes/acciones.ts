@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { auditar } from '@/lib/db/auditoria';
 import { cancelarSolicitud, chequeoSolicitud, MAX_PENDIENTES, pedirPermiso, reportarIncapacidad } from '@/lib/db/solicitudes';
+import { cancelarAdelanto, pedirAdelanto } from '@/lib/db/prestamos';
+import { leerMonto } from '@/lib/dinero';
 import { hoyBogota } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
 import { contenidoCoincide, validarArchivoFirma } from '@/lib/llamados/validar';
@@ -52,12 +54,28 @@ export const reportar = async (_p: EstadoSolicitud, fd: FormData): Promise<Estad
   return { exito: 'Listo, tu incapacidad quedó reportada. Administración la revisa y te responde aquí mismo.', enviados: (n ?? 0) + 1 };
 };
 
-export const cancelar = async (clase: 'permiso' | 'incapacidad', id: string): Promise<{ error?: string }> => {
+export const cancelar = async (clase: 'permiso' | 'incapacidad' | 'adelanto', id: string): Promise<{ error?: string }> => {
   const empleado = await requireEmpleado();
-  if ((clase !== 'permiso' && clase !== 'incapacidad') || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { error: 'Solicitud inválida.' };
-  const r = await cancelarSolicitud(clase, id, empleado.id);
+  if (!['permiso', 'incapacidad', 'adelanto'].includes(clase) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { error: 'Solicitud inválida.' };
+  const r = clase === 'adelanto' ? await cancelarAdelanto(id, empleado.id) : await cancelarSolicitud(clase, id, empleado.id);
   revalidatePath('/somos/solicitudes');
   if (r.error) return { error: r.error };
-  await auditar({ actorId: empleado.id, accion: 'cancelar_solicitud', tabla: clase === 'permiso' ? 'permisos' : 'incapacidades', registroId: id, datos: { portal: 'somos' } }).catch(() => {});
+  await auditar({ actorId: empleado.id, accion: 'cancelar_solicitud', tabla: { permiso: 'permisos', incapacidad: 'incapacidades', adelanto: 'prestamos' }[clase], registroId: id, datos: { portal: 'somos' } }).catch(() => {});
   return {};
+};
+
+export const pedirAdelantoAccion = async (_p: EstadoSolicitud, fd: FormData): Promise<EstadoSolicitud> => {
+  const empleado = await requireEmpleado();
+  const n = _p.enviados;
+  const monto = leerMonto(String(fd.get('monto') ?? ''));
+  const motivo = String(fd.get('motivo') ?? '').trim().slice(0, 200);
+  const errores: Record<string, string> = {};
+  if (monto === null || monto > 100_000_000) errores.monto = 'Escribe el valor en pesos, por ejemplo 200.000.';
+  if (!motivo) errores.motivo = 'Cuéntanos para qué es.';
+  if (Object.keys(errores).length) return { errores, enviados: n };
+  const r = await pedirAdelanto(empleado.id, monto!, motivo, hoyBogota());
+  if (r.error || !r.data) return { error: r.error ?? 'No se pudo enviar.', enviados: n };
+  await auditar({ actorId: empleado.id, accion: 'pedir_adelanto', tabla: 'prestamos', registroId: r.data, datos: { portal: 'somos', monto } }).catch(() => {});
+  revalidatePath('/somos/solicitudes');
+  return { exito: 'Listo, tu adelanto quedó en revisión. Si lo aprueban, se descuenta en la siguiente nómina.', enviados: (n ?? 0) + 1 };
 };

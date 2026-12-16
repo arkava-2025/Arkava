@@ -2,17 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Etiqueta, Seccion } from '@/components/panel/ui';
 import { listarParametros } from '@/lib/db/nomina';
+import { leerReglasAdelantos } from '@/lib/db/prestamos';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
-import { FormParametros } from '../formularios';
+import { FormAdelantos, FormParametros } from '../formularios';
 
 export const metadata: Metadata = { title: 'Parámetros de nómina — Admin Arkava' };
 const pct = (n: number) => `${Math.round(n * 10000) / 100} %`;
 
 export default async function Parametros() {
   await requireAdmin();
-  const parametros = await listarParametros();
+  const [parametros, adelantos] = await Promise.all([listarParametros(), leerReglasAdelantos()]);
   const hoy = hoyBogota();
   const vigente = parametros.find((p) => p.vigente_desde <= hoy) ?? null;
   return (
@@ -55,6 +56,11 @@ export default async function Parametros() {
       <div className="mt-6">
         <Seccion titulo="Agregar o corregir una vigencia" descripcion="Si la fecha ya existe, se reemplazan sus valores. Viene llenado con la vigencia actual.">
           <FormParametros base={vigente} />
+        </Seccion>
+      </div>
+      <div className="mt-6">
+        <Seccion titulo="Adelantos desde Somos" descripcion="Reglas de la empresa (no legales). Cada adelanto lo aprueba admin en Solicitudes y se descuenta en la siguiente nómina.">
+          <FormAdelantos reglas={adelantos} />
         </Seccion>
       </div>
     </div>

@@ -6,3 +6,13 @@ export const ESTADO_PERIODO: Record<EstadoPeriodo, { texto: string; color: 'amba
   cerrado: { texto: 'Cerrado', color: 'verde' },
   pagado: { texto: 'Pagado', color: 'gris' },
 };
+
+export const TIPO_PRESTAMO = { adelanto: 'Adelanto', prestamo: 'Préstamo', arriendo: 'Arriendo' } as const;
+
+export const ESTADO_PRESTAMO = {
+  solicitado: { texto: 'En revisión', color: 'ambar' },
+  activo: { texto: 'Activo', color: 'verde' },
+  rechazado: { texto: 'Rechazado', color: 'rojo' },
+  cancelado: { texto: 'Cancelado', color: 'gris' },
+  anulado: { texto: 'Anulado', color: 'gris' },
+} as const;

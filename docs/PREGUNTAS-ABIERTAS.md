@@ -15,7 +15,7 @@ Lista única de decisiones pendientes. Al responder una, se actualiza el documen
 ## Nómina (V2)
 Diseño: [`superpowers/plans/2026-12-14-plataforma-v2-nomina.md`](superpowers/plans/2026-12-14-plataforma-v2-nomina.md) §9 (preguntas N1–N10).
 7. **Formatos de pago**: archivo de Bancolombia y lista de Nequi (N7).
-8. Préstamos en **cuotas** como excepción, ¿se permiten? ¿Arriendos con cuota fija? (N8)
+8. Préstamos en **cuotas** como excepción, ¿se permiten? ¿Arriendos con cuota fija? (N8). *V2b: la cuota es opcional por préstamo; falta la regla de Arkava.*
 14. **Periodo de arranque en paralelo** con el Excel (N1).
 15. **Horas extra**: quién las autoriza y cómo se cuentan (N2).
 16. **Dominical y festivo**: tarifa propia por persona o recargo legal; validar % vigentes con el contador (N3).
@@ -23,7 +23,7 @@ Diseño: [`superpowers/plans/2026-12-14-plataforma-v2-nomina.md`](superpowers/pl
 18. **Falta sin justa causa**: ¿descuento adicional al día no pagado? (N5)
 19. **Permisos remunerados e incapacidades**: qué se paga y quién lo reconoce (N6).
 20. **Colilla**: ¿se mantiene el formato actual con firma? (N9)
-21. **Adelantos desde Somos**: monto máximo y frecuencia (N10).
+21. **Adelantos desde Somos**: monto máximo y frecuencia (N10). *V2b: configurable en Nómina → Parámetros (apagado por defecto); falta definir valores y activarlo.*
 
 ## Operación (antes de salir a obra)
 9. **Tablets**: 4 obras activas → 4 tablets con cámara y datos. ¿Quién las compra y administra?

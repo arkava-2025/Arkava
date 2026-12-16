@@ -156,4 +156,13 @@ Ver [`../plataforma/modelo-datos.md`](../plataforma/modelo-datos.md). Cambios pr
 | **Préstamos** | Adelantos **sin interés**, se cobran en la nómina siguiente | Descuento automático completo en el siguiente periodo; si no se descuenta, queda el saldo pendiente (`prestamo_abonos`) |
 | **Prestaciones sociales** | Se llevan fuera (aparte del Excel) | Fuera del alcance de la plataforma por ahora; solo se guarda el tipo de contrato |
 
+## 6. Préstamos, caspete y retenidos (V2b, 2026-12-16)
+
+- **Préstamos, adelantos y arriendos**: cada uno es una cuenta con saldo. Sin cuota se cobra todo el saldo en la siguiente nómina (la regla de hoy); con cuota fija, esa cantidad por catorcena (respuesta pendiente N8: queda a criterio de admin por préstamo). Pagos aparte y condonaciones con motivo. El saldo ya no vive en el texto ("RESTA 600"): la colilla lo muestra en el detalle de la línea.
+- **Neto nunca negativo**: primero se restan seguridad social, retenido, caspete, descuentos fijos y líneas manuales; los préstamos se descuentan del más antiguo al más nuevo hasta donde alcance y el resto queda de saldo ("no se le descontó").
+- **Caspete**: admin pega la lista de la tienda por periodo.
+- **Retenidos**: saldo por empleado y obra; la devolución se programa en un periodo abierto y entra como devengo (sin seguridad social).
+- **Saldos iniciales**: se pegan desde el último periodo del Excel (lectura, sin modificarlo) y admin confirma cada uno.
+- **Adelantos desde Somos**: apagados por defecto; admin define monto máximo y cuántos a la vez (N10).
+
 Preguntas que quedan: ver [`../PREGUNTAS-ABIERTAS.md`](../PREGUNTAS-ABIERTAS.md).

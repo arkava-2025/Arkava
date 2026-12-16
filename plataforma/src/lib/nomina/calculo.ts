@@ -3,6 +3,7 @@
  * catorcena, a partir de lo que registra la plataforma. Puro (sin base ni reloj)
  * para probar cada caso. Reglas en docs/superpowers/plans/2026-12-14-plataforma-v2-nomina.md §3.
  */
+import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha } from '@/lib/fechas';
 
 export interface TarifaNomina {
@@ -38,6 +39,13 @@ export interface EntradaColilla {
   permisosRemunerados: { fecha_inicio: string; fecha_fin: string }[];
   /** Descuentos fijos vigentes de la persona (seguridad social propia, arriendo…). */
   recurrentes: { concepto: string; monto: number }[];
+  /** Préstamos activos que ya se cobran; saldo sin lo descontado en este mismo periodo. Cuota vacía = todo el saldo. */
+  prestamos: { id: string; tipo: 'adelanto' | 'prestamo' | 'arriendo'; motivo: string; cobrar_desde: string; saldo: number; cuota: number | null }[];
+  caspete: { id: string; monto: number; detalle: string }[];
+  /** Devoluciones de retenido programadas en este periodo. */
+  devoluciones: { id: string; proyecto_id: string | null; obra: string; monto: number; detalle: string | null }[];
+  /** Totales de las líneas manuales de la colilla (cuentan para el tope de los préstamos). */
+  manuales: { devengado: number; deducciones: number };
 }
 
 export interface LineaNomina {
@@ -64,6 +72,7 @@ const fechasEntre = (desde: string, hasta: string) => {
   for (let t = Date.parse(`${desde}T12:00:00Z`); t <= Date.parse(`${hasta}T12:00:00Z`); t += 86_400_000) r.push(new Date(t).toISOString().slice(0, 10));
   return r;
 };
+const NOMBRE_PRESTAMO = { adelanto: 'Adelanto', prestamo: 'Préstamo', arriendo: 'Arriendo' } as const;
 const total = (l: LineaNomina) => Math.round(l.cantidad * l.valor_unitario);
 
 /** Agrupa días iguales (misma obra, concepto y valor) en una sola línea. */
@@ -191,17 +200,69 @@ export const calcularColilla = (e: EntradaColilla): { lineas: LineaNomina[]; avi
     }
   }
 
-  // Descuentos: solo si hay algo que pagar.
-  const devengado = lineas.filter((l) => l.clase === 'devengo').reduce((t, l) => t + total(l), 0);
-  if (devengado > 0) {
+  // Devolución del retenido: devengo, pero no es trabajo (no cobra seguridad social).
+  for (const d of e.devoluciones) {
+    lineas.push({
+      clase: 'devengo',
+      concepto: 'devolucion_retenido',
+      proyecto_id: d.proyecto_id,
+      detalle: `Devolución de retenido${d.obra ? ` · ${d.obra}` : ''}${d.detalle ? ` · ${d.detalle}` : ''}`,
+      unidad: 'UND',
+      cantidad: 1,
+      valor_unitario: d.monto,
+      referencia: `retenido:${d.id}`,
+    });
+  }
+
+  // Descuentos fijos: solo si hubo trabajo que pagar.
+  const suma = (clase: LineaNomina['clase']) => lineas.filter((l) => l.clase === clase).reduce((t, l) => t + total(l), 0);
+  const laboral = lineas.filter((l) => l.clase === 'devengo' && l.concepto !== 'devolucion_retenido').reduce((t, l) => t + total(l), 0);
+  if (laboral > 0) {
     const propia = e.recurrentes.find((r) => r.concepto === 'seguridad_social');
     const seguridad = propia ? propia.monto : parametro?.seguridad_social_periodo ?? null;
     if (seguridad) lineas.push({ clase: 'deduccion', concepto: 'seguridad_social', proyecto_id: null, detalle: 'Seguridad social', unidad: 'UND', cantidad: 1, valor_unitario: seguridad });
     for (const r of e.recurrentes.filter((x) => x.concepto !== 'seguridad_social' && x.monto > 0)) {
       lineas.push({ clase: 'deduccion', concepto: r.concepto, proyecto_id: null, detalle: r.concepto === 'arriendo' ? 'Arriendo' : 'Descuento fijo', unidad: 'UND', cantidad: 1, valor_unitario: r.monto });
     }
-    const deducciones = lineas.filter((l) => l.clase === 'deduccion').reduce((t, l) => t + total(l), 0);
-    if (deducciones > devengado) avisos.push('El neto queda negativo: revisa los descuentos.');
   }
+
+  // Caspete y préstamos: solo si hay de dónde descontar.
+  const devengado = suma('devengo') + e.manuales.devengado;
+  if (devengado > 0) {
+    for (const c of e.caspete) lineas.push({ clase: 'deduccion', concepto: 'caspete', proyecto_id: null, detalle: c.detalle, unidad: 'UND', cantidad: 1, valor_unitario: c.monto, referencia: `caspete:${c.id}` });
+  } else if (e.caspete.length) {
+    avisos.push('Tiene caspete cargado pero no hay pago en este periodo: no se descontó. Cárgalo en el siguiente.');
+  }
+
+  // Préstamos del más antiguo al más nuevo, hasta donde alcance el neto; lo demás queda de saldo.
+  let disponible = devengado - suma('deduccion') - e.manuales.deducciones;
+  for (const p of [...e.prestamos].sort((a, b) => a.cobrar_desde.localeCompare(b.cobrar_desde) || a.id.localeCompare(b.id))) {
+    const pedido = Math.min(p.cuota ?? p.saldo, p.saldo);
+    if (pedido <= 0) continue;
+    const descuento = Math.max(0, Math.min(pedido, disponible));
+    const nombre = NOMBRE_PRESTAMO[p.tipo];
+    if (descuento > 0) {
+      lineas.push({
+        clase: 'deduccion',
+        concepto: p.tipo === 'arriendo' ? 'arriendo' : 'prestamo',
+        proyecto_id: null,
+        detalle: `${nombre} · ${p.motivo} · resta ${formatoCOP(p.saldo - descuento)}`,
+        unidad: 'UND',
+        cantidad: 1,
+        valor_unitario: descuento,
+        referencia: `prestamo:${p.id}`,
+      });
+      disponible -= descuento;
+    }
+    if (descuento < pedido) {
+      avisos.push(
+        descuento > 0
+          ? `${nombre} "${p.motivo}": se descontaron ${formatoCOP(descuento)} de ${formatoCOP(pedido)} porque no alcanza el neto; el resto queda para el siguiente periodo.`
+          : `${nombre} "${p.motivo}": no se descontó porque no alcanza el neto; ${formatoCOP(p.saldo)} quedan para el siguiente periodo.`,
+      );
+    }
+  }
+
+  if (suma('deduccion') + e.manuales.deducciones > devengado) avisos.push('El neto queda negativo: revisa los descuentos.');
   return { lineas, avisos };
 };

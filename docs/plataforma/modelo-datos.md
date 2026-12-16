@@ -374,12 +374,18 @@ Estado común: enum `pendiente`, `aprobada`, `rechazada`, `cancelada`, con `resu
 | Tabla | Campos propios |
 |---|---|
 | `permisos` | `tipo` (`dias`, `salida_temprana`, `llegada_tarde`), `fecha_inicio`, `fecha_fin`, `hora` (para salida/llegada), `dias`, `motivo`, `remunerado`. Los puede registrar el empleado (solicitud) o admin directamente |
-| `prestamos` | `monto`, `motivo`, `saldo`. Son **adelantos sin interés**: por defecto se descuentan completos en la nómina siguiente (`cuotas` = 1, editable solo como excepción) |
+| `prestamos` | `tipo` (`adelanto`, `prestamo`, `arriendo`), `monto`, `cuota` (vacía = todo el saldo en la nómina siguiente), `cobrar_desde`, `motivo`, `origen` (`admin`, `somos`, `saldo_inicial`), estado propio (`solicitado`, `activo`, `rechazado`, `cancelado`, `anulado`). Son **adelantos sin interés**. Detalle en §Nómina |
 | `incapacidades` | `fecha_inicio`, `fecha_fin`, `tipo` (`enfermedad_general`, `accidente_laboral`, `licencia`), `entidad` (EPS/ARL), `soporte_path` |
 
 Permisos e incapacidades aprobados justifican la ausencia: el sistema no crea novedad de ausencia esos días.
 
-**Implementado (F4b):** `incapacidades` (`tipo`, fechas de hasta 180 días, `entidad`, `observacion`, `soporte_path` en el bucket `documentos`, estado común); `resolver_permiso` / `resolver_incapacidad` (solo pendientes; rechazar exige comentario) y `cancelar_solicitud` (el empleado, solo las suyas pendientes). Una incapacidad aprobada se trata como permiso de día completo en el cierre, la asistencia del día y el tablero semanal. Préstamos pendientes de reglas.
+**Implementado (F4b):** `incapacidades` (`tipo`, fechas de hasta 180 días, `entidad`, `observacion`, `soporte_path` en el bucket `documentos`, estado común); `resolver_permiso` / `resolver_incapacidad` (solo pendientes; rechazar exige comentario) y `cancelar_solicitud` (el empleado, solo las suyas pendientes). Una incapacidad aprobada se trata como permiso de día completo en el cierre, la asistencia del día y el tablero semanal. Préstamos y adelantos: implementados en V2b (ver abajo).
+
+**Implementado (V2b, nómina):**
+- `prestamos` + `prestamo_abonos` (`pago` o `condonacion`, con motivo). Saldo (vista `prestamos_saldos`) = monto − líneas de colilla con `referencia = 'prestamo:<id>'` − abonos. La línea de la colilla es el abono: el cierre no crea abonos aparte. Al calcular un periodo, el saldo no cuenta lo que ese mismo periodo ya descuenta.
+- Adelantos desde Somos: reglas en `parametros.adelantos` (`habilitados`, `maximo`, `max_activos`); `pedir_adelanto`, `resolver_adelanto`, `cancelar_adelanto`.
+- `caspete_cargos` (periodo, empleado, monto, detalle) con `cargar_caspete` / `borrar_caspete`; solo con el periodo abierto y la colilla en borrador (`colilla_editable`).
+- `retenidos_movimientos` (`saldo_inicial` o `devolucion`, obra opcional, periodo obligatorio en la devolución). Vista `retenidos_saldos` = retenido en colillas + saldo inicial − devoluciones, por empleado y obra. `programar_devolucion` no pasa del saldo.
 
 ## 8. Alertas
 

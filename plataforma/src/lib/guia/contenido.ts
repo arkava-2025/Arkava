@@ -17,7 +17,7 @@ export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: strin
   { id: 'avances', titulo: 'Avances, destajo y novedades', descripcion: 'Actividades y valores, lo que reporta el encargado y cómo se mide.' },
   { id: 'configuracion', titulo: 'Calendario y configuración', descripcion: 'Festivos y ajustes generales.' },
   { id: 'puntos', titulo: 'Puntos y beneficios', descripcion: 'Cómo se ganan y se canjean los puntos.' },
-  { id: 'nomina', titulo: 'Nómina', descripcion: 'Catorcenas, colillas pre-cargadas, revisión, aprobación y paralelo con el Excel.' },
+  { id: 'nomina', titulo: 'Nómina', descripcion: 'Catorcenas, colillas pre-cargadas, préstamos, caspete, retenidos, aprobación y paralelo con el Excel.' },
 ];
 
 export interface SeccionGuia {
@@ -42,7 +42,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/nomina', '/nomina/parametros', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
+export const RUTAS_PANEL = ['/', '/nomina', '/nomina/parametros', '/nomina/prestamos', '/nomina/prestamos/saldos-iniciales', '/nomina/retenidos', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -314,9 +314,9 @@ export const GUIA: PortalGuia[] = [
           'Nómina → "Abrir periodo" con el lunes en que empieza la catorcena (sugiere el siguiente). Se calcula la colilla de cada persona.',
           'Por día y mixto: los días trabajados por obra con la tarifa vigente de cada día, domingos y festivos con su tarifa o el recargo legal, y el auxilio de transporte (contrato de obra o labor). Un permiso remunerado se paga como día.',
           'Destajo y mixto: cada avance medido del periodo por la parte de cada participante, con el retenido del 5 % por obra. Los avances sin medir no se pagan hasta medirlos.',
-          'Deducciones: la seguridad social de Parámetros (o la propia de la persona). Los descuentos de préstamos, arriendo y caspete llegan en la siguiente entrega.',
+          'Deducciones: la seguridad social de Parámetros (o la propia de la persona), el retenido, el caspete cargado en el periodo y los préstamos, adelantos y arriendos activos. Si el neto no alcanza, el préstamo se descuenta hasta donde se pueda y el resto queda de saldo (la colilla lo avisa).',
           'Los avisos dicen qué revisar: días con marcaciones en revisión (no se pagan hasta aprobarlas), salidas sin marcar, posibles horas extra, personas sin tarifa.',
-          'En la colilla agrega líneas manuales (horas extra, bonos, descuentos). "Recalcular borradores" vuelve a traer los datos sin tocar las líneas manuales ni las colillas aprobadas.',
+          'En la colilla agrega líneas manuales (horas extra, bonos, descuentos); al agregar o quitar una, los préstamos se ajustan solos. "Recalcular borradores" vuelve a traer los datos sin tocar las líneas manuales ni las colillas aprobadas.',
           'Aprueba cada colilla (o "Aprobar las que no tienen avisos"). El cierre, los PDF y los archivos de pago llegan en la siguiente entrega.',
         ],
         enlaces: [{ texto: 'Nómina', ruta: '/nomina' }],
@@ -334,15 +334,46 @@ export const GUIA: PortalGuia[] = [
         enlaces: [{ texto: 'Parámetros de nómina', ruta: '/nomina/parametros' }],
       },
       {
+        id: 'nomina-prestamos',
+        categoria: 'nomina',
+        titulo: 'Préstamos, adelantos y arriendos',
+        estado: 'disponible',
+        intro: 'Cada préstamo es una cuenta con saldo real: la colilla descuenta sola y queda el registro de cada descuento.',
+        pasos: [
+          'Nómina → Préstamos → "Registrar": empleado, tipo, monto, motivo y desde cuándo se cobra. Sin cuota se descuenta todo en la siguiente nómina; con cuota, esa cantidad cada catorcena (excepciones y arriendos).',
+          'En el detalle ves cada descuento por catorcena y el saldo. Ahí cambias la cuota, registras un pago aparte (efectivo) o condonas el saldo, siempre con motivo.',
+          'Anular solo sirve para algo registrado por error que aún no se ha descontado en una colilla aprobada.',
+          'Al empezar, "Cargar saldos del Excel": pega cédula;tipo;monto;detalle, revisa la vista previa y marca solo los saldos correctos. Los retenidos del Excel entran sin obra.',
+          'Adelantos desde Somos: en Parámetros decides si están habilitados, el monto máximo y cuántos puede tener a la vez cada persona. Llegan a Solicitudes; aprobados, se descuentan en la siguiente nómina.',
+        ],
+        enlaces: [
+          { texto: 'Préstamos', ruta: '/nomina/prestamos' },
+          { texto: 'Cargar saldos del Excel', ruta: '/nomina/prestamos/saldos-iniciales' },
+        ],
+      },
+      {
+        id: 'nomina-caspete-retenidos',
+        categoria: 'nomina',
+        titulo: 'Caspete y retenidos',
+        estado: 'disponible',
+        pasos: [
+          'Caspete: en el periodo abierto, "Caspete" → pega la lista de la tienda (cédula;monto;detalle). Cada cargo entra como descuento en la colilla. Para corregir uno, bórralo y cárgalo de nuevo; si la colilla ya está aprobada, devuélvela a borrador antes.',
+          'Retenidos: Nómina → Retenidos muestra lo retenido a cada persona por obra (incluye lo de colillas aún abiertas), el saldo inicial y lo devuelto.',
+          'Para devolverlo (fin de obra o fin de año): elige persona y obra, el periodo abierto en que se paga y el monto (no pasa del saldo). Entra como devengo en su colilla y no cobra seguridad social.',
+        ],
+        enlaces: [{ texto: 'Retenidos', ruta: '/nomina/retenidos' }],
+      },
+      {
         id: 'bandeja-solicitudes',
         categoria: 'personas',
         titulo: 'Aprobar solicitudes de los empleados',
         estado: 'disponible',
         pasos: [
-          'Solicitudes (o la tarjeta del inicio) muestra los permisos e incapacidades que pidieron los empleados desde Somos.',
+          'Solicitudes (o la tarjeta del inicio) muestra los permisos, incapacidades y adelantos que pidieron los empleados desde Somos.',
           'En las incapacidades, "Ver soporte" abre la foto o el PDF.',
           'Aprobar: los días que ya pasaron se corrigen solos (no restan puntos, no cuentan como ausencia y el llamado propuesto se retira). Una incapacidad aprobada cuenta como permiso de día completo.',
           'Rechazar exige un comentario: el empleado lo ve en Somos.',
+          'Un adelanto aprobado queda como préstamo activo: entrégale el dinero y se descuenta solo en la siguiente nómina.',
         ],
         enlaces: [{ texto: 'Solicitudes', ruta: '/solicitudes' }],
       },
@@ -491,12 +522,13 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'solicitudes',
         categoria: 'personas',
-        titulo: 'Pedir permisos y reportar incapacidades',
+        titulo: 'Pedir permisos, adelantos y reportar incapacidades',
         estado: 'disponible',
         pasos: [
           'En Somos, pestaña "Pedir": el empleado pide un permiso (día completo, salida temprana o llegada tarde, con el motivo) o reporta una incapacidad con la foto del soporte y la EPS o ARL.',
           'Puede justificar hasta 7 días atrás y pedir hasta 90 días adelante. Ve el estado de cada solicitud y el comentario de administración, y puede cancelar las que siguen pendientes.',
-          'Adelantos (préstamos) y canjes de puntos llegan después (F4c), cuando Arkava defina sus reglas.',
+          'Si administración los habilitó, también pide un adelanto de nómina con el monto y el motivo. Ve si está en revisión, por descontar (con lo que falta) o pagado, y puede cancelarlo mientras está en revisión.',
+          'Los canjes de puntos llegan después (F4c), cuando Arkava defina sus reglas.',
         ],
       },
     ],
