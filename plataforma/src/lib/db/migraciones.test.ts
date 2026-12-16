@@ -1518,3 +1518,70 @@ describe('cierre de la nómina (V2c)', () => {
     expect((await db.query(`select estado::text, pagado_en is not null as pagado from nomina_periodos`)).rows[0]).toEqual({ estado: 'pagado', pagado: true });
   });
 });
+
+describe('canje de puntos (V2d)', () => {
+  const base = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    await db.query(`select ajustar_puntos($1, 1000, 'Saldo', $2)`, [e, admin]);
+    return { admin, e };
+  };
+  const reglas = (r: Record<string, unknown>) =>
+    db.query(`update parametros set valor = $1::jsonb where clave = 'canjes'`, [JSON.stringify({ habilitados: true, ventanas: [{ desde: '03-18', hasta: '03-31' }], libre_en_tope: true, minimo: null, ...r })]);
+  const pedir = (e: string, hoy: string) => db.query<{ id: string }>(`select solicitar_canje($1, $2) as id`, [e, hoy]);
+  const saldo = async (e: string) => Number((await db.query<{ s: string }>(`select coalesce(sum(cantidad), 0)::text as s from puntos_movimientos where empleado_id = $1 and not prueba`, [e])).rows[0].s);
+
+  it('respeta las reglas: habilitados, ventana, mínimo y tope', async () => {
+    const b = await base();
+    await expect(pedir(b.e, '2027-03-20')).rejects.toThrow(/habilitados/);
+    await reglas({});
+    await expect(pedir(b.e, '2027-04-02')).rejects.toThrow(/ventana/);
+    await reglas({ minimo: 1200 });
+    await expect(pedir(b.e, '2027-03-20')).rejects.toThrow(/al menos 1200/);
+    // Con el saldo en el tope se canjea fuera de ventana.
+    await reglas({});
+    await db.query(`select ajustar_puntos($1, 1400, 'Más', $2)`, [b.e, b.admin]);
+    expect((await pedir(b.e, '2027-04-02')).rows[0].id).toBeTruthy();
+    await reglas({ libre_en_tope: false });
+    const otro = await crearEmpleado('2');
+    await db.query(`select ajustar_puntos($1, 2400, 'Tope', $2)`, [otro, b.admin]);
+    await expect(pedir(otro, '2027-04-02')).rejects.toThrow(/ventana/);
+  });
+
+  it('pedir reserva todo el saldo con su valor; rechazar o cancelar lo devuelve', async () => {
+    const b = await base();
+    await reglas({});
+    const id = (await pedir(b.e, '2027-03-20')).rows[0].id;
+    expect(await saldo(b.e)).toBe(0);
+    expect((await db.query(`select puntos, valor::int as valor, estado::text from canjes where id = $1`, [id])).rows[0]).toEqual({ puntos: 1000, valor: 800 * 150 + 200 * 300, estado: 'solicitado' });
+    await db.query(`select ajustar_puntos($1, 50, 'Nuevo', $2)`, [b.e, b.admin]);
+    await expect(pedir(b.e, '2027-03-21')).rejects.toThrow(/en revisión/);
+    await expect(db.query(`select resolver_canje($1, false, ' ', $2)`, [id, b.admin])).rejects.toThrow(/rechaza/);
+    await db.query(`select resolver_canje($1, false, 'Sin presupuesto', $2)`, [id, b.admin]);
+    expect(await saldo(b.e)).toBe(1050);
+    await expect(db.query(`select resolver_canje($1, true, null, $2)`, [id, b.admin])).rejects.toThrow(/resuelto/);
+
+    const otro = (await pedir(b.e, '2027-03-22')).rows[0].id;
+    await expect(db.query(`select cancelar_canje($1, $2)`, [otro, await crearEmpleado('3')])).rejects.toThrow(/tuyo/);
+    await db.query(`select cancelar_canje($1, $2)`, [otro, b.e]);
+    expect(await saldo(b.e)).toBe(1050);
+    expect(await contar(`puntos_movimientos where tipo = 'canje' and anulado_por is null`)).toBe(0);
+  });
+
+  it('aprobado es definitivo y un retirado no canjea', async () => {
+    const b = await base();
+    await reglas({});
+    const id = (await pedir(b.e, '2027-03-20')).rows[0].id;
+    await db.query(`select resolver_canje($1, true, null, $2)`, [id, b.admin]);
+    expect(await saldo(b.e)).toBe(0);
+    await expect(db.query(`select cancelar_canje($1, $2)`, [id, b.e])).rejects.toThrow();
+    const r = await crearEmpleado('4');
+    await db.query(`select ajustar_puntos($1, 100, 'x', $2)`, [r, b.admin]);
+    await db.query(`select cambiar_estado_empleado($1, 'retirado', '2027-03-01', 'Renuncia')`, [r]);
+    await expect(pedir(r, '2027-03-20')).rejects.toThrow(/activo/);
+  });
+
+  it('la liquidación de puntos es un concepto de nómina', async () => {
+    expect((await db.query(`select clase::text from nomina_conceptos where codigo = 'liquidacion_puntos'`)).rows[0]).toEqual({ clase: 'devengo' });
+  });
+});
