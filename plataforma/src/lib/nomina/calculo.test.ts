@@ -23,6 +23,10 @@ const entrada = (c: Partial<EntradaColilla> = {}): EntradaColilla => ({
   avances: [],
   permisosRemunerados: [],
   recurrentes: [],
+  prestamos: [],
+  caspete: [],
+  devoluciones: [],
+  manuales: { devengado: 0, deducciones: 0 },
   ...c,
 });
 const resumen = (r: ReturnType<typeof calcularColilla>) => r.lineas.map((l) => [l.concepto, l.cantidad, l.valor_unitario]);
@@ -146,5 +150,64 @@ describe('calcularColilla — casos que no deben pasar en silencio', () => {
     const sinContrato = calcularColilla(entrada({ empleado: { tipo_pago: 'dia', tipo_contrato: null }, jornadas: [dia('2027-02-01')] }));
     expect(resumen(sinContrato).map((l) => l[0])).toEqual(['basico']);
     expect(sinContrato.avisos.join(' ')).toMatch(/sin contrato vigente/i);
+  });
+});
+
+describe('calcularColilla — préstamos, caspete y retenidos (V2b)', () => {
+  const diez = ['2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12'].map((f) => dia(f));
+  const destajo = entrada({ empleado: { tipo_pago: 'dia', tipo_contrato: 'prestacion_servicios' }, jornadas: diez });
+  const prestamo = (c: Partial<EntradaColilla['prestamos'][number]> = {}) => ({ id: 'a', tipo: 'prestamo' as const, motivo: 'Mercado', cobrar_desde: '2027-01-20', saldo: 300000, cuota: null, ...c });
+  const deducciones = (r: ReturnType<typeof calcularColilla>) => r.lineas.filter((l) => l.clase === 'deduccion').map((l) => [l.concepto, l.valor_unitario, l.referencia]);
+
+  it('sin cuota descuenta todo el saldo; con cuota, solo la cuota', () => {
+    const r = calcularColilla({ ...destajo, prestamos: [prestamo(), prestamo({ id: 'b', tipo: 'arriendo', motivo: 'Pieza', saldo: 400000, cuota: 100000 })] });
+    expect(deducciones(r)).toEqual([
+      ['prestamo', 300000, 'prestamo:a'],
+      ['arriendo', 100000, 'prestamo:b'],
+    ]);
+    expect(r.lineas.find((l) => l.concepto === 'arriendo')?.detalle).toMatch(/Arriendo · Pieza · resta \$\s?300\.000/);
+    expect(r.avisos).toEqual([]);
+  });
+
+  it('el neto nunca queda negativo por un préstamo: se descuenta hasta donde alcance, del más antiguo al más nuevo', () => {
+    // Devengado 800.000; caspete 50.000 y una línea manual de 100.000 se restan primero.
+    const r = calcularColilla({
+      ...destajo,
+      caspete: [{ id: 'c1', monto: 50000, detalle: 'Caspete' }],
+      manuales: { devengado: 0, deducciones: 100000 },
+      prestamos: [prestamo({ id: 'nuevo', cobrar_desde: '2027-02-05', saldo: 200000 }), prestamo({ id: 'viejo', cobrar_desde: '2027-01-02', saldo: 600000 })],
+    });
+    expect(deducciones(r)).toEqual([
+      ['caspete', 50000, 'caspete:c1'],
+      ['prestamo', 600000, 'prestamo:viejo'],
+      ['prestamo', 50000, 'prestamo:nuevo'],
+    ]);
+    expect(r.avisos).toEqual([expect.stringMatching(/se descontaron \$\s?50\.000 de \$\s?200\.000/)]);
+  });
+
+  it('sin pago en el periodo no descuenta préstamos ni caspete y lo avisa', () => {
+    const r = calcularColilla(entrada({ prestamos: [prestamo()], caspete: [{ id: 'c1', monto: 20000, detalle: 'Caspete' }] }));
+    expect(r.lineas).toEqual([]);
+    expect(r.avisos).toEqual([expect.stringMatching(/caspete/), expect.stringMatching(/no se descontó.*\$\s?300\.000/)]);
+  });
+
+  it('la devolución de retenido es devengo, no cobra seguridad social y sí permite descontar préstamos', () => {
+    const r = calcularColilla(
+      entrada({
+        parametros: [{ ...PARAM, seguridad_social_periodo: 60000 }],
+        devoluciones: [{ id: 'd1', proyecto_id: 'p1', obra: 'Edificio Norte', monto: 120000, detalle: 'Fin de obra' }],
+        prestamos: [prestamo({ saldo: 100000 })],
+      }),
+    );
+    expect(r.lineas.map((l) => [l.concepto, l.valor_unitario, l.referencia])).toEqual([
+      ['devolucion_retenido', 120000, 'retenido:d1'],
+      ['prestamo', 100000, 'prestamo:a'],
+    ]);
+    expect(r.lineas[0].detalle).toBe('Devolución de retenido · Edificio Norte · Fin de obra');
+  });
+
+  it('el aviso de neto negativo cuenta las líneas manuales', () => {
+    const r = calcularColilla({ ...destajo, manuales: { devengado: 0, deducciones: 900000 } });
+    expect(r.avisos).toContain('El neto queda negativo: revisa los descuentos.');
   });
 });
