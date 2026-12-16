@@ -26,6 +26,7 @@ const entrada = (c: Partial<EntradaColilla> = {}): EntradaColilla => ({
   prestamos: [],
   caspete: [],
   devoluciones: [],
+  puntos: [],
   manuales: { devengado: 0, deducciones: 0 },
   ...c,
 });
@@ -204,6 +205,27 @@ describe('calcularColilla — préstamos, caspete y retenidos (V2b)', () => {
       ['prestamo', 100000, 'prestamo:a'],
     ]);
     expect(r.lineas[0].detalle).toBe('Devolución de retenido · Edificio Norte · Fin de obra');
+  });
+
+  it('canje y liquidación de puntos son devengo sin seguridad social; los préstamos se descuentan de ahí', () => {
+    const r = calcularColilla(
+      entrada({
+        parametros: [{ ...PARAM, seguridad_social_periodo: 60000 }],
+        recurrentes: [{ concepto: 'arriendo', monto: 50000 }],
+        puntos: [
+          { referencia: 'canje:c1', concepto: 'bono_puntos', puntos: 1200, monto: 240000 },
+          { referencia: 'puntos:m1', concepto: 'liquidacion_puntos', puntos: 300, monto: 45000 },
+        ],
+        prestamos: [prestamo({ saldo: 500000 })],
+      }),
+    );
+    expect(r.lineas.map((l) => [l.concepto, l.valor_unitario, l.referencia])).toEqual([
+      ['bono_puntos', 240000, 'canje:c1'],
+      ['liquidacion_puntos', 45000, 'puntos:m1'],
+      ['prestamo', 285000, 'prestamo:a'],
+    ]);
+    expect(r.lineas[0].detalle).toBe('Canje de puntos · 1.200 puntos');
+    expect(r.lineas[1].detalle).toBe('Liquidación de puntos por retiro · 300 puntos');
   });
 
   it('el aviso de neto negativo cuenta las líneas manuales', () => {
