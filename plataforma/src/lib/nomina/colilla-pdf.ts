@@ -28,6 +28,8 @@ export interface DatosColillaPdf {
   deducciones: number;
   neto: number;
   referencia: string;
+  /** Colilla aún no cerrada: se marca como vista previa. */
+  previa?: boolean;
 }
 
 /** Solo los últimos 4 dígitos: la colilla se imprime y circula. */
@@ -77,6 +79,10 @@ const dibujarColilla = (doc: PDFDocument, d: DatosColillaPdf, normal: PDFFont, n
   y -= 10;
   regla(0.8, MARCA);
   y -= 14;
+  if (d.previa) {
+    texto('VISTA PREVIA: el periodo no está cerrado, no sirve para pagar ni firmar.', MARGEN, { fuente: negrita, tamano: 9, color: rgb(0.7, 0.1, 0.1) });
+    y -= 16;
+  }
 
   const dato = (etiqueta: string, valor: string, x: number) => {
     texto(etiqueta, x, { fuente: negrita, tamano: 8, color: GRIS });

@@ -4,7 +4,7 @@ import { useActionState, type ReactNode } from 'react';
 import { Aviso, BotonPrimario, CampoTexto } from '@/components/panel/ui';
 import type { ParametroFila } from '@/lib/db/nomina';
 import type { ReglasAdelantos } from '@/lib/db/prestamos';
-import { abrir, agregarLinea, aprobarSinAvisos, cargarParalelo, guardarAdelantos, guardarParametros, recalcular, type EstadoNomina } from './acciones';
+import { abrir, agregarLinea, aprobarSinAvisos, cargarParalelo, cerrar, guardarAdelantos, guardarParametros, recalcular, type EstadoNomina } from './acciones';
 
 const Mensaje = ({ e }: { e: EstadoNomina }) => (e.error ? <Aviso>{e.error}</Aviso> : e.exito ? <Aviso tipo="exito">{e.exito}</Aviso> : null);
 const secundario = 'rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50';
@@ -130,6 +130,22 @@ export const FormAdelantos = ({ reglas }: { reglas: ReglasAdelantos }) => {
         <CampoTexto etiqueta="Adelantos a la vez por persona" name="max_activos" inputMode="numeric" defaultValue={String(reglas.max_activos)} ayuda="En revisión o con saldo por descontar" required />
       </div>
       <div><BotonPrimario>Guardar reglas</BotonPrimario></div>
+      <Mensaje e={estado} />
+    </form>
+  );
+};
+
+export const FormCerrar = ({ periodoId, listas, total }: { periodoId: string; listas: number; total: number }) => {
+  const [estado, accion] = useActionState<EstadoNomina, FormData>(cerrar.bind(null, periodoId), {});
+  return (
+    <form action={accion} className="flex flex-col gap-3">
+      <p className="text-sm text-neutral-700">
+        {listas} de {total} colillas aprobadas. Al cerrar, las colillas quedan definitivas con la cuenta de pago de hoy y los avances pagados pasan a liquidados. Un error después se corrige con una línea en el siguiente periodo.
+      </p>
+      <label className="flex items-center gap-2 text-sm text-neutral-700">
+        <input type="checkbox" name="confirmo" /> Revisé las colillas y quiero cerrar el periodo
+      </label>
+      <div><BotonPrimario pendiente="Cerrando…">Cerrar periodo</BotonPrimario></div>
       <Mensaje e={estado} />
     </form>
   );

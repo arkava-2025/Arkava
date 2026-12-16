@@ -7,6 +7,8 @@ import {
   abrirPeriodo,
   agregarLineaManual,
   aprobarLiquidacion,
+  cerrarPeriodo,
+  marcarPagado,
   borrarLineaManual,
   desaprobarLiquidacion,
   empleadosPorDocumento,
@@ -219,4 +221,25 @@ export const guardarAdelantos = async (_p: EstadoNomina, fd: FormData): Promise<
   await auditar({ actorId: admin.id, accion: 'reglas_adelantos', tabla: 'parametros', registroId: admin.id, datos: reglas }).catch(() => {});
   revalidatePath('/admin/nomina/parametros');
   return { exito: reglas.habilitados ? 'Guardado. Los empleados ya pueden pedir adelantos desde Somos.' : 'Guardado. Los adelantos desde Somos están apagados.' };
+};
+
+export const cerrar = async (periodoId: string, _p: EstadoNomina, fd: FormData): Promise<EstadoNomina> => {
+  const admin = await requireAdmin();
+  if (!UUID.test(periodoId)) return { error: 'Periodo inválido.' };
+  if (fd.get('confirmo') !== 'on') return { error: 'Marca la casilla para confirmar: después no se puede editar.' };
+  const r = await cerrarPeriodo(periodoId, admin.id);
+  if (r.error) return { error: r.error };
+  await auditar({ actorId: admin.id, accion: 'cerrar_periodo_nomina', tabla: 'nomina_periodos', registroId: periodoId, datos: { colillas: r.data } }).catch(() => {});
+  revalidatePath(`/admin/nomina/${periodoId}`);
+  return { exito: `Periodo cerrado con ${r.data} colillas. Descarga los pagos y las colillas.` };
+};
+
+export const pagado = async (periodoId: string): Promise<EstadoNomina> => {
+  const admin = await requireAdmin();
+  if (!UUID.test(periodoId)) return { error: 'Periodo inválido.' };
+  const r = await marcarPagado(periodoId);
+  if (r.error) return { error: r.error };
+  await auditar({ actorId: admin.id, accion: 'marcar_pagado_nomina', tabla: 'nomina_periodos', registroId: periodoId }).catch(() => {});
+  revalidatePath(`/admin/nomina/${periodoId}`);
+  return {};
 };

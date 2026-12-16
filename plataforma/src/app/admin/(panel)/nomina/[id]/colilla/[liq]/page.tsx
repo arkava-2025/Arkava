@@ -71,7 +71,8 @@ export default async function ColillaPage({ params }: { params: Promise<{ id: st
       </div>
       <p className="mt-1 text-sm text-neutral-500">
         C.C. {c.documento} · {ETIQUETAS[c.tipo_pago]} · {c.tipo_contrato ? ETIQUETAS[c.tipo_contrato] : 'Sin contrato vigente'}
-        {c.cargo ? ` · ${c.cargo}` : ''} · <Link href={`/empleados/${c.empleado_id}`} className="text-marca underline">Ficha</Link>
+        {c.cargo ? ` · ${c.cargo}` : ''} · <Link href={`/empleados/${c.empleado_id}`} className="text-marca underline">Ficha</Link> ·{' '}
+        <a href={`/nomina/${id}/colillas?liq=${liq}`} target="_blank" rel="noreferrer" className="text-marca underline">{c.estado === 'cerrada' ? 'PDF' : 'Vista previa PDF'}</a>
       </p>
 
       {c.avisos.length ? (

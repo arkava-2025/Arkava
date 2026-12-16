@@ -29,7 +29,7 @@ export default async function Nomina() {
           <p className="mt-1 text-sm text-neutral-500">Catorcenas de lunes a domingo. Cada colilla se pre-carga desde la asistencia, los avances medidos y las tarifas; tú la revisas y la apruebas.</p>
         </div>
         <nav className="flex flex-wrap gap-2">
-          {[['/nomina/prestamos', 'Préstamos'], ['/nomina/retenidos', 'Retenidos'], ['/nomina/parametros', 'Parámetros']].map(([href, texto]) => (
+          {[['/nomina/prestamos', 'Préstamos'], ['/nomina/retenidos', 'Retenidos'], ['/nomina/costos', 'Costos por obra'], ['/nomina/parametros', 'Parámetros']].map(([href, texto]) => (
             <Link key={href} href={href} className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">{texto}</Link>
           ))}
         </nav>

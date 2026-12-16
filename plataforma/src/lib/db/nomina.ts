@@ -502,3 +502,94 @@ export const listarParametros = async (): Promise<ParametroFila[]> =>
 export const guardarParametro = async (p: Omit<ParametroFila, 'id' | 'nota'> & { nota: string | null }): Promise<void> => {
   revisar(await supabaseAdmin().from('parametros_nomina').upsert(p, { onConflict: 'vigente_desde' }));
 };
+
+// Cierre y salidas (V2c).
+export const cerrarPeriodo = (id: string, adminId: string) => rpc('cerrar_periodo', { p_periodo: id, p_admin: adminId }) as Promise<{ data?: number; error?: string }>;
+export const marcarPagado = (id: string) => rpc('marcar_pagado', { p_periodo: id });
+
+type LiqSalida = {
+  id: string;
+  estado: 'borrador' | 'aprobada' | 'cerrada';
+  tipo_pago: 'dia' | 'destajo' | 'mixto';
+  devengado: number;
+  deducciones: number;
+  neto: number;
+  empleado_id: string;
+  pago_banco: 'bancolombia' | 'nequi' | 'otro' | null;
+  pago_tipo_cuenta: 'ahorros' | 'corriente' | 'deposito' | null;
+  pago_numero: string | null;
+  empleados: { nombres: string; apellidos: string; documento: string; cargo: string | null; cuentas_pago: { banco: 'bancolombia' | 'nequi' | 'otro'; tipo_cuenta: 'ahorros' | 'corriente' | 'deposito'; numero: string } | null };
+};
+
+/**
+ * Colillas del periodo con sus líneas, listas para el PDF o los archivos de pago. Una
+ * colilla cerrada usa la cuenta guardada al cerrar; las demás, la cuenta actual.
+ */
+export const colillasDelPeriodo = async (periodoId: string, liquidacionId?: string) => {
+  const db = supabaseAdmin();
+  let q = db
+    .from('nomina_liquidaciones')
+    .select('id, estado, tipo_pago, devengado, deducciones, neto, empleado_id, pago_banco, pago_tipo_cuenta, pago_numero, empleados(nombres, apellidos, documento, cargo, cuentas_pago(banco, tipo_cuenta, numero))')
+    .eq('periodo_id', periodoId)
+    .limit(1000);
+  if (liquidacionId) q = q.eq('id', liquidacionId);
+  const filas = revisar(await q) as unknown as LiqSalida[];
+  const ids = filas.map((f) => f.id);
+  const lineas = ids.length
+    ? await todas<{ liquidacion_id: string; clase: 'devengo' | 'deduccion'; detalle: string; unidad: string; cantidad: number; valor_unitario: number; total: number; nomina_conceptos: { nombre: string; orden: number } }>((a, b) =>
+        db.from('nomina_lineas').select('liquidacion_id, clase, detalle, unidad, cantidad, valor_unitario, total, nomina_conceptos(nombre, orden)').in('liquidacion_id', ids).order('id').range(a, b),
+      )
+    : [];
+  return filas
+    .map((f) => {
+      const cuenta = f.estado === 'cerrada' ? (f.pago_banco ? { banco: f.pago_banco, tipo_cuenta: f.pago_tipo_cuenta, numero: f.pago_numero } : null) : f.empleados.cuentas_pago;
+      return {
+        id: f.id,
+        estado: f.estado,
+        tipo_pago: f.tipo_pago,
+        empleado: { nombre: `${f.empleados.nombres} ${f.empleados.apellidos}`, documento: f.empleados.documento, cargo: f.empleados.cargo },
+        cuenta,
+        devengado: Number(f.devengado),
+        deducciones: Number(f.deducciones),
+        neto: Number(f.neto),
+        lineas: lineas
+          .filter((l) => l.liquidacion_id === f.id)
+          .sort((a, b) => a.nomina_conceptos.orden - b.nomina_conceptos.orden || a.detalle.localeCompare(b.detalle, 'es'))
+          .map((l) => ({ clase: l.clase, concepto: l.nomina_conceptos.nombre, detalle: l.detalle, unidad: l.unidad, cantidad: Number(l.cantidad), valor_unitario: Number(l.valor_unitario), total: Number(l.total) })),
+      };
+    })
+    .sort((a, b) => a.empleado.nombre.localeCompare(b.empleado.nombre, 'es'));
+};
+
+export interface CostoObra {
+  proyecto_id: string | null;
+  obra: string;
+  /** Por periodo (id): mano de obra por días y por destajo. */
+  periodos: Record<string, { dia: number; destajo: number; otros: number }>;
+}
+
+/** Mano de obra por obra de los últimos periodos. Lo que no tiene obra (auxilio, permisos, manuales) va en "Sin obra". */
+export const costosPorObra = async (limite = 6): Promise<{ periodos: PeriodoNomina[]; obras: CostoObra[] }> => {
+  const db = supabaseAdmin();
+  const periodos = (await listarPeriodos()).slice(0, limite);
+  if (!periodos.length) return { periodos, obras: [] };
+  const lineas = await todas<{ proyecto_id: string | null; concepto: string; total: number; nomina_liquidaciones: { periodo_id: string }; proyectos: { nombre: string } | null }>((a, b) =>
+    db
+      .from('nomina_lineas')
+      .select('proyecto_id, concepto, total, nomina_liquidaciones!inner(periodo_id), proyectos(nombre)')
+      .eq('clase', 'devengo')
+      .in('nomina_liquidaciones.periodo_id', periodos.map((p) => p.id))
+      .order('id')
+      .range(a, b),
+  );
+  const obras = new Map<string, CostoObra>();
+  for (const l of lineas) {
+    const clave = l.proyecto_id ?? '';
+    const obra = obras.get(clave) ?? { proyecto_id: l.proyecto_id, obra: l.proyectos?.nombre ?? 'Sin obra', periodos: {} };
+    const p = (obra.periodos[l.nomina_liquidaciones.periodo_id] ??= { dia: 0, destajo: 0, otros: 0 });
+    const tipo = ['basico', 'dominical', 'festivo'].includes(l.concepto) ? 'dia' : l.concepto === 'destajo' ? 'destajo' : 'otros';
+    p[tipo] += Number(l.total);
+    obras.set(clave, obra);
+  }
+  return { periodos, obras: [...obras.values()].sort((a, b) => (a.proyecto_id === null ? 1 : b.proyecto_id === null ? -1 : a.obra.localeCompare(b.obra, 'es'))) };
+};
