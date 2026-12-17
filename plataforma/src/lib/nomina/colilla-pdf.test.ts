@@ -1,6 +1,6 @@
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { enmascarar, pdfColillas, type DatosColillaPdf } from './colilla-pdf';
+import { enmascarar, pdfColillas, textoLinea, type DatosColillaPdf } from './colilla-pdf';
 
 const COLILLA: DatosColillaPdf = {
   periodo: { inicio: '2027-02-01', fin: '2027-02-14' },
@@ -24,5 +24,20 @@ describe('colilla PDF', () => {
     const pdf = await PDFDocument.load(await pdfColillas([COLILLA, COLILLA]));
     expect(pdf.getPageCount()).toBe(2);
     expect((await PDFDocument.load(await pdfColillas([muchas]))).getPageCount()).toBeGreaterThan(1);
+  });
+});
+
+describe('textoLinea', () => {
+  it('no repite el concepto cuando el detalle ya lo dice', () => {
+    expect(textoLinea('Auxilio de transporte', 'Auxilio de transporte')).toBe('Auxilio de transporte');
+    expect(textoLinea('Seguridad social', 'seguridad social ')).toBe('seguridad social ');
+    expect(textoLinea('Liquidación de puntos', 'Liquidacion de puntos por retiro · 120 puntos')).toBe('Liquidacion de puntos por retiro · 120 puntos');
+    expect(textoLinea('Arriendo', 'Arriendo · Apto 301 · resta $ 200.000')).toBe('Arriendo · Apto 301 · resta $ 200.000');
+  });
+
+  it('junta concepto y detalle cuando dicen cosas distintas', () => {
+    expect(textoLinea('Básico (días)', 'Días trabajados · Edificio Norte')).toBe('Básico (días) · Días trabajados · Edificio Norte');
+    expect(textoLinea('Bono por puntos', 'Canje de puntos · 2.400 puntos')).toBe('Bono por puntos · Canje de puntos · 2.400 puntos');
+    expect(textoLinea('Otro', '')).toBe('Otro');
   });
 });

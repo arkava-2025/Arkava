@@ -33,6 +33,16 @@ export interface DatosColillaPdf {
 }
 
 /** Solo los últimos 4 dígitos: la colilla se imprime y circula. */
+const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+/** "Concepto · detalle" sin repetir: si el detalle ya dice el concepto, va solo el detalle. */
+export const textoLinea = (concepto: string, detalle: string): string => {
+  const c = normalizar(concepto);
+  const d = normalizar(detalle);
+  if (!d) return concepto;
+  return d.startsWith(c) ? detalle : `${concepto} · ${detalle}`;
+};
+
 export const enmascarar = (numero: string): string => `****${numero.slice(-4)}`;
 
 const cantidad = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString('es-CO', { maximumFractionDigits: 3 }));
@@ -112,7 +122,7 @@ const dibujarColilla = (doc: PDFDocument, d: DatosColillaPdf, normal: PDFFont, n
       y -= 12;
     }
     for (const l of lineas) {
-      const partes = partir(paraWinAnsi(`${l.concepto} · ${l.detalle}`), normal, 8.5, COLUMNAS[0].ancho);
+      const partes = partir(paraWinAnsi(textoLinea(l.concepto, l.detalle)), normal, 8.5, COLUMNAS[0].ancho);
       nuevaPaginaSiHaceFalta(partes.length * 11);
       partes.forEach((p, i) => {
         texto(p, COLUMNAS[0].x, { tamano: 8.5 });
