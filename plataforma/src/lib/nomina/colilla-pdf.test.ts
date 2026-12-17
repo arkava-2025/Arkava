@@ -33,6 +33,8 @@ describe('textoLinea', () => {
     expect(textoLinea('Seguridad social', 'seguridad social ')).toBe('seguridad social ');
     expect(textoLinea('Liquidación de puntos', 'Liquidacion de puntos por retiro · 120 puntos')).toBe('Liquidacion de puntos por retiro · 120 puntos');
     expect(textoLinea('Arriendo', 'Arriendo · Apto 301 · resta $ 200.000')).toBe('Arriendo · Apto 301 · resta $ 200.000');
+    expect(textoLinea('Préstamo / adelanto', 'Préstamo · Moto · resta $ 0')).toBe('Préstamo · Moto · resta $ 0');
+    expect(textoLinea('Préstamo / adelanto', 'Adelanto · Mercado · resta $ 0')).toBe('Adelanto · Mercado · resta $ 0');
   });
 
   it('junta concepto y detalle cuando dicen cosas distintas', () => {

@@ -35,12 +35,15 @@ export interface DatosColillaPdf {
 /** Solo los últimos 4 dígitos: la colilla se imprime y circula. */
 const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
-/** "Concepto · detalle" sin repetir: si el detalle ya dice el concepto, va solo el detalle. */
+/**
+ * "Concepto · detalle" sin repetir: si el detalle ya dice el concepto, va solo el detalle.
+ * Un concepto con alternativas ("Préstamo / adelanto") cuenta con cualquiera de ellas.
+ */
 export const textoLinea = (concepto: string, detalle: string): string => {
-  const c = normalizar(concepto);
   const d = normalizar(detalle);
   if (!d) return concepto;
-  return d.startsWith(c) ? detalle : `${concepto} · ${detalle}`;
+  const nombres = [concepto, ...concepto.split('/')].map(normalizar).filter(Boolean);
+  return nombres.some((c) => d.startsWith(c)) ? detalle : `${concepto} · ${detalle}`;
 };
 
 export const enmascarar = (numero: string): string => `****${numero.slice(-4)}`;
