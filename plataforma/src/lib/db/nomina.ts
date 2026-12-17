@@ -2,6 +2,7 @@ import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase';
 import { revisar } from '@/lib/db/empleados';
 import { horaBogota } from '@/lib/asistencia/llegada';
+import { hoyBogota } from '@/lib/fechas';
 import { calcularColilla, type EntradaColilla, type ParametrosNomina, type TarifaNomina } from '@/lib/nomina/calculo';
 import { enmascarar, pdfColillas } from '@/lib/nomina/colilla-pdf';
 import { ETIQUETAS } from '@/lib/empleados/tipos';
@@ -184,14 +185,20 @@ const enOtroPeriodo = async (db: Db, periodoId: string, referencias: string[]): 
 
 type PagoPuntos = EntradaColilla['puntos'][number] & { empleado_id: string };
 
-/** Canjes aprobados y liquidaciones por retiro que todavía no se pagan en ninguna nómina. */
-const puntosPorPagar = async (db: Db, periodoId: string): Promise<PagoPuntos[]> => {
+/**
+ * Canjes aprobados y liquidaciones por retiro que todavía no se pagan en ninguna nómina.
+ * Solo entran en un periodo que termina el día de la aprobación o del retiro, o después:
+ * recalcular un periodo anterior que siga abierto no los adelanta.
+ */
+const puntosPorPagar = async (db: Db, periodoId: string, fin: string): Promise<PagoPuntos[]> => {
   const [canjes, liquidaciones] = await Promise.all([
-    todas<{ id: string; empleado_id: string; puntos: number; valor: number }>((a, b) => db.from('canjes').select('id, empleado_id, puntos, valor').eq('estado', 'aprobado').order('id').range(a, b)),
-    todas<{ id: string; empleado_id: string; cantidad: number; valor_pesos: number }>((a, b) =>
+    todas<{ id: string; empleado_id: string; puntos: number; valor: number; resuelto_en: string }>((a, b) =>
+      db.from('canjes').select('id, empleado_id, puntos, valor, resuelto_en').eq('estado', 'aprobado').order('id').range(a, b),
+    ),
+    todas<{ id: string; empleado_id: string; cantidad: number; valor_pesos: number; creado_en: string; empleados: { fecha_retiro: string | null } }>((a, b) =>
       db
         .from('puntos_movimientos')
-        .select('id, empleado_id, cantidad, valor_pesos')
+        .select('id, empleado_id, cantidad, valor_pesos, creado_en, empleados(fecha_retiro)')
         .eq('tipo', 'liquidacion_retiro')
         .eq('prueba', false)
         .is('anulado_por', null)
@@ -201,8 +208,12 @@ const puntosPorPagar = async (db: Db, periodoId: string): Promise<PagoPuntos[]> 
     ),
   ]);
   const todos: PagoPuntos[] = [
-    ...canjes.map((c) => ({ empleado_id: c.empleado_id, referencia: `canje:${c.id}`, concepto: 'bono_puntos' as const, puntos: c.puntos, monto: Number(c.valor) })),
-    ...liquidaciones.map((m) => ({ empleado_id: m.empleado_id, referencia: `puntos:${m.id}`, concepto: 'liquidacion_puntos' as const, puntos: -m.cantidad, monto: Number(m.valor_pesos) })),
+    ...canjes
+      .filter((c) => hoyBogota(new Date(c.resuelto_en)) <= fin)
+      .map((c) => ({ empleado_id: c.empleado_id, referencia: `canje:${c.id}`, concepto: 'bono_puntos' as const, puntos: c.puntos, monto: Number(c.valor) })),
+    ...liquidaciones
+      .filter((m) => (m.empleados.fecha_retiro ?? hoyBogota(new Date(m.creado_en))) <= fin)
+      .map((m) => ({ empleado_id: m.empleado_id, referencia: `puntos:${m.id}`, concepto: 'liquidacion_puntos' as const, puntos: -m.cantidad, monto: Number(m.valor_pesos) })),
   ];
   const pagados = await enOtroPeriodo(db, periodoId, todos.map((p) => p.referencia));
   return todos.filter((p) => !pagados.has(p.referencia));
@@ -250,7 +261,7 @@ const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) =>
     todas<{ clase: 'devengo' | 'deduccion'; total: number; origen: 'auto' | 'manual'; referencia: string | null; nomina_liquidaciones: { empleado_id: string } }>((a, b) =>
       db.from('nomina_lineas').select('clase, total, origen, referencia, nomina_liquidaciones!inner(empleado_id, periodo_id)').eq('nomina_liquidaciones.periodo_id', periodoId).order('id').range(a, b),
     ),
-    puntosPorPagar(db, periodoId),
+    puntosPorPagar(db, periodoId, fin),
   ]);
   // Quien se retiró antes del periodo pero tiene puntos por pagar también recibe colilla.
   const faltan = [...new Set(puntos.map((p) => p.empleado_id))].filter((id) => !empleadosDelPeriodo.some((e) => e.id === id));
