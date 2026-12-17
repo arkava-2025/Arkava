@@ -3,17 +3,18 @@ import Link from 'next/link';
 import { Seccion } from '@/components/panel/ui';
 import { leerParametro } from '@/lib/db/cierre';
 import { reglasDePuntos, saldosDeEmpleados } from '@/lib/db/puntos';
+import { leerReglasCanjes } from '@/lib/db/canjes';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { avisoVencimiento } from '@/lib/reglas/calendario';
-import { FormArranque, FormRegla } from './formularios';
+import { FormArranque, FormCanjes, FormRegla } from './formularios';
 
 export const metadata: Metadata = { title: 'Puntos — Admin Arkava' };
 
 export default async function Puntos() {
   await requireAdmin();
-  const [{ saldos, pasivo }, reglas, arranque] = await Promise.all([saldosDeEmpleados(), reglasDePuntos(), leerParametro<string>('puntos_arranque')]);
+  const [{ saldos, pasivo }, reglas, arranque, canjes] = await Promise.all([saldosDeEmpleados(), reglasDePuntos(), leerParametro<string>('puntos_arranque'), leerReglasCanjes()]);
   const enPrueba = !arranque || arranque > hoyBogota();
   const vence = avisoVencimiento(hoyBogota());
   return (
@@ -78,6 +79,12 @@ export default async function Puntos() {
               <FormRegla key={r.id} r={r} />
             ))}
           </div>
+        </Seccion>
+        <Seccion
+          titulo="Canje por bono en dinero"
+          descripcion="El empleado canjea todo su saldo desde Somos; queda reservado hasta que lo apruebes en Solicitudes y se paga en la siguiente nómina con la escala. Fechas por confirmar con Arkava."
+        >
+          <FormCanjes reglas={canjes} />
         </Seccion>
       </div>
     </div>

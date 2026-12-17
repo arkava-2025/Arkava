@@ -41,11 +41,12 @@ export interface SaldoRetenido {
   saldo: number;
 }
 
-export const saldosRetenidos = async (): Promise<SaldoRetenido[]> => {
+export const saldosRetenidos = async (empleadoId?: string): Promise<SaldoRetenido[]> => {
   const db = supabaseAdmin();
-  const filas = await todas<{ empleado_id: string; proyecto_id: string | null; retenido: number; inicial: number; devuelto: number; saldo: number }>((a, b) =>
-    db.from('retenidos_saldos').select('empleado_id, proyecto_id, retenido, inicial, devuelto, saldo').order('empleado_id').order('proyecto_id').range(a, b),
-  );
+  const filas = await todas<{ empleado_id: string; proyecto_id: string | null; retenido: number; inicial: number; devuelto: number; saldo: number }>((a, b) => {
+    const q = db.from('retenidos_saldos').select('empleado_id, proyecto_id, retenido, inicial, devuelto, saldo');
+    return (empleadoId ? q.eq('empleado_id', empleadoId) : q).order('empleado_id').order('proyecto_id').range(a, b);
+  });
   const empleados = [...new Set(filas.map((f) => f.empleado_id))];
   const proyectos = [...new Set(filas.map((f) => f.proyecto_id).filter((p): p is string => p !== null))];
   const nombres = new Map<string, string>();

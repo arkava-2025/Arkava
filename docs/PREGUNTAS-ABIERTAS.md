@@ -9,7 +9,8 @@ Lista única de decisiones pendientes. Al responder una, se actualiza el documen
 13. **Fecha de arranque oficial de los puntos** (ej. 1 de enero o 1 de febrero de 2027). Antes de esa fecha los puntos corren en modo prueba, visibles solo para admin.
 
 ## Puntos y premios
-5. **Catálogo inicial** de premios (Bronce / Plata / Oro).
+5. **Catálogo inicial** de premios (Bronce / Plata / Oro). *V2d: solo bono en dinero por todo el saldo; los premios entran cuando haya catálogo.*
+22. **Ventanas de canje**: fechas exactas de cada corte y cuántos días dura la ventana; ¿mínimo de puntos para canjear? *V2d: configurable en Puntos (propuesta 18–31 mar, 17–30 jun, 1–14 dic; sin mínimo), apagado hasta confirmar.*
 6. Validar con el contador el **bono en dinero** como pago no constitutivo de salario.
 
 ## Nómina (V2)

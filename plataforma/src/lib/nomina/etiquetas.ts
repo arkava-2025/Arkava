@@ -16,3 +16,10 @@ export const ESTADO_PRESTAMO = {
   cancelado: { texto: 'Cancelado', color: 'gris' },
   anulado: { texto: 'Anulado', color: 'gris' },
 } as const;
+
+export const ESTADO_CANJE = {
+  solicitado: { texto: 'Pendiente', color: 'ambar' },
+  aprobado: { texto: 'Aprobado', color: 'verde' },
+  rechazado: { texto: 'Rechazado', color: 'rojo' },
+  cancelado: { texto: 'Cancelado por el empleado', color: 'gris' },
+} as const;

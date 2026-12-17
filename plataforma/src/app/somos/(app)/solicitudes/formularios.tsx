@@ -5,7 +5,7 @@ import { restarDias } from '@/lib/reglas/dias';
 import { ETIQUETA_PERMISO, TIPOS_PERMISO } from '@/lib/reglas/permisos';
 import { ETIQUETA_INCAPACIDAD } from '@/lib/somos/solicitudes';
 import { formatoCOP } from '@/lib/dinero';
-import { cancelar, pedir, pedirAdelantoAccion, reportar, type EstadoSolicitud } from './acciones';
+import { canjearAccion, cancelar, pedir, pedirAdelantoAccion, reportar, type EstadoSolicitud } from './acciones';
 
 const campo = 'w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/15';
 
@@ -148,7 +148,7 @@ export const FormIncapacidad = ({ hoy }: { hoy: string }) => {
 };
 
 /** Cancelar pide confirmar con un segundo toque y muestra si algo falla. */
-export const BotonCancelar = ({ clase, id }: { clase: 'permiso' | 'incapacidad' | 'adelanto'; id: string }) => {
+export const BotonCancelar = ({ clase, id }: { clase: 'permiso' | 'incapacidad' | 'adelanto' | 'canje'; id: string }) => {
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -197,6 +197,35 @@ export const FormAdelanto = ({ maximo }: { maximo: number | null }) => {
       <p className="text-xs text-neutral-500">No tiene intereses. Se descuenta completo en la siguiente nómina.</p>
       <Resultado e={estado} />
       <Enviar texto="Pedir adelanto" ocupado={ocupado} />
+    </form>
+  );
+};
+
+export const FormCanje = ({ puntos, valor }: { puntos: number; valor: number }) => {
+  const [estado, accion, ocupado] = useActionState<EstadoSolicitud, FormData>(canjearAccion, {});
+  const [confirmando, setConfirmando] = useState(false);
+  if (estado.exito) return <Resultado e={estado} />;
+  if (!confirmando) {
+    return (
+      <button type="button" onClick={() => setConfirmando(true)} className="w-full rounded-lg bg-marca px-4 py-3 text-base font-semibold text-white hover:bg-marca-claro">
+        Canjear {puntos.toLocaleString('es-CO')} puntos por {formatoCOP(valor)}
+      </button>
+    );
+  }
+  return (
+    <form action={accion} className="flex flex-col gap-2">
+      <p className="text-sm text-neutral-700">
+        Se canjea <strong>todo tu saldo</strong> y queda en cero; vuelves a sumar desde $150 por punto. ¿Seguro?
+      </p>
+      <Resultado e={estado} />
+      <div className="flex gap-2">
+        <button type="submit" disabled={ocupado} className="flex-1 rounded-lg bg-marca px-4 py-3 text-base font-semibold text-white hover:bg-marca-claro disabled:opacity-60">
+          {ocupado ? 'Enviando…' : 'Sí, canjear'}
+        </button>
+        <button type="button" onClick={() => setConfirmando(false)} className="rounded-lg border border-neutral-300 px-4 py-3 text-base text-neutral-700">
+          No
+        </button>
+      </div>
     </form>
   );
 };

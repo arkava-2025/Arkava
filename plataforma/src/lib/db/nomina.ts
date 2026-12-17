@@ -2,7 +2,10 @@ import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase';
 import { revisar } from '@/lib/db/empleados';
 import { horaBogota } from '@/lib/asistencia/llegada';
+import { hoyBogota } from '@/lib/fechas';
 import { calcularColilla, type EntradaColilla, type ParametrosNomina, type TarifaNomina } from '@/lib/nomina/calculo';
+import { enmascarar, pdfColillas } from '@/lib/nomina/colilla-pdf';
+import { ETIQUETAS } from '@/lib/empleados/tipos';
 
 /** Nómina vista desde admin: periodos, cálculo de colillas, líneas manuales, aprobación y paralelo. */
 
@@ -82,6 +85,7 @@ export const recalcularPeriodo = async (periodo: PeriodoNomina, soloEmpleado?: s
       prestamos: datos.prestamos.get(e.id) ?? [],
       caspete: datos.caspete.get(e.id) ?? [],
       devoluciones: datos.devoluciones.get(e.id) ?? [],
+      puntos: (datos.puntos.get(e.id) ?? []).map(({ referencia, concepto, puntos, monto }) => ({ referencia, concepto, puntos, monto })),
       manuales: datos.manuales.get(e.id) ?? { devengado: 0, deducciones: 0 },
     };
     const r = calcularColilla(entrada);
@@ -159,19 +163,64 @@ const avancesAtrasados = async (db: Db, periodoId: string, inicio: string): Prom
   const candidatos = (await consultarAvances(db, previos.at(-1)!.inicio, previos[0].fin, ['medido', 'con_diferencia'])).filter((a) =>
     previos.some((p) => a.fecha >= p.inicio && a.fecha <= p.fin),
   );
-  const pagados = new Set<string>();
-  for (let i = 0; i < candidatos.length; i += 100) {
-    const refs = candidatos.slice(i, i + 100).map((a) => `avance:${a.id}`);
-    const filas = revisar(
-      await db.from('nomina_lineas').select('referencia, nomina_liquidaciones!inner(periodo_id)').in('referencia', refs).neq('nomina_liquidaciones.periodo_id', periodoId),
-    ) as { referencia: string }[];
-    for (const f of filas) pagados.add(f.referencia);
-  }
+  const pagados = await enOtroPeriodo(db, periodoId, candidatos.map((a) => `avance:${a.id}`));
   return candidatos.filter((a) => !pagados.has(`avance:${a.id}`));
 };
 
+/** Referencias que ya quedaron en una colilla de otro periodo (no se vuelven a pagar). */
+const enOtroPeriodo = async (db: Db, periodoId: string, referencias: string[]): Promise<Set<string>> => {
+  const pagados = new Set<string>();
+  for (let i = 0; i < referencias.length; i += 100) {
+    const filas = revisar(
+      await db
+        .from('nomina_lineas')
+        .select('referencia, nomina_liquidaciones!inner(periodo_id)')
+        .in('referencia', referencias.slice(i, i + 100))
+        .neq('nomina_liquidaciones.periodo_id', periodoId),
+    ) as { referencia: string }[];
+    for (const f of filas) pagados.add(f.referencia);
+  }
+  return pagados;
+};
+
+type PagoPuntos = EntradaColilla['puntos'][number] & { empleado_id: string };
+
+/**
+ * Canjes aprobados y liquidaciones por retiro que todavía no se pagan en ninguna nómina.
+ * Solo entran en un periodo que termina el día de la aprobación o del retiro, o después:
+ * recalcular un periodo anterior que siga abierto no los adelanta.
+ */
+const puntosPorPagar = async (db: Db, periodoId: string, fin: string): Promise<PagoPuntos[]> => {
+  const [canjes, liquidaciones] = await Promise.all([
+    todas<{ id: string; empleado_id: string; puntos: number; valor: number; resuelto_en: string }>((a, b) =>
+      db.from('canjes').select('id, empleado_id, puntos, valor, resuelto_en').eq('estado', 'aprobado').order('id').range(a, b),
+    ),
+    todas<{ id: string; empleado_id: string; cantidad: number; valor_pesos: number; creado_en: string; empleados: { fecha_retiro: string | null } }>((a, b) =>
+      db
+        .from('puntos_movimientos')
+        .select('id, empleado_id, cantidad, valor_pesos, creado_en, empleados(fecha_retiro)')
+        .eq('tipo', 'liquidacion_retiro')
+        .eq('prueba', false)
+        .is('anulado_por', null)
+        .gt('valor_pesos', 0)
+        .order('id')
+        .range(a, b),
+    ),
+  ]);
+  const todos: PagoPuntos[] = [
+    ...canjes
+      .filter((c) => hoyBogota(new Date(c.resuelto_en)) <= fin)
+      .map((c) => ({ empleado_id: c.empleado_id, referencia: `canje:${c.id}`, concepto: 'bono_puntos' as const, puntos: c.puntos, monto: Number(c.valor) })),
+    ...liquidaciones
+      .filter((m) => (m.empleados.fecha_retiro ?? hoyBogota(new Date(m.creado_en))) <= fin)
+      .map((m) => ({ empleado_id: m.empleado_id, referencia: `puntos:${m.id}`, concepto: 'liquidacion_puntos' as const, puntos: -m.cantidad, monto: Number(m.valor_pesos) })),
+  ];
+  const pagados = await enOtroPeriodo(db, periodoId, todos.map((p) => p.referencia));
+  return todos.filter((p) => !pagados.has(p.referencia));
+};
+
 const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) => {
-  const [empleados, contratos, tarifas, parametros, festivos, marcaciones, delPeriodo, atrasados, permisos, recurrentes, prestamos, caspete, devoluciones, lineasPeriodo] = await Promise.all([
+  const [empleadosDelPeriodo, contratos, tarifas, parametros, festivos, marcaciones, delPeriodo, atrasados, permisos, recurrentes, prestamos, caspete, devoluciones, lineasPeriodo, puntos] = await Promise.all([
     todas<{ id: string; tipo_pago: 'dia' | 'destajo' | 'mixto' }>((a, b) =>
       db
         .from('empleados')
@@ -212,7 +261,13 @@ const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) =>
     todas<{ clase: 'devengo' | 'deduccion'; total: number; origen: 'auto' | 'manual'; referencia: string | null; nomina_liquidaciones: { empleado_id: string } }>((a, b) =>
       db.from('nomina_lineas').select('clase, total, origen, referencia, nomina_liquidaciones!inner(empleado_id, periodo_id)').eq('nomina_liquidaciones.periodo_id', periodoId).order('id').range(a, b),
     ),
+    puntosPorPagar(db, periodoId, fin),
   ]);
+  // Quien se retiró antes del periodo pero tiene puntos por pagar también recibe colilla.
+  const faltan = [...new Set(puntos.map((p) => p.empleado_id))].filter((id) => !empleadosDelPeriodo.some((e) => e.id === id));
+  const empleados = faltan.length
+    ? [...empleadosDelPeriodo, ...(revisar(await db.from('empleados').select('id, tipo_pago').in('id', faltan)) as { id: string; tipo_pago: 'dia' | 'destajo' | 'mixto' }[])]
+    : empleadosDelPeriodo;
 
   const agrupar = <T,>(filas: T[], clave: (f: T) => string) => {
     const m = new Map<string, T[]>();
@@ -321,6 +376,7 @@ const cargar = async (db: Db, periodoId: string, inicio: string, fin: string) =>
       ]),
     ),
     manuales,
+    puntos: agrupar(puntos, (p) => p.empleado_id),
     empleados: empleados.map((e) => ({ ...e, tipo_contrato: contrato.get(e.id) ?? null })),
     tarifas: tarifasPor,
     parametros: (revisar(parametros) as ParametrosNomina[]).map((p) => ({
@@ -559,6 +615,27 @@ export const colillasDelPeriodo = async (periodoId: string, liquidacionId?: stri
       };
     })
     .sort((a, b) => a.empleado.nombre.localeCompare(b.empleado.nombre, 'es'));
+};
+
+/** PDF con las colillas del periodo (o solo una con `liquidacionId`); null si no hay. */
+export const pdfDelPeriodo = async (periodo: PeriodoNomina, liquidacionId?: string): Promise<{ pdf: Uint8Array; documento: string } | null> => {
+  const colillas = await colillasDelPeriodo(periodo.id, liquidacionId);
+  if (!colillas.length) return null;
+  const pdf = await pdfColillas(
+    colillas.map((c) => ({
+      periodo: { inicio: periodo.inicio, fin: periodo.fin },
+      empleado: c.empleado,
+      tipoPago: ETIQUETAS[c.tipo_pago],
+      cuenta: c.cuenta?.numero ? `${ETIQUETAS[c.cuenta.banco]} ${enmascarar(c.cuenta.numero)}` : null,
+      lineas: c.lineas,
+      devengado: c.devengado,
+      deducciones: c.deducciones,
+      neto: c.neto,
+      referencia: c.id.slice(0, 8),
+      previa: c.estado !== 'cerrada',
+    })),
+  );
+  return { pdf, documento: colillas[0].empleado.documento };
 };
 
 export interface CostoObra {

@@ -6,6 +6,7 @@ import { recalcularRango } from '@/lib/db/cierre';
 import { anularSolicitud, resolverSolicitud, solicitudPorId } from '@/lib/db/solicitudes';
 import { recalcularEmpleado } from '@/lib/db/nomina';
 import { empleadoDePrestamo, resolverAdelanto } from '@/lib/db/prestamos';
+import { empleadoDeCanje, resolverCanje } from '@/lib/db/canjes';
 import { hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 
@@ -77,4 +78,24 @@ export const resolverAdelantoAccion = async (id: string, _p: EstadoResolver, fd:
     return { exito: 'Aprobado. No se pudo recalcular su colilla abierta: pulsa "Recalcular borradores" en Nómina.' };
   }
   return { exito: 'Aprobado. Entrégale el dinero; se descuenta solo en la siguiente nómina.' };
+};
+
+/** Canje de puntos: aprobado se paga solo en la siguiente nómina; rechazado devuelve los puntos. */
+export const resolverCanjeAccion = async (id: string, _p: EstadoResolver, fd: FormData): Promise<EstadoResolver> => {
+  const admin = await requireAdmin();
+  if (!UUID.test(id)) return { error: 'Solicitud inválida.' };
+  const aprobar = fd.get('decision') === 'aprobar';
+  const comentario = String(fd.get('comentario') ?? '').trim().slice(0, 300);
+  const r = await resolverCanje(id, aprobar, comentario, admin.id);
+  revalidatePath('/admin/solicitudes');
+  if (r.error) return { error: r.error };
+  await auditar({ actorId: admin.id, accion: aprobar ? 'aprobar_canje' : 'rechazar_canje', tabla: 'canjes', registroId: id, datos: { comentario } }).catch(() => {});
+  if (!aprobar) return { exito: 'Rechazado. Los puntos volvieron a su saldo y el empleado verá tu comentario.' };
+  try {
+    const empleado = await empleadoDeCanje(id);
+    if (empleado) await recalcularEmpleado(empleado);
+  } catch {
+    return { exito: 'Aprobado. No se pudo recalcular su colilla abierta: pulsa "Recalcular borradores" en Nómina.' };
+  }
+  return { exito: 'Aprobado. Se paga en la siguiente nómina.' };
 };

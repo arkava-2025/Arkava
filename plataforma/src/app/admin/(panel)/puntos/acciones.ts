@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { auditar } from '@/lib/db/auditoria';
 import { liquidarPuntos } from '@/lib/db/mantenimiento';
 import { actualizarRegla, ajustarPuntos, guardarParametro } from '@/lib/db/puntos';
+import { guardarReglasCanjes } from '@/lib/db/canjes';
+import { leerVentanas } from '@/lib/somos/canjes';
 import { esFechaValida, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 
@@ -62,4 +64,19 @@ export const liquidar = async (empleadoId: string): Promise<void> => {
   await auditar({ actorId: admin.id, accion: 'liquidar_puntos', tabla: 'puntos_movimientos', registroId: empleadoId, datos: { saldo } });
   revalidatePath(`/admin/empleados/${empleadoId}`);
   revalidatePath(`/admin/puntos/${empleadoId}`);
+};
+
+export const guardarCanjes = async (_p: EstadoPuntos, fd: FormData): Promise<EstadoPuntos> => {
+  const admin = await requireAdmin();
+  const v = leerVentanas(String(fd.get('ventanas') ?? ''));
+  if ('error' in v) return { error: v.error };
+  const minimoTexto = String(fd.get('minimo') ?? '').trim();
+  const minimo = minimoTexto ? Number(minimoTexto) : null;
+  if (minimo !== null && (!Number.isInteger(minimo) || minimo < 1 || minimo > 2400)) return { error: 'Los puntos mínimos van de 1 a 2.400 (o vacío).' };
+  const reglas = { habilitados: fd.get('habilitados') === 'on', ventanas: v.ventanas, libre_en_tope: fd.get('libre_en_tope') === 'on', minimo };
+  if (reglas.habilitados && !reglas.ventanas.length && !reglas.libre_en_tope) return { error: 'Sin ventanas ni canje en el tope nadie podría canjear: agrega una ventana.' };
+  await guardarReglasCanjes(reglas);
+  await auditar({ actorId: admin.id, accion: 'reglas_canjes', tabla: 'parametros', registroId: admin.id, datos: reglas }).catch(() => {});
+  revalidatePath('/admin/puntos');
+  return { exito: reglas.habilitados ? 'Guardado. Los empleados ya pueden canjear desde Somos en las ventanas.' : 'Guardado. Los canjes desde Somos están apagados.' };
 };

@@ -12,7 +12,11 @@
     "crear-dispositivo": "tsx --env-file=.env.local scripts/crear-dispositivo.mts",
     "prueba:sembrar": "tsx --conditions=react-server --env-file=.env.local scripts/prueba/sembrar.mts",
     "prueba:verificar": "tsx --conditions=react-server --env-file=.env.local scripts/prueba/verificar.mts",
-    "prueba:limpiar": "tsx --env-file=.env.local scripts/prueba/limpiar.mts"
+    "prueba:limpiar": "tsx --env-file=.env.local scripts/prueba/limpiar.mts",
+    "local:preparar": "tsx --env-file=.env.prueba-local scripts/prueba/preparar-local.mts",
+    "local:sembrar": "tsx --conditions=react-server --env-file=.env.prueba-local scripts/prueba/sembrar.mts",
+    "local:nomina": "tsx --conditions=react-server --env-file=.env.prueba-local scripts/prueba/nomina.mts",
+    "local:pantallas": "tsx --env-file=.env.prueba-local scripts/prueba/pantallas.mts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

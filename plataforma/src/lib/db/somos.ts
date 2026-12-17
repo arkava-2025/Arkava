@@ -135,3 +135,37 @@ export const reglasDelEmpleado = async (empleadoId: string): Promise<{ obra: Obr
   const p = (revisar(asignacion) as unknown as { proyectos: (ObraHorario & { nombre: string }) | null } | null)?.proyectos ?? null;
   return { obra: p ?? OBRA_POR_DEFECTO, nombreObra: p?.nombre ?? null, reglas };
 };
+
+export interface ColillaEmpleado {
+  id: string;
+  periodo_id: string;
+  inicio: string;
+  fin: string;
+  pagado: boolean;
+  devengado: number;
+  deducciones: number;
+  neto: number;
+}
+
+/** Colillas cerradas de la persona (las únicas que ve en Somos), la más reciente primero. */
+export const colillasEmpleado = async (empleadoId: string): Promise<ColillaEmpleado[]> =>
+  (
+    revisar(
+      await supabaseAdmin()
+        .from('nomina_liquidaciones')
+        .select('id, periodo_id, devengado, deducciones, neto, nomina_periodos!inner(inicio, fin, estado)')
+        .eq('empleado_id', empleadoId)
+        .eq('estado', 'cerrada')
+        .limit(200),
+    ) as unknown as { id: string; periodo_id: string; devengado: number; deducciones: number; neto: number; nomina_periodos: { inicio: string; fin: string; estado: string } }[]
+  )
+    .map(({ nomina_periodos: p, ...l }) => ({
+      ...l,
+      inicio: p.inicio,
+      fin: p.fin,
+      pagado: p.estado === 'pagado',
+      devengado: Number(l.devengado),
+      deducciones: Number(l.deducciones),
+      neto: Number(l.neto),
+    }))
+    .sort((a, b) => b.inicio.localeCompare(a.inicio));

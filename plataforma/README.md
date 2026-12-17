@@ -33,6 +33,34 @@ pnpm test
 
 Las migraciones se prueban con PGlite (Postgres en memoria): no hace falta Docker ni Postgres local.
 
+### Prueba de punta a punta en local
+
+Recorre dos catorcenas completas (marcaciones y puntos, colillas, préstamos, caspete, retenido, canje, retiro, cierre, PDF, archivos de pago y Somos) contra **Supabase local**: nunca toca la nube y los scripts se niegan a correr con otra URL. Necesita Docker (por ejemplo `brew install colima docker && colima start`).
+
+```bash
+supabase start          # la primera vez descarga las imágenes; aplica todas las migraciones
+```
+
+Crear `.env.prueba-local` (ignorado por git) con las llaves de demostración que imprime `supabase start`:
+
+```
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY de supabase start>
+AUTH_SECRET=<cualquier texto de 32+ caracteres>
+CRON_SECRET=<cualquier texto>
+```
+
+```bash
+pnpm local:preparar     # admin prueba@arkava.local y festivos
+pnpm local:sembrar      # 30 empleados ficticios con 4 semanas de historia
+pnpm local:nomina       # 41 comprobaciones; deja PDF y CSV en /tmp
+(set -a; . ./.env.prueba-local; set +a; pnpm dev --port 3100) &
+pnpm local:pantallas    # 28 pantallas de admin y Somos con sesiones de prueba
+supabase db reset       # para empezar de nuevo (luego preparar y sembrar)
+```
+
+Si `supabase start` no encuentra la imagen de PostgREST, es porque `supabase/.temp/rest-version` guarda la versión del proyecto en la nube: apártalo mientras arranca (`mv supabase/.temp/rest-version{,.bak}` y luego devolverlo).
+
 ## Base de datos
 
 Migraciones en `supabase/migrations/`. Para aplicarlas al proyecto en la nube:

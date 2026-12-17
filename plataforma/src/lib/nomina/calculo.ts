@@ -44,6 +44,8 @@ export interface EntradaColilla {
   caspete: { id: string; monto: number; detalle: string }[];
   /** Devoluciones de retenido programadas en este periodo. */
   devoluciones: { id: string; proyecto_id: string | null; obra: string; monto: number; detalle: string | null }[];
+  /** Puntos por pagar: canjes aprobados (bono) y liquidación al retiro, aún sin pagar en otra nómina. */
+  puntos: { referencia: string; concepto: 'bono_puntos' | 'liquidacion_puntos'; puntos: number; monto: number }[];
   /** Totales de las líneas manuales de la colilla (cuentan para el tope de los préstamos). */
   manuales: { devengado: number; deducciones: number };
 }
@@ -214,9 +216,24 @@ export const calcularColilla = (e: EntradaColilla): { lineas: LineaNomina[]; avi
     });
   }
 
+  // Puntos: bono por canje y liquidación al retiro. Tampoco son trabajo.
+  for (const p of e.puntos) {
+    lineas.push({
+      clase: 'devengo',
+      concepto: p.concepto,
+      proyecto_id: null,
+      detalle: `${p.concepto === 'bono_puntos' ? 'Canje de puntos' : 'Liquidación de puntos por retiro'} · ${p.puntos.toLocaleString('es-CO')} puntos`,
+      unidad: 'UND',
+      cantidad: 1,
+      valor_unitario: p.monto,
+      referencia: p.referencia,
+    });
+  }
+
   // Descuentos fijos: solo si hubo trabajo que pagar.
   const suma = (clase: LineaNomina['clase']) => lineas.filter((l) => l.clase === clase).reduce((t, l) => t + total(l), 0);
-  const laboral = lineas.filter((l) => l.clase === 'devengo' && l.concepto !== 'devolucion_retenido').reduce((t, l) => t + total(l), 0);
+  const NO_LABORAL = ['devolucion_retenido', 'bono_puntos', 'liquidacion_puntos'];
+  const laboral = lineas.filter((l) => l.clase === 'devengo' && !NO_LABORAL.includes(l.concepto)).reduce((t, l) => t + total(l), 0);
   if (laboral > 0) {
     const propia = e.recurrentes.find((r) => r.concepto === 'seguridad_social');
     const seguridad = propia ? propia.monto : parametro?.seguridad_social_periodo ?? null;
