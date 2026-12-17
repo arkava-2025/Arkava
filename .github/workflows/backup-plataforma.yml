@@ -32,9 +32,19 @@ jobs:
             echo "::error::Faltan los secrets SUPABASE_DB_URL o BACKUP_PASSPHRASE. No se sube nada."
             exit 1
           fi
+          # Sin el esquema, pg_dump toma el valor como nombre de base local y falla con un error de socket confuso.
+          case "$SUPABASE_DB_URL" in
+            postgresql://* | postgres://*) ;;
+            *)
+              echo "::error::SUPABASE_DB_URL debe ser la URI del Session pooler (postgresql://...), sin comillas ni espacios."
+              exit 1
+              ;;
+          esac
 
       - name: Instalar cliente de Postgres 17
         run: |
+          # La imagen trae repos de Microsoft que no usamos; si responden con error, tumban el apt-get update.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
