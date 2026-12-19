@@ -6,10 +6,11 @@
 
 export type EstadoSeccion = 'disponible' | 'proximamente';
 
-export type CategoriaGuia = 'acceso' | 'personas' | 'obras' | 'asistencia' | 'avances' | 'configuracion' | 'puntos' | 'nomina';
+export type CategoriaGuia = 'inicio' | 'acceso' | 'personas' | 'obras' | 'asistencia' | 'avances' | 'configuracion' | 'puntos' | 'nomina';
 
 /** Temas para navegar la guía por funcionalidad, cruzando los tres portales. */
 export const CATEGORIAS: { id: CategoriaGuia; titulo: string; descripcion: string }[] = [
+  { id: 'inicio', titulo: 'Primeros pasos y rutina', descripcion: 'En qué orden se prepara todo, qué revisar cada día y cada catorcena, y qué muestra el inicio.' },
   { id: 'acceso', titulo: 'Entrar y seguridad', descripcion: 'Cómo entra cada quien a su portal y qué protege su cuenta.' },
   { id: 'personas', titulo: 'Empleados y PIN', descripcion: 'Fichas, tarifas, contratos, PIN, horarios especiales, permisos, llamados, alertas y retiros.' },
   { id: 'obras', titulo: 'Obras y equipos', descripcion: 'Crear obras, su horario y nombrar al encargado.' },
@@ -54,6 +55,65 @@ export const GUIA: PortalGuia[] = [
       'Aquí se carga y se controla todo: empleados, obras, equipos, actividades y festivos. Todos los administradores ven toda la información y cada cambio sensible queda registrado con quién lo hizo.',
     secciones: [
       {
+        id: 'primeros-pasos',
+        categoria: 'inicio',
+        titulo: 'Preparar la plataforma por primera vez',
+        estado: 'disponible',
+        intro: 'El orden importa: cada paso usa lo del anterior. Se hace una sola vez; después solo se agrega lo nuevo.',
+        pasos: [
+          'Festivos: genera los del año en curso (y en diciembre, los del siguiente). Sin ellos, un festivo cuenta como día normal para puntos y nómina.',
+          'Obras: crea cada obra activa con su hora de entrada, salida entre semana y salida del sábado.',
+          'Actividades: arma el catálogo (pintura, estuco, drywall…) y agrégalas a cada obra con su meta y su valor de destajo.',
+          'Empleados: cárgalos desde Excel (o uno por uno) con tipo de pago, contrato, tarifa diaria y cuenta de pago. Imprime la hoja de PIN que sale al final.',
+          'Encargados: en la ficha de cada obra asigna a su encargado con rol Encargado.',
+          'Tablets: empareja una por obra con el código de 8 caracteres y pega al lado el instructivo del empleado.',
+          'Puntos: elige la fecha de arranque oficial. Antes de esa fecha todo corre en modo prueba.',
+          'Nómina: revisa los parámetros legales con el contador y decide si se encienden los adelantos (Nómina → Parámetros) y los canjes (Puntos).',
+        ],
+        enlaces: [
+          { texto: 'Festivos', ruta: '/festivos' },
+          { texto: 'Nueva obra', ruta: '/proyectos/nuevo' },
+          { texto: 'Actividades', ruta: '/actividades' },
+          { texto: 'Importar empleados', ruta: '/empleados/importar' },
+          { texto: 'Tablets', ruta: '/tablets' },
+        ],
+      },
+      {
+        id: 'rutina',
+        categoria: 'inicio',
+        titulo: 'Rutina: qué revisar cada día y cada catorcena',
+        estado: 'disponible',
+        intro: 'El sistema cierra cada día a la 1:00 a. m. (puntos, ausencias, llamados propuestos y alertas). Lo que queda es revisar y decidir.',
+        pasos: [
+          'Cada día, desde el inicio del panel: aprueba o rechaza las marcaciones en revisión, mide los avances, atiende las novedades y responde las solicitudes. Cada tarjeta lleva a su lista.',
+          'Cada día o dos: revisa los llamados pendientes. Anula los justificados y emite el memorando de los demás.',
+          'Cada semana: mira el tablero de la semana (tardanzas y ausencias por persona) y las alertas nuevas.',
+          'Cada catorcena, el lunes que empieza: Nómina → "Abrir periodo". Durante esos días carga el caspete y registra préstamos y devoluciones de retenido.',
+          'Al terminar la catorcena: recalcula, revisa los avisos de cada colilla, agrega horas extra o bonos, compara con el Excel mientras dure el paralelo y aprueba.',
+          'Para pagar: cierra el periodo, descarga los archivos de Bancolombia, Nequi y pagos a mano, haz las transferencias, pulsa "Marcar pagado" e imprime las colillas para firmar.',
+          'En noviembre y diciembre: recuerda a todos que los puntos vencen el 31 de diciembre y genera los festivos del año siguiente.',
+        ],
+        enlaces: [
+          { texto: 'Asistencia', ruta: '/asistencia' },
+          { texto: 'Llamados', ruta: '/llamados' },
+          { texto: 'Nómina', ruta: '/nomina' },
+        ],
+      },
+      {
+        id: 'inicio-panel',
+        categoria: 'inicio',
+        titulo: 'Qué muestra el inicio del panel',
+        estado: 'disponible',
+        pasos: [
+          'Arriba, en rojo, aparece "Revisar el cierre nocturno" si el cierre de la 1:00 a. m. no corrió o falló. Mientras eso no se arregle, los puntos y las ausencias de esos días no se calculan.',
+          'En noviembre y diciembre, un aviso de cuántos días faltan para que venzan los puntos.',
+          'Tarjetas de pendientes: marcaciones en revisión, avances por medir, novedades abiertas, solicitudes por revisar, alertas nuevas y llamados por revisar. Las que tienen algo se ven resaltadas; tócalas para ir a la lista.',
+          'Si un llamado ya emitido quedó con el hecho corregido (por ejemplo, se aprobó la marcación después), aparece una tarjeta para decidir si lo anulas.',
+          'Abajo: cuántos empleados activos hay y cuántos cobran por día, destajo o mixto.',
+        ],
+        enlaces: [{ texto: 'Inicio', ruta: '/' }],
+      },
+      {
         id: 'entrar',
         categoria: 'acceso',
         titulo: 'Entrar al panel',
@@ -77,6 +137,7 @@ export const GUIA: PortalGuia[] = [
           'Las tarifas no se editan: en la ficha usa "Nueva tarifa" con la fecha desde la que aplica. Así queda el historial. Las casillas de hora extra, dominical y festivo vacías se calcularán por ley en la nómina.',
           'Un contrato nuevo cierra el anterior el día previo a su inicio.',
           'La cuenta de pago siempre debe ser del propio empleado. En Nequi el número es el celular (10 dígitos).',
+          'En la ficha editas los datos personales, el tipo de pago y la cuenta de pago ("Cambiar"). Una colilla ya cerrada conserva la cuenta con la que se cerró.',
         ],
         enlaces: [
           { texto: 'Ver empleados', ruta: '/empleados' },
@@ -156,6 +217,7 @@ export const GUIA: PortalGuia[] = [
         pasos: [
           'Obras → "Nueva obra". El código (ARK-año-número) se asigna solo.',
           'Por defecto la entrada es a las 7:00 y la salida a las 16:30, con cortes de 10, 20 y 30 minutos: hasta las 7:10 suma puntos, desde las 7:20 resta por minuto y después de las 7:30 hay llamado de atención. Todo se puede cambiar por obra.',
+          'En la ficha de la obra, "Editar" cambia sus datos o su horario y cortes de puntualidad. El cambio de horario aplica desde el siguiente cierre: los días ya cerrados no cambian.',
           'Marcar la obra como "Terminado" cierra hoy la asignación de todo su equipo.',
         ],
         enlaces: [
@@ -198,6 +260,7 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'Festivos → elige el año → "Generar festivos". Se calculan con las reglas de Colombia (Ley Emiliani y Semana Santa).',
+          'Si el año ya tiene algunos, el botón dice "Completar con los oficiales" y agrega solo los que falten.',
           'Puedes agregar un día extra (por ejemplo un día cívico) o quitar uno.',
           'Los festivos funcionan como el domingo: trabajar suma puntos y no trabajar nunca resta.',
         ],
@@ -282,7 +345,7 @@ export const GUIA: PortalGuia[] = [
           'Salir antes de la hora sin permiso resta 1 por minuto, hasta −10, con llamado. El sábado se usa la hora de salida del sábado de la obra.',
           'Domingos y festivos suman si se trabaja a tiempo y nunca restan.',
           'Si un día cambia porque apruebas o rechazas una marcación, o registras un permiso, ese día se corrige al instante: el sistema anula lo anterior y registra lo nuevo. Los puntos nunca se editan. Un día con marcaciones sin internet espera tu revisión para puntuarse.',
-          'Cambiar el horario de una obra o el valor de una regla aplica desde el siguiente cierre; los días ya cerrados no cambian.',
+          'En Puntos → Reglas cambias cuántos puntos da llegar a tiempo y cuánto restan por minuto la tardanza y la salida temprana (con su tope). Esto y el horario de una obra aplican desde el siguiente cierre; los días ya cerrados no cambian.',
           'Puntos muestra el saldo de cada empleado, cuánto vale hoy con la escala y el pasivo total. Al entrar a un empleado ves sus movimientos y puedes hacer un ajuste manual con motivo (bonos o correcciones).',
           'Antes de la fecha de arranque oficial todo queda en modo prueba: tú lo ves, al empleado no le cuenta. Configúrala en Puntos → Arranque oficial (hoy o una fecha futura).',
           'Los puntos vencen el 31 de diciembre. En noviembre y diciembre el inicio y Puntos lo avisan. El 1 de enero el sistema deja los saldos en cero y registra cuánto valía lo que venció; si después se corrige un día de diciembre, también vence esa diferencia.',
@@ -407,6 +470,7 @@ export const GUIA: PortalGuia[] = [
           'En las incapacidades, "Ver soporte" abre la foto o el PDF.',
           'Aprobar: los días que ya pasaron se corrigen solos (no restan puntos, no cuentan como ausencia y el llamado propuesto se retira). Una incapacidad aprobada cuenta como permiso de día completo.',
           'Rechazar exige un comentario: el empleado lo ve en Somos.',
+          'Un permiso o una incapacidad aprobados por error se anulan en Resueltas → "Anular (aprobada por error)", con el motivo. Los días se recalculan sin ellos y el empleado ve el motivo.',
           'Un adelanto aprobado queda como préstamo activo: entrégale el dinero y se descuenta solo en la siguiente nómina.',
           'Un canje aprobado se paga solo en la siguiente nómina; rechazado, los puntos vuelven al empleado.',
         ],
@@ -603,7 +667,44 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   {
     pregunta: '¿Qué pasa si se borra algo por error?',
     respuesta:
-      'En el panel casi nada se borra: los empleados se retiran, las actividades se desactivan y las tarifas se reemplazan por otras nuevas. Todo cambio importante queda en la auditoría con quién lo hizo y cuándo.',
+      'En el panel casi nada se borra: los empleados se retiran, las actividades se desactivan y las tarifas se reemplazan por otras nuevas. Todo cambio importante queda registrado con quién lo hizo y cuándo; por ahora ese registro lo consulta el soporte técnico.',
+  },
+  {
+    pregunta: 'Un empleado dice que llegó a tiempo pero salió tarde',
+    respuesta:
+      'Revisa su marcación y la foto en Asistencia (elige el día). Si hubo una causa justificada, registra en Permisos una llegada tarde con la hora: el día se recalcula al instante, no resta puntos y el llamado propuesto se retira.',
+  },
+  {
+    pregunta: 'Alguien olvidó marcar la salida',
+    respuesta:
+      'Las marcaciones solo se hacen en la tablet: no se pueden agregar a mano. Ese día no suma los 10 puntos y se propone un llamado; si había una razón, anúlalo en Llamados. En la nómina el día sí se paga, con un aviso para que lo revises.',
+  },
+  {
+    pregunta: 'Encontré un error en una colilla de un periodo ya cerrado',
+    respuesta:
+      'Un periodo cerrado no se edita. Corrígelo en la siguiente catorcena: en la colilla de esa persona agrega una línea manual (un devengo si le faltó, u "Otro descuento" si se le pagó de más) con un detalle que explique a qué periodo corresponde.',
+  },
+  {
+    pregunta: 'Un empleado pagó parte de un préstamo en efectivo',
+    respuesta: 'Nómina → Préstamos → abre el préstamo → "Registrar abono" de tipo pago, con la fecha y el motivo. El saldo baja y la siguiente colilla descuenta solo lo que falte.',
+  },
+  {
+    pregunta: 'A alguien le subieron el pago por día',
+    respuesta:
+      'En su ficha → "Nueva tarifa" con la fecha desde la que aplica. La nómina usa la tarifa vigente de cada día. Si afecta un periodo abierto, pulsa "Recalcular borradores" en ese periodo.',
+  },
+  {
+    pregunta: 'Un empleado cambió de banco o de número de cuenta',
+    respuesta: 'En su ficha → Cuenta de pago → "Cambiar". Aplica a las colillas que aún no se cierran; las cerradas conservan la cuenta con la que se pagaron.',
+  },
+  {
+    pregunta: 'Un trabajador se pasó a otra obra',
+    respuesta:
+      'No hay que hacer nada: cada uno marca en la tablet de la obra donde está y esa es su obra del día. Solo si es el encargado, asígnalo con rol Encargado en la ficha de la nueva obra.',
+  },
+  {
+    pregunta: '¿Cómo agrego otro administrador?',
+    respuesta: 'Por ahora lo crea quien tiene el acceso técnico (comando crear-admin), con el correo de la persona. Ella elige su contraseña y entra por admin.arkava.com.co.',
   },
 ];
 
@@ -617,6 +718,13 @@ export const seccionesPorCategoria = (categoria: CategoriaGuia): (SeccionGuia & 
   GUIA.flatMap((portal) => portal.secciones.filter((s) => s.categoria === categoria).map((s) => ({ ...s, portal })));
 
 const plano = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/** Preguntas frecuentes que contienen todas las palabras de la búsqueda. */
+export const buscarPreguntas = (consulta: string): typeof PREGUNTAS => {
+  const palabras = plano(consulta).split(/\s+/).filter((p) => p.length > 1);
+  if (palabras.length === 0) return [];
+  return PREGUNTAS.filter((p) => palabras.every((w) => plano(`${p.pregunta} ${p.respuesta}`).includes(w)));
+};
 
 /** Búsqueda simple: todas las palabras deben aparecer en el título, la intro o los pasos. */
 export const buscarEnGuia = (consulta: string): SeccionConPortal[] => {

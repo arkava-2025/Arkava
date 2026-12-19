@@ -37,6 +37,9 @@ const instructivos = (puntos: number): Record<string, { titulo: string; subtitul
         pasos: [
           'Entra con tu cédula y el PIN que te entregaron. La primera vez te pide elegir uno propio.',
           'Ahí ves tus puntos, cuánto valen en pesos, tus jornadas y tus llamados de atención.',
+          'En "Pagos" están tus colillas de nómina y lo que te falta por pagar de préstamos o adelantos.',
+          'En "Pedir" pides permisos y reportas incapacidades con la foto del soporte. Así no pierdes puntos ese día.',
+          'Cuando hay temporada de canje, en "Puntos" cambias tus puntos por dinero; te llega en la siguiente nómina.',
         ],
       },
     ],
@@ -56,9 +59,10 @@ const instructivos = (puntos: number): Record<string, { titulo: string; subtitul
       {
         titulo: 'Reportar avances',
         pasos: [
-          'Elige la actividad, escribe la cantidad hecha (por ejemplo, 40 m2) y quiénes trabajaron.',
+          'Elige la actividad, escribe la cantidad hecha (por ejemplo, 40 m2), la fecha (hoy o hasta 2 días atrás) y quiénes trabajaron.',
           'Toma hasta 3 fotos del trabajo terminado.',
           'Reporta solo lo que de verdad quedó hecho: administración lo mide en obra y se paga sobre lo medido.',
+          'Lo reportado no se puede editar: si te equivocas, avísale a administración.',
         ],
       },
       {

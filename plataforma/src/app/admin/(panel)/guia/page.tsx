@@ -4,6 +4,7 @@ import { Etiqueta } from '@/components/panel/ui';
 import { requireAdmin } from '@/lib/guardias';
 import {
   buscarEnGuia,
+  buscarPreguntas,
   CATEGORIAS,
   GUIA,
   PREGUNTAS,
@@ -57,12 +58,14 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
   const temaActivo = CATEGORIAS.find((c) => c.id === tema)?.id as CategoriaGuia | undefined;
   const consulta = q?.trim() ?? '';
   const resultados = consulta ? buscarEnGuia(consulta) : [];
+  const preguntas = consulta ? buscarPreguntas(consulta) : [];
+  const total = resultados.length + preguntas.length;
 
   return (
     <div className="max-w-4xl">
       <h1 className="text-2xl font-semibold text-tinta">Guía de los portales</h1>
       <p className="mt-1 text-sm text-neutral-500">
-        Cómo funciona cada portal y cómo usarlo, paso a paso. Lo marcado como &quot;Próximamente&quot; llega en la fase indicada.
+        Cómo funciona cada portal y cómo usarlo, paso a paso. Si es la primera vez, empieza por &quot;Primeros pasos y rutina&quot;; si buscas cómo hacer algo puntual, usa el buscador o las preguntas frecuentes.
       </p>
 
       <p className="mt-3 text-sm">
@@ -78,7 +81,7 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
           id="q"
           name="q"
           defaultValue={consulta}
-          placeholder="Buscar: PIN, tablet, festivos, medir avance…"
+          placeholder="Buscar: PIN, tablet, préstamo, cerrar catorcena, olvidó salida…"
           className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-marca"
         />
         <button type="submit" className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium hover:bg-neutral-50">
@@ -90,15 +93,26 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
         <section className="mt-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-tinta">
-              {resultados.length} {resultados.length === 1 ? 'resultado' : 'resultados'} para &quot;{consulta}&quot;
+              {total} {total === 1 ? 'resultado' : 'resultados'} para &quot;{consulta}&quot;
             </h2>
             <Link href="/guia" className="text-sm text-marca underline">Limpiar</Link>
           </div>
           <div className="mt-4 flex flex-col gap-4">
-            {resultados.length === 0 ? (
+            {total === 0 ? (
               <p className="text-sm text-neutral-500">No hay nada con esas palabras. Prueba con otra, o revisa las preguntas frecuentes.</p>
             ) : (
-              resultados.map(({ portal, seccion }) => <Articulo key={`${portal.id}-${seccion.id}`} s={seccion} portal={portal} mostrarPortal />)
+              <>
+                {preguntas.map((p) => (
+                  <article key={p.pregunta} className="rounded-2xl border border-neutral-200 bg-white p-5">
+                    <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Pregunta frecuente</p>
+                    <h3 className="mt-1 font-semibold text-tinta">{p.pregunta}</h3>
+                    <p className="mt-2 text-sm text-neutral-700">{p.respuesta}</p>
+                  </article>
+                ))}
+                {resultados.map(({ portal, seccion }) => (
+                  <Articulo key={`${portal.id}-${seccion.id}`} s={seccion} portal={portal} mostrarPortal />
+                ))}
+              </>
             )}
           </div>
         </section>

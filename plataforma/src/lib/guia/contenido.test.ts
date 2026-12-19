@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buscarEnGuia, CATEGORIAS, GUIA, PREGUNTAS, RUTAS_PANEL, seccionesPorCategoria } from './contenido';
+import { buscarEnGuia, buscarPreguntas, CATEGORIAS, GUIA, PREGUNTAS, RUTAS_PANEL, seccionesPorCategoria } from './contenido';
 
 describe('guía de los portales', () => {
   it('cubre los tres portales', () => {
@@ -51,5 +51,11 @@ describe('categorías de la guía', () => {
     expect(buscarEnGuia('festivos').some((s) => s.seccion.id === 'festivos')).toBe(true);
     expect(buscarEnGuia('tablet robada').length).toBeGreaterThanOrEqual(0);
     expect(buscarEnGuia('xyzxyz')).toEqual([]);
+  });
+
+  it('buscarPreguntas encuentra las preguntas frecuentes', () => {
+    expect(buscarPreguntas('olvido salida').map((p) => p.pregunta)).toEqual(['Alguien olvidó marcar la salida']);
+    expect(buscarPreguntas('prestamo efectivo').length).toBe(1);
+    expect(buscarPreguntas('xyzxyz')).toEqual([]);
   });
 });
