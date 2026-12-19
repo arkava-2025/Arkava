@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { IndiceGuia, type ItemIndice } from '@/components/panel/indice-guia';
 import { Etiqueta } from '@/components/panel/ui';
 import { requireAdmin } from '@/lib/guardias';
 import {
@@ -9,7 +10,6 @@ import {
   GUIA,
   PREGUNTAS,
   seccionesPorCategoria,
-  type CategoriaGuia,
   type PortalGuia,
   type SeccionGuia,
 } from '@/lib/guia/contenido';
@@ -22,7 +22,7 @@ const COLOR_PORTAL = { admin: 'marca', obra: 'ambar', somos: 'verde' } as const;
 const Articulo = ({ s, portal, mostrarPortal }: { s: SeccionGuia; portal: PortalGuia; mostrarPortal: boolean }) => (
   <article
     id={`${portal.id}-${s.id}`}
-    className={`scroll-mt-6 rounded-2xl border bg-white p-5 ${s.estado === 'disponible' ? 'border-neutral-200' : 'border-dashed border-neutral-300'}`}
+    className={`scroll-mt-36 rounded-2xl border bg-white p-5 ${s.estado === 'disponible' ? 'border-neutral-200' : 'border-dashed border-neutral-300'}`}
   >
     <header className="flex flex-wrap items-center gap-2">
       <h3 className="font-semibold text-tinta">{s.titulo}</h3>
@@ -48,18 +48,47 @@ const Articulo = ({ s, portal, mostrarPortal }: { s: SeccionGuia; portal: Portal
   </article>
 );
 
-const pestana = (activa: boolean) =>
-  `rounded-lg px-4 py-2 text-sm font-medium ${activa ? 'bg-marca text-white' : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50'}`;
+/** Índice bajo el título de un portal o tema: un enlace por artículo, agrupado por tema si son muchos. */
+const Indice = ({ grupos }: { grupos: { titulo?: string; items: { ancla: string; texto: string }[] }[] }) => (
+  <nav aria-label="En esta parte" className={`mt-4 rounded-2xl bg-neutral-50 p-4 ${grupos.length > 1 ? 'gap-x-8 sm:columns-2' : ''}`}>
+    {grupos.map((g) => (
+      <div key={g.titulo ?? 'todo'} className="mb-4 break-inside-avoid last:mb-0">
+        {g.titulo ? <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">{g.titulo}</p> : null}
+        <ul className={grupos.length > 1 ? 'space-y-1' : 'flex flex-wrap gap-x-5 gap-y-1'}>
+          {g.items.map((i) => (
+            <li key={i.ancla}>
+              <a href={`#${i.ancla}`} className="text-sm text-marca underline decoration-marca-pastel underline-offset-4 hover:decoration-marca">
+                {i.texto}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </nav>
+);
 
-export default async function Guia({ searchParams }: { searchParams: Promise<{ vista?: string; tema?: string; q?: string }> }) {
+/** Artículos de un portal agrupados por tema (en el orden de los temas). */
+const gruposDePortal = (p: PortalGuia) =>
+  CATEGORIAS.map((c) => ({ titulo: c.titulo, items: p.secciones.filter((s) => s.categoria === c.id).map((s) => ({ ancla: `${p.id}-${s.id}`, texto: s.titulo })) })).filter(
+    (g) => g.items.length,
+  );
+
+export default async function Guia({ searchParams }: { searchParams: Promise<{ vista?: string; q?: string }> }) {
   await requireAdmin();
-  const { vista, tema, q } = await searchParams;
+  const { vista, q } = await searchParams;
   const porPortal = vista === 'portal';
-  const temaActivo = CATEGORIAS.find((c) => c.id === tema)?.id as CategoriaGuia | undefined;
   const consulta = q?.trim() ?? '';
   const resultados = consulta ? buscarEnGuia(consulta) : [];
   const preguntas = consulta ? buscarPreguntas(consulta) : [];
   const total = resultados.length + preguntas.length;
+
+  const items: ItemIndice[] = [
+    ...(porPortal
+      ? GUIA.map((p) => ({ id: p.id, texto: p.titulo, n: p.secciones.length }))
+      : CATEGORIAS.map((c) => ({ id: `tema-${c.id}`, texto: c.titulo, n: seccionesPorCategoria(c.id).length }))),
+    { id: 'preguntas', texto: 'Preguntas', n: PREGUNTAS.length },
+  ];
 
   return (
     <div className="max-w-4xl">
@@ -77,6 +106,7 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
 
       <form className="mt-5 flex gap-2" role="search">
         <label htmlFor="q" className="sr-only">Buscar en la guía</label>
+        {porPortal ? <input type="hidden" name="vista" value="portal" /> : null}
         <input
           id="q"
           name="q"
@@ -95,7 +125,7 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
             <h2 className="text-lg font-semibold text-tinta">
               {total} {total === 1 ? 'resultado' : 'resultados'} para &quot;{consulta}&quot;
             </h2>
-            <Link href="/guia" className="text-sm text-marca underline">Limpiar</Link>
+            <Link href={porPortal ? '/guia?vista=portal' : '/guia'} className="text-sm text-marca underline">Volver a la guía</Link>
           </div>
           <div className="mt-4 flex flex-col gap-4">
             {total === 0 ? (
@@ -118,88 +148,43 @@ export default async function Guia({ searchParams }: { searchParams: Promise<{ v
         </section>
       ) : (
         <>
-          <nav aria-label="Cómo ver la guía" className="mt-6 flex gap-2">
-            <Link href="/guia" className={pestana(!porPortal)} aria-current={!porPortal ? 'page' : undefined}>
-              Por tema
-            </Link>
-            <Link href="/guia?vista=portal" className={pestana(porPortal)} aria-current={porPortal ? 'page' : undefined}>
-              Por portal
-            </Link>
-          </nav>
+          <IndiceGuia items={items} porPortal={porPortal} />
 
-          {porPortal ? (
-            <>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {GUIA.map((p) => (
-                  <a key={p.id} href={`#${p.id}`} className="rounded-2xl border border-neutral-200 bg-white p-4 transition hover:border-marca-pastel">
-                    <p className="font-semibold text-marca">{p.titulo}</p>
-                    <p className="mt-1 text-xs text-neutral-500">{p.url}</p>
-                    <p className="mt-2 text-sm text-neutral-600">{p.paraQuien}</p>
-                  </a>
-                ))}
-              </div>
-              {GUIA.map((p) => (
-                <section key={p.id} id={p.id} className="mt-10 scroll-mt-6">
+          {porPortal
+            ? GUIA.map((p) => (
+                <section key={p.id} id={p.id} className="mt-10 scroll-mt-36">
                   <h2 className="text-xl font-semibold text-tinta">{p.titulo}</h2>
                   <p className="mt-1 text-sm text-neutral-500">
                     {p.url} · {p.paraQuien}
                   </p>
                   <p className="mt-3 text-sm text-neutral-700">{p.resumen}</p>
+                  <Indice grupos={p.secciones.length > 6 ? gruposDePortal(p) : [{ items: p.secciones.map((s) => ({ ancla: `${p.id}-${s.id}`, texto: s.titulo })) }]} />
                   <div className="mt-5 flex flex-col gap-4">
                     {p.secciones.map((s) => (
                       <Articulo key={s.id} s={s} portal={p} mostrarPortal={false} />
                     ))}
                   </div>
                 </section>
-              ))}
-            </>
-          ) : (
-            <>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {CATEGORIAS.map((c) => {
-                  const secciones = seccionesPorCategoria(c.id);
-                  const portales = [...new Set(secciones.map((s) => s.portal.titulo))];
-                  return (
-                    <Link
-                      key={c.id}
-                      href={temaActivo === c.id ? '/guia' : `/guia?tema=${c.id}#tema`}
-                      aria-current={temaActivo === c.id ? 'true' : undefined}
-                      className={`rounded-2xl border p-4 transition hover:border-marca-pastel ${temaActivo === c.id ? 'border-marca bg-suave' : 'border-neutral-200 bg-white'}`}
-                    >
-                      <p className="font-semibold text-marca">{c.titulo}</p>
-                      <p className="mt-1 text-sm text-neutral-600">{c.descripcion}</p>
-                      <p className="mt-2 text-xs text-neutral-500">
-                        {secciones.length} {secciones.length === 1 ? 'tema' : 'temas'} · {portales.join(', ')}
-                      </p>
-                    </Link>
-                  );
-                })}
-              </div>
-
-              <div id="tema" className="scroll-mt-6">
-                {(temaActivo ? CATEGORIAS.filter((c) => c.id === temaActivo) : CATEGORIAS).map((c) => (
-                  <section key={c.id} className="mt-10">
+              ))
+            : CATEGORIAS.map((c) => {
+                const secciones = seccionesPorCategoria(c.id);
+                return (
+                  <section key={c.id} id={`tema-${c.id}`} className="mt-10 scroll-mt-36">
                     <h2 className="text-xl font-semibold text-tinta">{c.titulo}</h2>
                     <p className="mt-1 text-sm text-neutral-500">{c.descripcion}</p>
+                    <Indice grupos={[{ items: secciones.map((s) => ({ ancla: `${s.portal.id}-${s.id}`, texto: s.portal.id === 'admin' ? s.titulo : `${s.titulo} · ${s.portal.id === 'obra' ? 'tablet' : 'Somos'}` })) }]} />
                     <div className="mt-5 flex flex-col gap-4">
-                      {seccionesPorCategoria(c.id).map((s) => (
+                      {secciones.map((s) => (
                         <Articulo key={`${s.portal.id}-${s.id}`} s={s} portal={s.portal} mostrarPortal />
                       ))}
                     </div>
                   </section>
-                ))}
-                {temaActivo ? (
-                  <Link href="/guia" className="mt-6 inline-block text-sm text-marca underline">
-                    Ver todos los temas
-                  </Link>
-                ) : null}
-              </div>
-            </>
-          )}
+                );
+              })}
         </>
       )}
 
-      <section id="preguntas" className="mt-12 scroll-mt-6">
+      <section id="preguntas" className="mt-12 scroll-mt-36">
         <h2 className="text-xl font-semibold text-tinta">Preguntas frecuentes</h2>
         <div className="mt-4 divide-y divide-neutral-100 rounded-2xl border border-neutral-200 bg-white">
           {PREGUNTAS.map((p) => (
