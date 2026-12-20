@@ -73,13 +73,13 @@ export const BarraLateral = ({ nombre, salir }: { nombre: string; salir: ReactNo
       <div
         aria-hidden
         onClick={() => setAbierta(false)}
-        className={`fixed inset-0 z-40 bg-black/45 transition-opacity duration-300 lg:hidden print:hidden ${abierta ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        className={`fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] transition-opacity duration-[400ms] ease-out motion-reduce:transition-none lg:hidden print:hidden ${abierta ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       />
 
       <aside
         id="menu-panel"
         aria-label="Menú del panel"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[82%] max-w-xs flex-col bg-marca text-white shadow-2xl transition-[transform,visibility] duration-300 ease-out lg:z-auto lg:w-60 lg:max-w-none lg:translate-x-0 lg:shadow-none print:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[82%] max-w-xs flex-col bg-marca text-white shadow-2xl transition-[translate,visibility] duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none lg:z-auto lg:w-60 lg:max-w-none lg:translate-x-0 lg:shadow-none print:hidden ${
           abierta ? 'visible translate-x-0' : 'max-lg:invisible -translate-x-full'
         }`}
       >
@@ -100,15 +100,17 @@ export const BarraLateral = ({ nombre, salir }: { nombre: string; salir: ReactNo
           </button>
         </div>
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3">
-          {ENLACES.map(([href, texto]) => (
+          {ENLACES.map(([href, texto], i) => (
             <Link
               key={href}
               href={href}
               onClick={() => setAbierta(false)}
               aria-current={activa(href) ? 'page' : undefined}
-              className={`flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition lg:min-h-0 lg:rounded-lg lg:px-3 lg:py-2 lg:text-sm ${
-                activa(href) ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
-              }`}
+              // En el celular las opciones entran escalonadas detrás del panel.
+              style={{ transitionDelay: abierta ? `${120 + i * 25}ms` : '0ms' }}
+              className={`flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition-[background-color,color,opacity,translate] duration-300 ease-out motion-reduce:transition-none lg:min-h-0 lg:rounded-lg lg:px-3 lg:py-2 lg:text-sm lg:opacity-100 lg:translate-x-0 ${
+                abierta ? 'translate-x-0 opacity-100' : 'max-lg:-translate-x-3 max-lg:opacity-0'
+              } ${activa(href) ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}
             >
               {texto}
             </Link>
