@@ -38,7 +38,7 @@ const instructivos = (puntos: number): Record<string, { titulo: string; subtitul
           'Entra con tu cédula y el PIN que te entregaron. La primera vez te pide elegir uno propio.',
           'Ahí ves tus puntos, cuánto valen en pesos, tus jornadas y tus llamados de atención.',
           'En "Pagos" están tus colillas de nómina y lo que te falta por pagar de préstamos o adelantos.',
-          'En "Pedir" pides permisos y reportas incapacidades con la foto del soporte. Así no pierdes puntos ese día.',
+          'En "Permisos" pides permisos y reportas incapacidades con la foto del soporte. Así no pierdes puntos ese día.',
           'Cuando hay temporada de canje, en "Puntos" cambias tus puntos por dinero; te llega en la siguiente nómina.',
         ],
       },

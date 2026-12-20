@@ -641,7 +641,7 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Pedir permisos, adelantos, canjes y reportar incapacidades',
         estado: 'disponible',
         pasos: [
-          'En Somos, pestaña "Pedir": el empleado pide un permiso (día completo, salida temprana o llegada tarde, con el motivo) o reporta una incapacidad con la foto del soporte y la EPS o ARL.',
+          'En Somos, pestaña "Permisos": el empleado pide un permiso (día completo, salida temprana o llegada tarde, con el motivo) o reporta una incapacidad con la foto del soporte y la EPS o ARL.',
           'Puede justificar hasta 7 días atrás y pedir hasta 90 días adelante. Ve el estado de cada solicitud y el comentario de administración, y puede cancelar las que siguen pendientes.',
           'Si administración los habilitó, también pide un adelanto de nómina con el monto y el motivo. Ve si está en revisión, por descontar (con lo que falta) o pagado, y puede cancelarlo mientras está en revisión.',
           'Canjes: en Puntos, si los canjes están habilitados y hay ventana abierta (o llegó al tope de 2.400), canjea todo su saldo por el bono en dinero. Ve si está en revisión, aprobado o pagado, y puede cancelarlo mientras está en revisión.',

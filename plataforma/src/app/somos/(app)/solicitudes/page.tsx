@@ -10,7 +10,7 @@ import type { TipoPermiso } from '@/lib/reglas/jornada';
 import { ETIQUETA_INCAPACIDAD, type TipoIncapacidad } from '@/lib/somos/solicitudes';
 import { BotonCancelar, FormAdelanto, FormIncapacidad, FormPermiso } from './formularios';
 
-export const metadata: Metadata = { title: 'Solicitudes — Somos Arkava' };
+export const metadata: Metadata = { title: 'Permisos — Somos Arkava' };
 
 const ESTADO = {
   pendiente: { texto: 'En revisión', clase: 'bg-amber-50 text-amber-800' },
@@ -31,7 +31,7 @@ export default async function Solicitudes() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-tinta">Pedir</h1>
+        <h1 className="text-xl font-semibold text-tinta">Permisos</h1>
         <p className="mt-1 text-sm text-neutral-600">Pide un permiso{reglas.habilitados ? ', un adelanto' : ''} o reporta una incapacidad. Con un permiso aprobado no se te restan puntos ni cuenta como ausencia.</p>
       </div>
 
