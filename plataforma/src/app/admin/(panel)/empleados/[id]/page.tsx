@@ -7,10 +7,10 @@ import { llamadosDeEmpleado } from '@/lib/db/llamados';
 import { saldoReal } from '@/lib/db/puntos';
 import { liquidar } from '../../puntos/acciones';
 import { ETIQUETA_MOTIVO } from '@/lib/llamados/memorando';
-import { asignacionesDeEmpleado } from '@/lib/db/proyectos';
+import { asignacionesDeEmpleado, obrasParaAsignar } from '@/lib/db/proyectos';
 import { vigenteEn } from '@/lib/proyectos/equipo';
-import { ETIQUETAS_PROYECTO } from '@/lib/proyectos/tipos';
 import { formatoFecha } from '@/lib/fechas';
+import { SeccionObras } from './obras';
 import { estadoPin } from '@/lib/empleados/ficha';
 import { tarifaVigente } from '@/lib/empleados/tarifas';
 import { ETIQUETAS } from '@/lib/empleados/tipos';
@@ -33,11 +33,17 @@ export const metadata: Metadata = { title: 'Empleado — Admin Arkava' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLOR_ESTADO = { activo: 'verde', inactivo: 'ambar', retirado: 'gris' } as const;
 
-export default async function FichaEmpleado({ params }: { params: Promise<{ id: string }> }) {
+export default async function FichaEmpleado({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ obra?: string }> }) {
   await requireAdmin();
-  const { id } = await params;
+  const [{ id }, { obra }] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
-  const [ficha, obras, llamados, saldo] = await Promise.all([obtenerFicha(id), asignacionesDeEmpleado(id), llamadosDeEmpleado(id), saldoReal(id)]);
+  const [ficha, obras, obrasDisponibles, llamados, saldo] = await Promise.all([
+    obtenerFicha(id),
+    asignacionesDeEmpleado(id),
+    obrasParaAsignar(),
+    llamadosDeEmpleado(id),
+    saldoReal(id),
+  ]);
   if (!ficha) notFound();
 
   const hoy = hoyBogota();
@@ -88,20 +94,14 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
           <SeccionContrato contratos={ficha.contratos} empleadoId={e.id} hoy={hoy} retirado={e.estado === 'retirado'} />
           <SeccionCuenta cuenta={ficha.cuenta} empleadoId={e.id} />
         </div>
-        <Seccion titulo="Obras" descripcion="Se asigna desde la ficha de cada obra.">
-          {obras.length === 0 ? (
-            <p className="text-sm text-neutral-500">Nunca ha sido asignado a una obra.</p>
-          ) : (
-            <ul className="space-y-1 text-sm">
-              {obras.map((o) => (
-                <li key={o.id} className={vigenteEn(o, hoy) ? 'font-medium' : 'text-neutral-600'}>
-                  <Link href={`/proyectos/${o.proyecto_id}`} className="hover:underline">{o.nombre}</Link> · {ETIQUETAS_PROYECTO[o.rol]} ·{' '}
-                  {formatoFecha(o.desde)} → {o.hasta ? formatoFecha(o.hasta) : 'actual'}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Seccion>
+        <SeccionObras
+          empleadoId={e.id}
+          asignaciones={obras}
+          obras={obrasDisponibles}
+          hoy={hoy}
+          activo={e.estado === 'activo'}
+          errorAlCrear={obra === 'error'}
+        />
         <Seccion
           titulo={`Llamados de atención (${llamados.filter((l) => l.estado === 'emitido' || l.estado === 'firmado').length})`}
           descripcion="Cuentan los emitidos y firmados. Los pendientes esperan tu revisión."

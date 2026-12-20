@@ -52,31 +52,38 @@ export interface MiembroEquipo {
   id: string;
   nombre: string;
   rol: 'trabajador' | 'encargado';
+  /** Asignado hoy a esta obra. */
+  asignado: boolean;
+  /** Ya marcó hoy en esta obra (aunque no esté asignado). */
+  marcoAqui: boolean;
   marcaciones: { tipo: 'entrada' | 'salida'; hora: string; estado: string }[];
 }
 
 /**
- * Tarjetas de la tablet: todos los empleados activos (cualquiera puede llegar a
- * cualquier obra), con sus marcaciones de hoy. Primero el encargado de esta obra,
- * luego quienes ya marcaron aquí y después el resto, por nombre.
+ * Todos los empleados activos con sus marcaciones de hoy y si están asignados hoy
+ * a esta obra. La tablet muestra como tarjetas solo a los de la obra; el resto
+ * queda para "Soy de otra obra" (su marcación aquí queda en revisión).
+ * Orden: encargado, asignados, quienes marcaron aquí y el resto, por nombre.
  */
 export const equipoDeHoy = async (proyectoId: string, fecha: string): Promise<MiembroEquipo[]> => {
   const db = supabaseAdmin();
-  const [empleados, encargados, marcaciones] = await Promise.all([
+  const [empleados, asignados, marcaciones] = await Promise.all([
     db.from('empleados').select('id, nombres, apellidos').eq('estado', 'activo'),
-    db.from('asignaciones').select('empleado_id').eq('proyecto_id', proyectoId).eq('rol', 'encargado').lte('desde', fecha).or(`hasta.is.null,hasta.gte.${fecha}`),
+    db.from('asignaciones').select('empleado_id, rol').eq('proyecto_id', proyectoId).lte('desde', fecha).or(`hasta.is.null,hasta.gte.${fecha}`),
     db.from('marcaciones').select('empleado_id, proyecto_id, tipo, hora, estado').eq('fecha', fecha).neq('estado', 'rechazada').order('hora'),
   ]);
   type M = { empleado_id: string; proyecto_id: string; tipo: 'entrada' | 'salida'; hora: string; estado: string };
   const marcas = revisar(marcaciones) as unknown as M[];
-  const esEncargado = new Set((revisar(encargados) as { empleado_id: string }[]).map((a) => a.empleado_id));
+  const rolAsignado = new Map((revisar(asignados) as { empleado_id: string; rol: MiembroEquipo['rol'] }[]).map((a) => [a.empleado_id, a.rol]));
   const aqui = new Set(marcas.filter((m) => m.proyecto_id === proyectoId).map((m) => m.empleado_id));
-  const orden = (m: MiembroEquipo) => (m.rol === 'encargado' ? 0 : aqui.has(m.id) ? 1 : 2);
+  const orden = (m: MiembroEquipo) => (m.rol === 'encargado' ? 0 : m.asignado ? 1 : m.marcoAqui ? 2 : 3);
   return (revisar(empleados) as { id: string; nombres: string; apellidos: string }[])
     .map((e) => ({
       id: e.id,
       nombre: `${e.nombres} ${e.apellidos}`,
-      rol: esEncargado.has(e.id) ? ('encargado' as const) : ('trabajador' as const),
+      rol: rolAsignado.get(e.id) ?? ('trabajador' as const),
+      asignado: rolAsignado.has(e.id),
+      marcoAqui: aqui.has(e.id),
       marcaciones: marcas.filter((m) => m.empleado_id === e.id).map(({ tipo, hora, estado }) => ({ tipo, hora, estado })),
     }))
     .sort((x, y) => orden(x) - orden(y) || x.nombre.localeCompare(y.nombre, 'es'));

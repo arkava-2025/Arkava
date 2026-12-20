@@ -18,5 +18,7 @@ export default async function ModoEncargado() {
     equipoDeHoy(dispositivo.proyecto_id, hoy),
     reportesDeHoy(dispositivo.proyecto_id, sesion.encargadoId, hoy),
   ]);
-  return <PanelEncargado obra={obra} hoy={hoy} actividades={actividades} equipo={equipo} reportes={reportes} />;
+  return (
+    <PanelEncargado obra={obra} hoy={hoy} actividades={actividades} equipo={equipo.filter((m) => m.asignado || m.marcoAqui)} reportes={reportes} />
+  );
 }

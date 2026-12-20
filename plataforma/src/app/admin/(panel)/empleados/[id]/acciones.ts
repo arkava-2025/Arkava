@@ -29,8 +29,10 @@ import {
   validarRetiro,
   validarTarifa,
 } from '@/lib/empleados/validar';
-import { hoyBogota } from '@/lib/fechas';
+import { asignarEmpleado, cancelarAsignacion, obraDeAsignacion, terminarAsignacion } from '@/lib/db/proyectos';
+import { esFechaValida, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
+import { validarObraDeEmpleado } from '@/lib/proyectos/validar';
 import { valoresDe, type EstadoFormulario } from '../estado-formulario';
 
 /**
@@ -173,6 +175,54 @@ export const retirar = async (id: string, _p: EstadoFormulario, fd: FormData): P
   await auditar({ actorId: admin.id, accion: 'retirar', tabla: 'empleados', registroId: id, datos: { ...r.datos } });
   refrescar(id);
   return estado;
+};
+
+/** Asigna o mueve a otra obra: la obra anterior se cierra el día previo (ver asignar_empleado). */
+export const asignarObra = async (id: string, _p: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> => {
+  const admin = await requireAdmin();
+  const r = validarObraDeEmpleado(fd, hoyBogota());
+  if (!r.ok) return { errores: r.errores, valores: valoresDe(fd) };
+  const { proyecto_id, desde, rol } = r.datos;
+  const estado = await guardar(fd, () => asignarEmpleado(proyecto_id, { empleado_id: id, desde, rol }, admin.id), 'Obra asignada.');
+  if (estado.exito) {
+    await auditar({ actorId: admin.id, accion: 'asignar_empleado', tabla: 'asignaciones', registroId: proyecto_id, datos: { empleado_id: id, desde, rol } });
+    refrescar(id);
+    revalidatePath(`/admin/proyectos/${proyecto_id}`);
+  }
+  return estado;
+};
+
+export const terminarObra = async (id: string, asignacionId: string, _p: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> => {
+  const admin = await requireAdmin();
+  const hasta = String(fd.get('hasta') ?? '');
+  if (!esFechaValida(hasta)) return { errores: { hasta: 'Fecha inválida.' } };
+  const proyectoId = await obraDeAsignacion(id, asignacionId);
+  if (!proyectoId) return { error: 'La asignación no existe.' };
+  const estado = await guardar(fd, async () => {
+    await terminarAsignacion(proyectoId, asignacionId, hasta);
+  }, 'Asignación terminada.');
+  if (estado.exito) {
+    await auditar({ actorId: admin.id, accion: 'terminar_asignacion', tabla: 'asignaciones', registroId: proyectoId, datos: { asignacion: asignacionId, hasta } });
+    refrescar(id);
+    revalidatePath(`/admin/proyectos/${proyectoId}`);
+  }
+  return estado;
+};
+
+export const cancelarObra = async (id: string, asignacionId: string): Promise<void> => {
+  const admin = await requireAdmin();
+  const proyectoId = await obraDeAsignacion(id, asignacionId);
+  if (!proyectoId) return;
+  try {
+    if (!(await cancelarAsignacion(proyectoId, asignacionId, hoyBogota()))) return;
+  } catch (e) {
+    // Ya empezó (carrera o pestaña vieja): no hay nada que cancelar; la ficha se refresca.
+    if (e instanceof ErrorBd) return refrescar(id);
+    throw e;
+  }
+  await auditar({ actorId: admin.id, accion: 'cancelar_asignacion', tabla: 'asignaciones', registroId: asignacionId });
+  refrescar(id);
+  revalidatePath(`/admin/proyectos/${proyectoId}`);
 };
 
 export const reactivar = async (id: string): Promise<void> => {

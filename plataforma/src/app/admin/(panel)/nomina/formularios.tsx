@@ -123,12 +123,21 @@ export const FormAdelantos = ({ reglas }: { reglas: ReglasAdelantos }) => {
   return (
     <form action={accion} className="flex flex-col gap-3">
       <label className="flex items-center gap-2 text-sm text-neutral-700">
-        <input type="checkbox" name="habilitados" defaultChecked={reglas.habilitados} /> Los empleados pueden pedir adelantos desde Somos
+        <input type="checkbox" name="habilitados" defaultChecked={reglas.habilitados} /> Los empleados pueden pedir préstamos desde Somos
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <CampoTexto etiqueta="Monto máximo por adelanto" name="maximo" inputMode="numeric" defaultValue={reglas.maximo === null ? '' : String(reglas.maximo)} ayuda="Vacío = sin tope (tú decides al aprobar)" />
-        <CampoTexto etiqueta="Adelantos a la vez por persona" name="max_activos" inputMode="numeric" defaultValue={String(reglas.max_activos)} ayuda="En revisión o con saldo por descontar" required />
+        <CampoTexto
+          etiqueta="Tope: % del salario base de la catorcena"
+          name="porcentaje"
+          inputMode="decimal"
+          defaultValue={reglas.porcentaje === null ? '' : String(reglas.porcentaje)}
+          ayuda="Ej. 18. Salario base = tarifa diaria × días. Vacío = sin tope por %"
+        />
+        <CampoTexto etiqueta="Días laborales de una catorcena" name="dias_catorcena" inputMode="numeric" defaultValue={String(reglas.dias_catorcena)} ayuda="Lunes a sábado de dos semanas: 12" required />
+        <CampoTexto etiqueta="Monto máximo por préstamo (opcional)" name="maximo" inputMode="numeric" defaultValue={reglas.maximo === null ? '' : String(reglas.maximo)} ayuda="Tope en pesos además del %. Vacío = sin tope en pesos" />
+        <CampoTexto etiqueta="Préstamos a la vez por persona" name="max_activos" inputMode="numeric" defaultValue={String(reglas.max_activos)} ayuda="En revisión o con saldo por descontar" required />
       </div>
+      <p className="text-xs text-neutral-500">El empleado ve en Somos → Pagos cuánto tiene disponible: el % del salario base menos lo que ya debe o tiene pedido. Lo apruebas en Solicitudes y se descuenta completo en la siguiente nómina.</p>
       <div><BotonPrimario>Guardar reglas</BotonPrimario></div>
       <Mensaje e={estado} />
     </form>

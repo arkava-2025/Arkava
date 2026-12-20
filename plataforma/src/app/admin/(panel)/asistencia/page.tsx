@@ -3,7 +3,7 @@ import { Etiqueta, Seccion } from '@/components/panel/ui';
 import { armarJornadas } from '@/lib/asistencia/jornadas';
 import { ETIQUETA_LLEGADA, horaBogota } from '@/lib/asistencia/llegada';
 import { asistenciaDelDia } from '@/lib/asistencia/por-obra';
-import { esperadosDelDia, marcacionesDelDia, marcacionesEnRevision, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
+import { esperadosDelDia, marcacionesDelDia, marcacionesEnRevision, motivoRevision, urlsFirmadas, type MarcacionAdmin } from '@/lib/db/asistencia';
 import { esFechaValida, formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireAdmin } from '@/lib/guardias';
 import { BotonesRevision, Foto } from './revision';
@@ -19,7 +19,7 @@ const Celda = ({ m, urls }: { m: MarcacionAdmin | null; urls: Record<string, str
       <span className="tabular-nums">{horaBogota(m.hora)}</span>
       {m.estado === 'en_revision' ? (
         <>
-          <Etiqueta color="ambar">Sin internet · en revisión</Etiqueta>
+          <Etiqueta color="ambar">{motivoRevision(m)} · en revisión</Etiqueta>
           <BotonesRevision id={m.id} />
         </>
       ) : null}
@@ -41,7 +41,9 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
     return (
       <div className="max-w-5xl">
         <h1 className="text-2xl font-semibold text-tinta">Marcaciones en revisión</h1>
-        <p className="mt-1 text-sm text-neutral-500">Hechas sin internet, de todas las fechas. Revisa la foto y aprueba o rechaza.</p>
+        <p className="mt-1 text-sm text-neutral-500">
+          Hechas sin internet o en una obra donde el empleado no estaba asignado, de todas las fechas. Revisa la foto y aprueba o rechaza.
+        </p>
         <a href="/asistencia" className="mt-2 inline-block text-sm text-marca underline">Ver la asistencia de hoy</a>
         <div className="mt-5 flex flex-col gap-5">
           {pendientes.length === 0 ? <p className="text-sm text-neutral-500">No hay marcaciones pendientes de revisión.</p> : null}
@@ -57,6 +59,7 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
                       <span className="text-neutral-500">
                         {m.tipo === 'entrada' ? 'Entrada' : 'Salida'} {horaBogota(m.hora)} · {m.obra}
                       </span>
+                      <Etiqueta color="ambar">{motivoRevision(m)}</Etiqueta>
                       <BotonesRevision id={m.id} />
                     </li>
                   ))}
@@ -158,7 +161,7 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
             descripcion={
               opcional
                 ? 'Domingo o festivo: venir es opcional, no es falta.'
-                : 'Empleados activos que no marcaron en ninguna obra este día. Los que tienen permiso aprobado van aparte.'
+                : 'Empleados asignados a una obra este día que no marcaron en ninguna. Los que tienen permiso aprobado van aparte.'
             }
           >
             {noAsistieron.length > 0 ? (
@@ -167,6 +170,7 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
                   <thead className="text-xs uppercase tracking-wide text-neutral-500">
                     <tr>
                       <th className="py-2 pr-4 font-medium">Empleado</th>
+                      <th className="py-2 pr-4 font-medium">Obra asignada</th>
                       <th className="py-2 font-medium">Estado</th>
                     </tr>
                   </thead>
@@ -176,6 +180,7 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
                         <td className="py-2 pr-4 font-medium">
                           <a href={`/empleados/${p.empleado_id}`} className="hover:underline">{p.nombre}</a>
                         </td>
+                        <td className="py-2 pr-4 text-neutral-600">{p.obra}</td>
                         <td className="py-2">{opcional ? <Etiqueta>Día opcional</Etiqueta> : <Etiqueta color="rojo">No marcó</Etiqueta>}</td>
                       </tr>
                     ))}

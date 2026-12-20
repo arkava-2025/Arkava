@@ -10,7 +10,7 @@ export default async function LayoutSomos({ children }: { children: ReactNode })
   const empleado = await requireEmpleado();
   const comoAdmin = await vistaAdmin();
   return (
-    <div className="min-h-dvh bg-white pb-20 sm:pb-8">
+    <div className="min-h-dvh bg-white pb-28 sm:pb-8">
       {comoAdmin ? (
         <div role="status" className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-amber-400 px-4 py-2 text-sm font-medium text-amber-950">
           <span>

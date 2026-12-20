@@ -12,11 +12,14 @@ import { abrirCamara, cerrarCamara, tomarFoto } from './camara';
 
 /**
  * Pantalla de la tablet de obra: tarjetas del equipo → PIN → foto → registro.
+ * Tarjetas: los asignados hoy a la obra (y quien ya marcó aquí). Los demás se
+ * buscan en "Soy de otra obra" y su marcación queda en revisión.
  * Sin internet: tarjeta → foto → cola local (sin PIN) que se envía al volver la red.
  */
 
 type Pantalla =
   | { tipo: 'lista' }
+  | { tipo: 'otra_obra' }
   | { tipo: 'marcar'; miembro: MiembroEquipo }
   | { tipo: 'enviando'; miembro: MiembroEquipo }
   | { tipo: 'resultado'; ok: boolean; titulo: string; detalle?: string };
@@ -92,6 +95,22 @@ const TecladoPin = ({ largo, alTocar, alBorrar, deshabilitado }: { largo: number
   </div>
 );
 
+const TarjetaMiembro = ({ miembro, alElegir }: { miembro: MiembroEquipo; alElegir: () => void }) => (
+  <button
+    type="button"
+    onClick={alElegir}
+    className="flex w-full flex-col items-center gap-3 rounded-3xl bg-white p-5 text-center shadow-sm ring-1 ring-neutral-200 active:bg-suave"
+  >
+    <span className="flex h-20 w-20 items-center justify-center rounded-full bg-marca text-3xl font-semibold text-white">{iniciales(miembro.nombre)}</span>
+    <span className="text-lg font-semibold leading-tight text-tinta">{miembro.nombre}</span>
+    <span className="text-sm text-neutral-500">
+      {miembro.rol === 'encargado' && miembro.asignado ? 'Encargado · ' : ''}
+      {miembro.asignado ? '' : 'De otra obra · '}
+      {estadoDia(miembro)}
+    </span>
+  </button>
+);
+
 export const Tablet = ({
   obra,
   proyectoId,
@@ -120,6 +139,7 @@ export const Tablet = ({
   const [pendientes, setPendientes] = useState(0);
   const [errorCamara, setErrorCamara] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
+  const [busquedaOtra, setBusquedaOtra] = useState('');
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
 
@@ -256,7 +276,11 @@ export const Tablet = ({
       setEquipo((eq) =>
         eq.map((m) =>
           m.id === miembro.id
-            ? { ...m, marcaciones: [...m.marcaciones, { tipo: r.datos.tipo as 'entrada' | 'salida', hora: new Date().toISOString(), estado: r.datos.estado }] }
+            ? {
+                ...m,
+                marcoAqui: true,
+                marcaciones: [...m.marcaciones, { tipo: r.datos.tipo as 'entrada' | 'salida', hora: new Date().toISOString(), estado: r.datos.estado }],
+              }
             : m,
         ),
       );
@@ -264,7 +288,7 @@ export const Tablet = ({
         tipo: 'resultado',
         ok: true,
         titulo: `${tipo} ${r.datos.hora}`,
-        detalle: [miembro.nombre, r.datos.llegada].filter(Boolean).join(' · '),
+        detalle: [miembro.nombre, miembro.asignado ? r.datos.llegada : 'Queda en revisión: no estás asignado a esta obra'].filter(Boolean).join(' · '),
       });
       return;
     }
@@ -284,10 +308,24 @@ export const Tablet = ({
     if (nuevo.length === 4) void marcar(pantalla.miembro, nuevo);
   };
 
+  const deLaObra = useMemo(() => equipo.filter((m) => m.asignado || m.marcoAqui), [equipo]);
+
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    return q ? equipo.filter((m) => m.nombre.toLowerCase().includes(q)) : equipo;
-  }, [equipo, busqueda]);
+    return q ? deLaObra.filter((m) => m.nombre.toLowerCase().includes(q)) : deLaObra;
+  }, [deLaObra, busqueda]);
+
+  // De otra obra solo se muestran resultados al escribir: no se lista a toda la empresa.
+  const deOtraObra = useMemo(() => {
+    const q = busquedaOtra.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return equipo.filter((m) => !m.asignado && !m.marcoAqui && m.nombre.toLowerCase().includes(q)).slice(0, 12);
+  }, [equipo, busquedaOtra]);
+
+  const abrirOtraObra = () => {
+    setBusquedaOtra('');
+    setPantalla({ tipo: 'otra_obra' });
+  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-white">
@@ -334,7 +372,7 @@ export const Tablet = ({
 
       {pantalla.tipo === 'lista' ? (
         <main className="flex-1 p-6">
-          {equipo.length > 12 ? (
+          {deLaObra.length > 12 ? (
             <input
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
@@ -343,7 +381,7 @@ export const Tablet = ({
               className="mb-5 w-full rounded-2xl border border-neutral-300 bg-white px-5 py-4 text-xl outline-none focus:border-marca"
             />
           ) : null}
-          {equipo.length === 0 ? (
+          {deLaObra.length === 0 ? (
             <p className="mt-20 text-center text-xl text-neutral-600">No hay nadie asignado hoy a esta obra. Pide a administración que asigne el equipo.</p>
           ) : (
             <>
@@ -351,24 +389,51 @@ export const Tablet = ({
               <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                 {visibles.map((m) => (
                   <li key={m.id}>
-                    <button
-                      type="button"
-                      onClick={() => elegir(m)}
-                      className="flex w-full flex-col items-center gap-3 rounded-3xl bg-white p-5 text-center shadow-sm ring-1 ring-neutral-200 active:bg-suave"
-                    >
-                      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-marca text-3xl font-semibold text-white">
-                        {iniciales(m.nombre)}
-                      </span>
-                      <span className="text-lg font-semibold leading-tight text-tinta">{m.nombre}</span>
-                      <span className="text-sm text-neutral-500">
-                        {m.rol === 'encargado' ? 'Encargado · ' : ''}
-                        {estadoDia(m)}
-                      </span>
-                    </button>
+                    <TarjetaMiembro miembro={m} alElegir={() => elegir(m)} />
                   </li>
                 ))}
               </ul>
             </>
+          )}
+          <div className="mt-8 flex justify-center">
+            <button type="button" onClick={abrirOtraObra} className="rounded-2xl px-6 py-4 text-lg font-medium text-marca ring-1 ring-marca/40 active:bg-suave">
+              ¿No apareces? Soy de otra obra
+            </button>
+          </div>
+        </main>
+      ) : null}
+
+      {pantalla.tipo === 'otra_obra' ? (
+        <main className="flex-1 p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-semibold text-tinta">Soy de otra obra</h2>
+              <p className="text-lg text-neutral-600">No estás asignado a esta obra hoy: tu marcación queda en revisión para administración.</p>
+            </div>
+            <button type="button" onClick={() => setPantalla({ tipo: 'lista' })} className="text-lg text-neutral-600 underline">
+              Volver
+            </button>
+          </div>
+          <input
+            autoFocus
+            value={busquedaOtra}
+            onChange={(e) => setBusquedaOtra(e.target.value)}
+            placeholder="Escribe tu nombre"
+            aria-label="Buscar por nombre en otras obras"
+            className="mb-5 w-full rounded-2xl border border-neutral-300 bg-white px-5 py-4 text-xl outline-none focus:border-marca"
+          />
+          {busquedaOtra.trim().length < 2 ? (
+            <p className="text-center text-lg text-neutral-500">Escribe al menos 2 letras de tu nombre o apellido.</p>
+          ) : deOtraObra.length === 0 ? (
+            <p className="text-center text-lg text-neutral-500">No encontramos a nadie con ese nombre.</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {deOtraObra.map((m) => (
+                <li key={m.id}>
+                  <TarjetaMiembro miembro={m} alElegir={() => elegir(m)} />
+                </li>
+              ))}
+            </ul>
           )}
         </main>
       ) : null}

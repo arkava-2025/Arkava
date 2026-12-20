@@ -93,6 +93,11 @@ describe('evaluarDia — día laboral', () => {
     expect(motivos(c)).toEqual(['ausencia']);
   });
 
+  it('sin obra asignada ese día: no marcar no es ausencia', () => {
+    const c = { entrada: undefined, salida: undefined, sinObra: true };
+    expect(ev(c)).toMatchObject({ movimientos: [], novedades: [], llamados: [] });
+  });
+
   it('con permiso de día: ausente sin consecuencias', () => {
     const c = { entrada: undefined, salida: undefined, permisos: [{ tipo: 'dias' as const }] };
     expect(ev(c)).toMatchObject({ movimientos: [], novedades: [], llamados: [] });

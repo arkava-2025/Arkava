@@ -66,7 +66,7 @@ export const cancelar = async (clase: 'permiso' | 'incapacidad' | 'adelanto' | '
   if (!['permiso', 'incapacidad', 'adelanto', 'canje'].includes(clase) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { error: 'Solicitud inválida.' };
   const r =
     clase === 'adelanto' ? await cancelarAdelanto(id, empleado.id) : clase === 'canje' ? await cancelarCanje(id, empleado.id) : await cancelarSolicitud(clase, id, empleado.id);
-  revalidatePath(clase === 'canje' ? '/somos/puntos' : '/somos/solicitudes');
+  revalidatePath(clase === 'canje' ? '/somos/puntos' : clase === 'adelanto' ? '/somos/pagos' : '/somos/solicitudes');
   if (r.error) return { error: r.error };
   await auditar({ actorId: empleado.id, accion: 'cancelar_solicitud', tabla: { permiso: 'permisos', incapacidad: 'incapacidades', adelanto: 'prestamos', canje: 'canjes' }[clase], registroId: id, datos: { portal: 'somos' } }).catch(() => {});
   return {};
@@ -86,8 +86,8 @@ export const pedirAdelantoAccion = async (_p: EstadoSolicitud, fd: FormData): Pr
   const r = await pedirAdelanto(empleado.id, monto!, motivo, hoyBogota());
   if (r.error || !r.data) return { error: r.error ?? 'No se pudo enviar.', enviados: n };
   await auditar({ actorId: empleado.id, accion: 'pedir_adelanto', tabla: 'prestamos', registroId: r.data, datos: { portal: 'somos', monto } }).catch(() => {});
-  revalidatePath('/somos/solicitudes');
-  return { exito: 'Listo, tu adelanto quedó en revisión. Si lo aprueban, se descuenta en la siguiente nómina.', enviados: (n ?? 0) + 1 };
+  revalidatePath('/somos/pagos');
+  return { exito: 'Listo, tu préstamo quedó en revisión. Si lo aprueban, se descuenta completo en tu siguiente pago.', enviados: (n ?? 0) + 1 };
 };
 
 /** Canjea todo el saldo por un bono en dinero; los puntos quedan reservados hasta que admin responda. */

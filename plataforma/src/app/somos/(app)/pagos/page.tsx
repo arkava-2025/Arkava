@@ -1,25 +1,48 @@
 import type { Metadata } from 'next';
 import { Tarjeta } from '@/components/somos/piezas';
 import { saldosRetenidos } from '@/lib/db/nomina-cargos';
-import { listarPrestamos } from '@/lib/db/prestamos';
+import { cupoPrestamo, leerReglasAdelantos, listarPrestamos, type PrestamoFila } from '@/lib/db/prestamos';
 import { colillasEmpleado } from '@/lib/db/somos';
 import { formatoCOP } from '@/lib/dinero';
-import { formatoFecha } from '@/lib/fechas';
+import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
 import { TIPO_PRESTAMO } from '@/lib/nomina/etiquetas';
+import { BotonCancelar, FormAdelanto } from '../solicitudes/formularios';
+
+const ESTADO_PRESTAMO_SOMOS = (p: PrestamoFila) =>
+  p.estado === 'activo'
+    ? p.saldo > 0
+      ? { texto: 'Por descontar', clase: 'bg-amber-50 text-amber-800' }
+      : { texto: 'Pagado', clase: 'bg-emerald-50 text-emerald-800' }
+    : p.estado === 'solicitado'
+      ? { texto: 'En revisión', clase: 'bg-amber-50 text-amber-800' }
+      : p.estado === 'rechazado'
+        ? { texto: 'No aprobado', clase: 'bg-red-50 text-red-700' }
+        : { texto: 'Cancelado', clase: 'bg-neutral-100 text-neutral-500' };
 
 export const metadata: Metadata = { title: 'Mis pagos — Somos Arkava' };
 
 export default async function MisPagos() {
   const empleado = await requireEmpleado();
-  const [colillas, prestamos, retenidos] = await Promise.all([colillasEmpleado(empleado.id), listarPrestamos({ empleadoId: empleado.id, estados: ['activo'] }), saldosRetenidos(empleado.id)]);
-  const deudas = prestamos.filter((p) => p.saldo > 0);
+  const hoy = hoyBogota();
+  const [colillas, prestamos, retenidos, reglas] = await Promise.all([
+    colillasEmpleado(empleado.id),
+    listarPrestamos({ empleadoId: empleado.id, estados: ['solicitado', 'activo', 'rechazado', 'cancelado'] }),
+    saldosRetenidos(empleado.id),
+    leerReglasAdelantos(),
+  ]);
+  const cupo = await cupoPrestamo(empleado.id, hoy, reglas, prestamos);
+  // Lo pendiente primero; de lo ya resuelto, solo los últimos.
+  const misPrestamos = [
+    ...prestamos.filter((p) => p.estado === 'solicitado' || (p.estado === 'activo' && p.saldo > 0)),
+    ...prestamos.filter((p) => !(p.estado === 'solicitado' || (p.estado === 'activo' && p.saldo > 0))).slice(0, 5),
+  ];
   const conRetenido = retenidos.filter((r) => r.saldo > 0);
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-tinta">Mis pagos</h1>
-        <p className="mt-1 text-sm text-neutral-600">Tus colillas de nómina y lo que tienes por descontar o por recibir.</p>
+        <p className="mt-1 text-sm text-neutral-600">Tus colillas, tus préstamos y lo que tienes por descontar o por recibir.</p>
       </div>
 
       <Tarjeta titulo="Colillas">
@@ -47,28 +70,54 @@ export default async function MisPagos() {
         )}
       </Tarjeta>
 
-      <Tarjeta titulo="Préstamos y adelantos">
-        {deudas.length === 0 ? (
-          <p className="text-sm text-neutral-500">No tienes nada por descontar.</p>
+      <Tarjeta titulo="Préstamos">
+        {reglas.habilitados ? (
+          <div className="mb-4 rounded-xl bg-gradient-to-br from-marca to-marca-claro p-4 text-white">
+            {cupo.disponible === null ? (
+              <p className="text-sm">{cupo.base === null ? 'No tienes salario por día registrado: pide tu préstamo a administración.' : 'Puedes pedir un préstamo; administración decide el monto al aprobarlo.'}</p>
+            ) : (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-white/80">Disponible para pedir</p>
+                <p className="mt-1 text-3xl font-extrabold tabular-nums">{formatoCOP(cupo.disponible)}</p>
+                <p className="mt-1 text-xs text-white/85">
+                  {cupo.porcentaje} % de tu salario base de la catorcena ({formatoCOP(cupo.base ?? 0)})
+                  {cupo.deuda ? `, menos ${formatoCOP(cupo.deuda)} que ya debes o pediste` : ''}. Se descuenta completo en tu siguiente pago.
+                </p>
+              </>
+            )}
+          </div>
+        ) : null}
+        {reglas.habilitados && (cupo.disponible === null ? cupo.base !== null : cupo.disponible > 0) ? (
+          <details className="mb-4 rounded-xl border border-neutral-200 p-3" open={misPrestamos.length === 0}>
+            <summary className="cursor-pointer text-base font-semibold text-tinta">Pedir un préstamo</summary>
+            <div className="mt-3">
+              <FormAdelanto maximo={cupo.disponible ?? reglas.maximo} />
+            </div>
+          </details>
+        ) : null}
+        {misPrestamos.length === 0 ? (
+          <p className="text-sm text-neutral-500">No tienes préstamos ni nada por descontar.</p>
         ) : (
           <ul className="divide-y divide-neutral-100">
-            {deudas.map((p) => (
-              <li key={p.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
-                <span>
-                  <span className="font-medium text-tinta">
-                    {TIPO_PRESTAMO[p.tipo]} · {p.motivo}
-                  </span>
-                  <span className="block text-xs text-neutral-500">
-                    De {formatoCOP(p.monto)}
-                    {p.cuota ? ` · cuota de ${formatoCOP(p.cuota)} por nómina` : ' · se descuenta en la siguiente nómina'}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-semibold tabular-nums text-tinta">{formatoCOP(p.saldo)}</span>
-                  <span className="block text-xs text-neutral-500">por descontar</span>
-                </span>
-              </li>
-            ))}
+            {misPrestamos.map((p) => {
+              const e = ESTADO_PRESTAMO_SOMOS(p);
+              return (
+                <li key={p.id} className="py-3 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-medium text-tinta">
+                      {TIPO_PRESTAMO[p.tipo]} de {formatoCOP(p.monto)}
+                    </p>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${e.clase}`}>{e.texto}</span>
+                  </div>
+                  <p className="text-xs text-neutral-500">
+                    {formatoFecha(hoyBogota(new Date(p.creado_en)))} · {p.motivo}
+                    {p.estado === 'activo' && p.saldo > 0 ? ` · faltan ${formatoCOP(p.saldo)}${p.cuota ? ` (cuota de ${formatoCOP(p.cuota)} por nómina)` : ''}` : ''}
+                  </p>
+                  {p.comentario_admin ? <p className="mt-1 rounded-lg bg-neutral-50 px-2 py-1 text-xs text-neutral-700">Administración: {p.comentario_admin}</p> : null}
+                  {p.estado === 'solicitado' && p.origen === 'somos' ? <BotonCancelar clase="adelanto" id={p.id} /> : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Tarjeta>

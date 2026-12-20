@@ -19,6 +19,7 @@ const ESTILO: Record<EstadoCelda, { clase: string; texto: string }> = {
   pendiente: { clase: 'text-neutral-400', texto: 'Hoy' },
   futuro: { clase: 'text-neutral-300', texto: '' },
   no_vinculado: { clase: 'text-neutral-300', texto: '—' },
+  sin_obra: { clase: 'text-neutral-400', texto: 'Sin obra' },
 };
 const DIA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
@@ -90,7 +91,7 @@ export default async function Semana({ searchParams }: { searchParams: Promise<{
         </table>
       </div>
       <p className="mt-3 text-xs text-neutral-500">
-        Cada casilla muestra la hora de entrada con su color (verde a tiempo, ámbar tarde, rojo muy tarde). Pasa el mouse para ver la obra y la salida. Domingos y festivos sin venir no son falta.
+        Cada casilla muestra la hora de entrada con su color (verde a tiempo, ámbar tarde, rojo muy tarde). Pasa el mouse para ver la obra y la salida. Domingos y festivos sin venir no son falta, ni los días sin obra asignada.
       </p>
     </div>
   );

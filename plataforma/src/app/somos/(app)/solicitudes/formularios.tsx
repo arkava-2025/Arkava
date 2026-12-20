@@ -189,15 +189,15 @@ export const FormAdelanto = ({ maximo }: { maximo: number | null }) => {
   const e = estado.errores;
   return (
     <form key={estado.enviados ?? 0} onSubmit={enviarSinReiniciar(accion)} className="flex flex-col gap-3">
-      <Campo etiqueta={maximo === null ? '¿Cuánto necesitas?' : `¿Cuánto necesitas? (máximo ${formatoCOP(maximo)})`} error={e?.monto}>
+      <Campo etiqueta={maximo === null ? '¿Cuánto necesitas?' : `¿Cuánto necesitas? (hasta ${formatoCOP(maximo)})`} error={e?.monto}>
         <input name="monto" inputMode="numeric" required className={campo} placeholder="Ej. 200.000" />
       </Campo>
       <Campo etiqueta="¿Para qué es?" error={e?.motivo}>
         <textarea name="motivo" rows={2} maxLength={200} required className={campo} placeholder="Ej. mercado, transporte" />
       </Campo>
-      <p className="text-xs text-neutral-500">No tiene intereses. Se descuenta completo en la siguiente nómina.</p>
+      <p className="text-xs text-neutral-500">No tiene intereses. Administración lo revisa y, si lo aprueba, se descuenta completo en tu siguiente pago.</p>
       <Resultado e={estado} />
-      <Enviar texto="Pedir adelanto" ocupado={ocupado} />
+      <Enviar texto="Pedir préstamo" ocupado={ocupado} />
     </form>
   );
 };

@@ -164,3 +164,27 @@ export const validarAsignacion = (fd: FormData, hoy: string): Resultado<DatosAsi
   if (!rol) errores.rol = 'Elige el rol.';
   return resultado(errores, () => ({ empleado_id, desde, rol: rol as RolAsignacion }));
 };
+
+export interface DatosObraDeEmpleado {
+  proyecto_id: string;
+  desde: string;
+  rol: RolAsignacion;
+}
+
+/**
+ * Obra para un empleado (desde su ficha o al crearlo). Con `opcional`, sin obra
+ * elegida devuelve null: el empleado queda sin asignar.
+ */
+export function validarObraDeEmpleado(fd: FormData, hoy: string): Resultado<DatosObraDeEmpleado>;
+export function validarObraDeEmpleado(fd: FormData, hoy: string, opcional: true): Resultado<DatosObraDeEmpleado | null>;
+export function validarObraDeEmpleado(fd: FormData, hoy: string, opcional = false): Resultado<DatosObraDeEmpleado | null> {
+  const errores: Record<string, string> = {};
+  const proyecto_id = texto(fd, 'proyecto_id');
+  if (!proyecto_id && opcional) return { ok: true, datos: null };
+  if (!UUID.test(proyecto_id)) errores.proyecto_id = 'Elige una obra.';
+  const desde = texto(fd, 'desde_obra') || hoy;
+  if (!esFechaValida(desde)) errores.desde_obra = 'Fecha inválida.';
+  const rol = de(ROLES, texto(fd, 'rol') || 'trabajador');
+  if (!rol) errores.rol = 'Elige el rol.';
+  return resultado(errores, () => ({ proyecto_id, desde, rol: rol as RolAsignacion }));
+}

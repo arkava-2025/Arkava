@@ -122,12 +122,22 @@ export interface ReglasAdelantos {
   maximo: number | null;
   /** Cuántos adelantos puede tener a la vez (en revisión o con saldo). */
   max_activos: number;
+  /** Tope en % del salario base de la catorcena (tarifa diaria × días); null = sin tope por %. */
+  porcentaje: number | null;
+  /** Días laborales de una catorcena para el salario base. */
+  dias_catorcena: number;
 }
 
 export const leerReglasAdelantos = async (): Promise<ReglasAdelantos> => {
   const fila = revisar(await supabaseAdmin().from('parametros').select('valor').eq('clave', 'adelantos').maybeSingle()) as { valor: Partial<ReglasAdelantos> | null } | null;
   const v = fila?.valor ?? {};
-  return { habilitados: v.habilitados === true, maximo: typeof v.maximo === 'number' ? v.maximo : null, max_activos: typeof v.max_activos === 'number' ? v.max_activos : 1 };
+  return {
+    habilitados: v.habilitados === true,
+    maximo: typeof v.maximo === 'number' ? v.maximo : null,
+    max_activos: typeof v.max_activos === 'number' ? v.max_activos : 1,
+    porcentaje: typeof v.porcentaje === 'number' ? v.porcentaje : null,
+    dias_catorcena: typeof v.dias_catorcena === 'number' ? v.dias_catorcena : 12,
+  };
 };
 
 export const guardarReglasAdelantos = async (r: ReglasAdelantos): Promise<void> => {
@@ -144,3 +154,27 @@ export const cancelarAdelanto = (id: string, empleadoId: string) => rpc('cancela
 
 export const empleadoDePrestamo = async (id: string): Promise<string | null> =>
   (revisar(await supabaseAdmin().from('prestamos').select('empleado_id').eq('id', id).maybeSingle()) as { empleado_id: string } | null)?.empleado_id ?? null;
+
+export interface CupoPrestamo {
+  /** Salario base de la catorcena: tarifa diaria vigente × días. null si no tiene tarifa diaria. */
+  base: number | null;
+  porcentaje: number | null;
+  /** Lo que ya debe o tiene pedido (adelantos y préstamos, no arriendos). */
+  deuda: number;
+  /** Lo que puede pedir hoy (null = sin tope por porcentaje). */
+  disponible: number | null;
+}
+
+/** Cupo para pedir un préstamo desde Somos (la base de datos valida lo mismo con cupo_prestamo). */
+export const cupoPrestamo = async (empleadoId: string, hoy: string, reglas: ReglasAdelantos, prestamos: PrestamoFila[]): Promise<CupoPrestamo> => {
+  const tarifa = revisar(
+    await supabaseAdmin().from('tarifas').select('diaria').eq('empleado_id', empleadoId).lte('vigente_desde', hoy).order('vigente_desde', { ascending: false }).limit(1).maybeSingle(),
+  ) as { diaria: number | null } | null;
+  const base = tarifa?.diaria ? Number(tarifa.diaria) * reglas.dias_catorcena : null;
+  const deuda = prestamos
+    .filter((p) => p.tipo !== 'arriendo' && (p.estado === 'solicitado' || (p.estado === 'activo' && p.saldo > 0)))
+    .reduce((t, p) => t + (p.estado === 'solicitado' ? p.monto : p.saldo), 0);
+  const tope = reglas.porcentaje === null || base === null ? null : Math.round((base * reglas.porcentaje) / 100);
+  const conMaximo = tope === null ? null : reglas.maximo === null ? tope : Math.min(tope, reglas.maximo);
+  return { base, porcentaje: reglas.porcentaje, deuda, disponible: conMaximo === null ? null : Math.max(conMaximo - deuda, 0) };
+};

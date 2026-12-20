@@ -59,7 +59,7 @@ export default async function Parametros() {
         </Seccion>
       </div>
       <div className="mt-6">
-        <Seccion titulo="Adelantos desde Somos" descripcion="Reglas de la empresa (no legales). Cada adelanto lo aprueba admin en Solicitudes y se descuenta en la siguiente nómina.">
+        <Seccion titulo="Préstamos desde Somos" descripcion="Reglas de la empresa (no legales). Cada préstamo lo aprueba admin en Solicitudes y se descuenta completo en la siguiente nómina.">
           <FormAdelantos reglas={adelantos} />
         </Seccion>
       </div>

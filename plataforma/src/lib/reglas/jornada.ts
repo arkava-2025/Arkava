@@ -34,6 +34,8 @@ export interface EntradaDia {
   /** Horas 'HH:MM' de Bogotá de la entrada y la salida válidas. */
   entrada?: string;
   salida?: string;
+  /** Sin marcar y sin obra asignada ese día: no hay ausencia que reportar. */
+  sinObra?: boolean;
 }
 
 export interface ReglasPuntos {
@@ -79,7 +81,7 @@ export const evaluarDia = (e: EntradaDia, r: ReglasPuntos): ResultadoDia => {
   const horario = horarioDelDia(e);
 
   if (!e.entrada) {
-    if (!opcional && !e.permisos.some((p) => p.tipo === 'dias')) {
+    if (!e.sinObra && !opcional && !e.permisos.some((p) => p.tipo === 'dias')) {
       resultado.novedades.push({ tipo: 'ausencia', descripcion: 'Asignado a la obra y sin marcación este día.' });
       resultado.llamados.push({ motivo: 'ausencia', descripcion: 'No se presentó a trabajar sin permiso registrado.' });
     }

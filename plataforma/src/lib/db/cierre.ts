@@ -60,13 +60,19 @@ const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): P
   let qPerm = db.from('permisos').select('empleado_id, tipo, fecha_inicio, fecha_fin, hora').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde);
   // Una incapacidad aprobada cuenta como permiso de día completo.
   let qInc = db.from('incapacidades').select('empleado_id, fecha_inicio, fecha_fin').eq('estado', 'aprobada').lte('fecha_inicio', hasta).gte('fecha_fin', desde);
+  const asignaciones = () => {
+    let q = db.from('asignaciones').select('id, empleado_id, proyecto_id, desde, hasta').lte('desde', hasta).or(`hasta.is.null,hasta.gte.${desde}`);
+    if (empleadoId) q = q.eq('empleado_id', empleadoId);
+    return q.order('id');
+  };
   if (empleadoId) {
     qEsp = qEsp.eq('empleado_id', empleadoId);
     qPerm = qPerm.eq('empleado_id', empleadoId);
     qInc = qInc.eq('empleado_id', empleadoId);
   }
-  const [emps, marc, festivos, especiales, permisos, incapacidades, obras, arranque] = await Promise.all([
+  const [emps, asig, marc, festivos, especiales, permisos, incapacidades, obras, arranque] = await Promise.all([
     todas<DatosCierre['empleados'][number]>((a, b) => empleados().range(a, b)),
+    todas<DatosCierre['asignaciones'][number]>((a, b) => asignaciones().range(a, b)),
     todas<DatosCierre['marcaciones'][number]>((a, b) => marcaciones().range(a, b)),
     db.from('festivos').select('fecha').gte('fecha', desde).lte('fecha', hasta),
     qEsp,
@@ -81,6 +87,7 @@ const cargarDatos = async (desde: string, hasta: string, empleadoId?: string): P
   }
   return {
     empleados: emps,
+    asignaciones: asig,
     marcaciones: marc,
     festivos: (revisar(festivos) as { fecha: string }[]).map((f) => f.fecha),
     especiales: (revisar(especiales) as DatosCierre['especiales']).map((h) => ({

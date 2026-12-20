@@ -572,11 +572,15 @@ describe('ajustes de asignaciones (revisión F1b)', () => {
   });
 });
 
+const asignarDesde = (e: string, p: string, desde = '2027-01-01', hasta: string | null = null) =>
+  db.query(`insert into asignaciones (empleado_id, proyecto_id, desde, hasta) values ($1, $2, $3, $4)`, [e, p, desde, hasta]);
+
 describe('marcaciones (F2a)', () => {
   const contexto = async () => {
     const e = await crearEmpleado();
     const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
     const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('Tablet 01', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p);
     return { e, p, d };
   };
 
@@ -623,6 +627,27 @@ describe('marcaciones (F2a)', () => {
     await db.query(`update marcaciones set estado = 'rechazada' where id = $1`, [uuid(1)]);
     expect((await marcar(c, uuid(2), '2027-02-01T12:05:00Z')).rows[0].tipo).toBe('entrada');
   });
+
+  it('en una obra donde no está asignado ese día queda en revisión y marcada fuera de obra', async () => {
+    const c = await contexto();
+    const otra = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('B', 'residencial') returning id`)).rows[0].id;
+    const r = await marcar({ ...c, p: otra }, uuid(1), '2027-02-01T11:58:00Z');
+    expect(r.rows[0]).toMatchObject({ tipo: 'entrada', estado: 'en_revision' });
+    const { rows } = await db.query(`select fuera_de_obra from marcaciones where id = $1`, [uuid(1)]);
+    expect(rows[0]).toEqual({ fuera_de_obra: true });
+  });
+
+  it('la asignación se mira en la fecha de la marcación: antes o después de la vigencia queda en revisión', async () => {
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p, '2027-02-02', '2027-02-02');
+    const estados = [];
+    for (const [n, hora] of [[1, '2027-02-01T12:00:00Z'], [2, '2027-02-02T12:00:00Z'], [3, '2027-02-03T12:00:00Z']] as const) {
+      estados.push((await marcar({ e, p, d }, uuid(n), hora)).rows[0].estado);
+    }
+    expect(estados).toEqual(['en_revision', 'valida', 'en_revision']);
+  });
 });
 
 describe('marcaciones en orden cronológico (revisión F2a)', () => {
@@ -630,6 +655,7 @@ describe('marcaciones en orden cronológico (revisión F2a)', () => {
     const e = await crearEmpleado();
     const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
     const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p);
     const marcar = (id: string, ahora: string, offline: boolean, horaDispositivo: string) =>
       db.query<{ tipo: string }>(`select * from registrar_marcacion($1, $2, $3, $4, $5, $6, 'x.jpg', $7)`, [id, e, p, d, horaDispositivo, offline, ahora]);
     // 17:00 en línea llega primero; la de las 7:00 (sin conexión) llega después.
@@ -742,6 +768,7 @@ describe('revisión y medición (F2c)', () => {
     const e = await crearEmpleado();
     const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
     const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p);
     return { admin, e, p, d };
   };
 
@@ -1583,5 +1610,43 @@ describe('canje de puntos (V2d)', () => {
 
   it('la liquidación de puntos es un concepto de nómina', async () => {
     expect((await db.query(`select clase::text from nomina_conceptos where codigo = 'liquidacion_puntos'`)).rows[0]).toEqual({ clase: 'devengo' });
+  });
+});
+
+describe('préstamos desde Somos con tope por porcentaje', () => {
+  const base = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    await db.query(`insert into tarifas (empleado_id, vigente_desde, diaria) values ($1, '2027-01-01', 95000)`, [e]);
+    await db.query(`update parametros set valor = '{"habilitados": true, "maximo": null, "max_activos": 2, "porcentaje": 18, "dias_catorcena": 12}' where clave = 'adelantos'`);
+    return { admin, e };
+  };
+  const cupo = async (e: string) => Number((await db.query<{ c: string }>(`select cupo_prestamo($1, '2027-02-03')::text as c`, [e])).rows[0].c);
+  const pedir = (e: string, monto: number) => db.query<{ id: string }>(`select pedir_adelanto($1, $2, 'Mercado', '2027-02-03') as id`, [e, monto]);
+
+  it('el cupo es el % del salario base de la catorcena menos lo que debe o tiene pedido', async () => {
+    const b = await base();
+    // 95.000 × 12 días × 18 % = 205.200
+    expect(await cupo(b.e)).toBe(205200);
+    await expect(pedir(b.e, 205201)).rejects.toThrow(/hasta \$205\.200/);
+    await pedir(b.e, 100000);
+    expect(await cupo(b.e)).toBe(105200);
+    // Un préstamo de admin con saldo también cuenta; un arriendo no.
+    await db.query(`insert into prestamos (empleado_id, tipo, monto, cobrar_desde, motivo, estado) values ($1, 'prestamo', 5200, '2027-02-01', 'x', 'activo'), ($1, 'arriendo', 400000, '2027-02-01', 'y', 'activo')`, [b.e]);
+    expect(await cupo(b.e)).toBe(100000);
+  });
+
+  it('sin tarifa diaria no se puede pedir con tope por porcentaje; sin porcentaje no hay cupo', async () => {
+    const b = await base();
+    const otro = await crearEmpleado('2');
+    await expect(pedir(otro, 1000)).rejects.toThrow(/salario base/);
+    await db.query(`update parametros set valor = valor - 'porcentaje' where clave = 'adelantos'`);
+    expect((await pedir(otro, 1000)).rows[0].id).toBeTruthy();
+    expect(await cupo(b.e)).toBe(0);
+  });
+
+  it('el 18 % y los días por defecto quedan sembrados (apagado)', async () => {
+    const { rows } = await db.query<{ v: { habilitados: boolean; porcentaje: number; dias_catorcena: number } }>(`select valor as v from parametros where clave = 'adelantos'`);
+    expect([rows[0].v.habilitados, rows[0].v.porcentaje, rows[0].v.dias_catorcena]).toEqual([false, 18, 12]);
   });
 });

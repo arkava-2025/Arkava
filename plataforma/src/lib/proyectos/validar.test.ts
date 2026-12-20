@@ -3,6 +3,7 @@ import {
   validarActividad,
   validarAsignacion,
   validarHorarioProyecto,
+  validarObraDeEmpleado,
   validarProyecto,
   validarProyectoActividad,
   validarValoresActividad,
@@ -75,6 +76,19 @@ describe('validarAsignacion', () => {
     expect(validarAsignacion(fd({ empleado_id: UUID, desde: '2026-12-15', rol: 'trabajador' }), '2026-12-10').ok).toBe(true);
     expect(validarAsignacion(fd({ empleado_id: UUID, desde: '2026-02-31', rol: 'trabajador' }), '2026-12-10').ok).toBe(false);
     expect(validarAsignacion(fd({ empleado_id: UUID, desde: '2026-12-15', rol: 'jefe' }), '2026-12-10').ok).toBe(false);
+  });
+});
+
+describe('validarObraDeEmpleado', () => {
+  it('exige obra; sin fecha ni rol: hoy y trabajador', () => {
+    expect(validarObraDeEmpleado(fd({ proyecto_id: UUID }), '2026-12-10')).toEqual({ ok: true, datos: { proyecto_id: UUID, desde: '2026-12-10', rol: 'trabajador' } });
+    expect(validarObraDeEmpleado(fd({}), '2026-12-10').ok).toBe(false);
+    expect(validarObraDeEmpleado(fd({ proyecto_id: UUID, desde_obra: '2026-02-31' }), '2026-12-10').ok).toBe(false);
+  });
+
+  it('al crear el empleado la obra es opcional', () => {
+    expect(validarObraDeEmpleado(fd({ desde_obra: '2026-12-10' }), '2026-12-10', true)).toEqual({ ok: true, datos: null });
+    expect(validarObraDeEmpleado(fd({ proyecto_id: 'x' }), '2026-12-10', true).ok).toBe(false);
   });
 });
 

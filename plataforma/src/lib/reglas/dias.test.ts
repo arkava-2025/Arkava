@@ -5,6 +5,7 @@ const OBRA = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: 
 
 const datos = (cambios: Partial<DatosCierre> = {}): DatosCierre => ({
   empleados: [{ id: 'e1', fecha_ingreso: '2027-02-01', fecha_retiro: null }],
+  asignaciones: [{ empleado_id: 'e1', proyecto_id: 'p1', desde: '2027-02-01', hasta: null }],
   marcaciones: [
     { empleado_id: 'e1', proyecto_id: 'p1', fecha: '2027-02-02', tipo: 'entrada', hora: '2027-02-02T12:05:00Z', estado: 'valida' },
     { empleado_id: 'e1', proyecto_id: 'p1', fecha: '2027-02-02', tipo: 'salida', hora: '2027-02-02T21:31:00Z', estado: 'valida' },
@@ -38,10 +39,25 @@ describe('armarDias', () => {
     expect(armarDias(['2027-02-02', '2027-02-03'], retirado).map((x) => x.fecha)).toEqual(['2027-02-02']);
   });
 
-  it('sin marcar en ninguna obra: día sin obra (ausencia)', () => {
+  it('sin marcar: la ausencia va a la obra asignada ese día', () => {
     const [dia] = armarDias(['2027-02-03'], datos());
-    expect(dia).toMatchObject({ empleado: 'e1', fecha: '2027-02-03', proyecto: null });
-    expect(dia.entrada.entrada).toBeUndefined();
+    expect(dia).toMatchObject({ empleado: 'e1', fecha: '2027-02-03', proyecto: 'p1' });
+    expect(dia.entrada).toMatchObject({ entrada: undefined, sinObra: false });
+  });
+
+  it('sin marcar y sin obra asignada ese día: se emite sin obra (no genera ausencia)', () => {
+    const d = datos({ asignaciones: [{ empleado_id: 'e1', proyecto_id: 'p1', desde: '2027-02-01', hasta: '2027-02-02' }] });
+    const [dia] = armarDias(['2027-02-03'], d);
+    expect(dia).toMatchObject({ proyecto: null, entrada: { sinObra: true } });
+  });
+
+  it('si marcó en otra obra (revisión aprobada), la obra del día es donde marcó', () => {
+    const d = datos({
+      obras: { p1: OBRA, p2: { ...OBRA, hora_entrada: '06:30' } },
+      marcaciones: [{ empleado_id: 'e1', proyecto_id: 'p2', fecha: '2027-02-03', tipo: 'entrada', hora: '2027-02-03T11:35:00Z', estado: 'valida' }],
+    });
+    const [dia] = armarDias(['2027-02-03'], d);
+    expect(dia).toMatchObject({ proyecto: 'p2', entrada: { sinObra: false, obra: { hora_entrada: '06:30' } } });
   });
 
   it('un día con marcaciones en revisión se deja quieto hasta que admin las revise', () => {

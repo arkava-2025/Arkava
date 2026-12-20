@@ -82,7 +82,7 @@ const lineas = async (periodo: string, i: number, concepto: string) => ((await c
 const recargar = async (id: string) => (await obtenerPeriodo(id)) as PeriodoNomina;
 
 // Reglas de la empresa que esta prueba enciende (en la base local).
-await guardarReglasAdelantos({ habilitados: true, maximo: 500_000, max_activos: 1 });
+await guardarReglasAdelantos({ habilitados: true, maximo: 500_000, max_activos: 1, porcentaje: null, dias_catorcena: 12 });
 await guardarReglasCanjes({ habilitados: true, ventanas: [{ desde: '12-01', hasta: '12-14' }], libre_en_tope: true, minimo: null });
 ok(await db.from('parametros_nomina').update({ seguridad_social_periodo: 60_000 }).neq('vigente_desde', '1900-01-01'), 'seguridad social');
 // En la siembra solo participan en avances los encargados (#1 y #16), que cobran por día: aquí cobran mixto para ejercitar el destajo.
