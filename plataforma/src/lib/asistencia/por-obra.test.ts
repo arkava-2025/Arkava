@@ -5,7 +5,7 @@ const obra = (id: string, nombre: string): ObraAsistencia => ({ id, nombre, hora
 const A = obra('a', 'Edificio Norte');
 const B = obra('b', 'Casa Envigado');
 const marca = (empleado_id: string, proyecto_id: string, estado = 'valida') => ({ id: `${empleado_id}-${proyecto_id}`, empleado_id, proyecto_id, estado });
-const esperado = (empleado_id: string, nombre: string, permiso: string | null = null) => ({ empleado_id, nombre, permiso });
+const esperado = (empleado_id: string, nombre: string, permiso: string | null = null) => ({ empleado_id, nombre, obra: 'Edificio Norte', permiso });
 
 describe('asistenciaDelDia', () => {
   it('cada obra con quienes llegaron a ella; sin obras vacías', () => {
@@ -16,9 +16,9 @@ describe('asistenciaDelDia', () => {
     ]);
   });
 
-  it('no asistieron: los esperados que no marcaron en ninguna obra; con permiso aparte', () => {
+  it('no asistieron: los asignados que no marcaron en ninguna obra, con su obra; con permiso aparte', () => {
     const d = asistenciaDelDia([marca('e1', 'b')], [A, B], [esperado('e1', 'Ana'), esperado('e3', 'Zoe'), esperado('e2', 'Carlos', 'Cita médica')]);
-    expect(d.noAsistieron).toEqual([{ empleado_id: 'e3', nombre: 'Zoe' }]);
+    expect(d.noAsistieron).toEqual([{ empleado_id: 'e3', nombre: 'Zoe', obra: 'Edificio Norte' }]);
     expect(d.conPermiso).toEqual([{ empleado_id: 'e2', nombre: 'Carlos', motivo: 'Cita médica' }]);
   });
 

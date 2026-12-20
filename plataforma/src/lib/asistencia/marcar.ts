@@ -35,7 +35,7 @@ export interface Registro {
 export interface DepsMarcacion {
   dispositivo: { id: string; proyecto_id: string | null } | null;
   proyecto: { hora_entrada: string; corte_puntos_min: number; corte_tarde_min: number; corte_grave_min: number } | null;
-  /** Cualquier empleado activo marca en cualquier obra: la obra del día es donde marca. */
+  /** Cualquier empleado activo puede marcar en cualquier obra; si no está asignado a ella ese día, queda en revisión (lo decide la base). */
   esActivo: (empleadoId: string) => Promise<boolean>;
   buscarPinHash: (empleadoId: string) => Promise<string | null>;
   verificar: (pin: string, hash: string | null) => Promise<boolean>;

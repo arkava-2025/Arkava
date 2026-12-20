@@ -14,6 +14,8 @@ export interface DatosSemana {
   dias: string[];
   hoy: string;
   empleados: { id: string; nombre: string; fecha_ingreso: string | null; fecha_retiro: string | null }[];
+  /** Asignaciones que tocan la semana: sin obra asignada, no marcar no es ausencia. */
+  asignaciones: { empleado_id: string; desde: string; hasta: string | null }[];
   marcaciones: { empleado_id: string; proyecto_id: string; fecha: string; tipo: 'entrada' | 'salida'; hora: string; estado: string }[];
   obras: Record<string, ObraSemana>;
   /** Permisos aprobados (día completo, o llegada tarde / salida temprana con hora). */
@@ -25,7 +27,7 @@ export interface DatosSemana {
   festivos: string[];
 }
 
-export type EstadoCelda = 'a_tiempo' | 'tarde' | 'muy_tarde' | 'revision' | 'ausente' | 'permiso' | 'opcional' | 'pendiente' | 'futuro' | 'no_vinculado';
+export type EstadoCelda = 'a_tiempo' | 'tarde' | 'muy_tarde' | 'revision' | 'ausente' | 'permiso' | 'opcional' | 'pendiente' | 'futuro' | 'no_vinculado' | 'sin_obra';
 
 export interface Celda {
   fecha: string;
@@ -85,6 +87,8 @@ export const tableroSemana = (d: DatosSemana): FilaSemana[] => {
             sinSalida: !salida && !enRevision && fecha < d.hoy,
           };
         }
+        const asignado = d.asignaciones.some((a) => a.empleado_id === e.id && a.desde <= fecha && (a.hasta === null || a.hasta >= fecha));
+        if (!asignado) return { fecha, estado: 'sin_obra', sinSalida: false };
         const permiso = d.permisos.some((p) => p.empleado_id === e.id && p.tipo === 'dias' && p.fecha_inicio <= fecha && p.fecha_fin >= fecha);
         if (permiso) return { fecha, estado: 'permiso', sinSalida: false };
         if (opcional(fecha)) return { fecha, estado: 'opcional', sinSalida: false };

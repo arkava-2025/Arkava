@@ -6,11 +6,10 @@ import { horaBogota } from '@/lib/asistencia/llegada';
 import type { EntradaDia, ObraHorario, TipoPermiso } from './jornada';
 
 export interface DatosCierre {
-  /**
-   * Empleados vinculados (no inactivos). No hay asignación previa: cada uno llega
-   * a la obra que sabe y la obra del día es donde marcó.
-   */
+  /** Empleados vinculados (no inactivos). */
   empleados: { id: string; fecha_ingreso: string | null; fecha_retiro: string | null }[];
+  /** Asignaciones que tocan el rango: la obra donde cada uno debía estar cada día. */
+  asignaciones: { empleado_id: string; proyecto_id: string; desde: string; hasta: string | null }[];
   marcaciones: { empleado_id: string; proyecto_id: string; fecha: string; tipo: 'entrada' | 'salida'; hora: string; estado: string }[];
   festivos: string[];
   especiales: { empleado_id: string; dias_semana: number[]; hora_entrada: string | null; hora_salida: string | null; desde: string; hasta: string | null }[];
@@ -24,7 +23,7 @@ export interface DatosCierre {
 export interface DiaAEvaluar {
   empleado: string;
   fecha: string;
-  /** Obra donde marcó; null si no marcó en ninguna (ausencia). */
+  /** Obra donde marcó; si no marcó, la asignada ese día; null si no tenía ninguna. */
   proyecto: string | null;
   prueba: boolean;
   entrada: EntradaDia;
@@ -37,7 +36,7 @@ export const diaSemanaIso = (fecha: string): number => {
 
 const cubre = (desde: string, hasta: string | null, fecha: string) => desde <= fecha && (hasta === null || hasta >= fecha);
 
-/** Sin marcación no hay obra: el horario no importa (una ausencia no depende de la hora). */
+/** Sin obra conocida el horario no importa (una ausencia no depende de la hora). */
 const OBRA_POR_DEFECTO: ObraHorario = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 };
 
 export const armarDias = (fechas: string[], d: DatosCierre): DiaAEvaluar[] => {
@@ -56,7 +55,8 @@ export const armarDias = (fechas: string[], d: DatosCierre): DiaAEvaluar[] => {
         .sort((x, y) => y.desde.localeCompare(x.desde))[0];
       const entrada = validas.find((m) => m.tipo === 'entrada');
       const salida = validas.find((m) => m.tipo === 'salida');
-      const proyecto = (entrada ?? validas[0])?.proyecto_id ?? null;
+      const asignada = d.asignaciones.find((a) => a.empleado_id === e.id && cubre(a.desde, a.hasta, fecha))?.proyecto_id ?? null;
+      const proyecto = (entrada ?? validas[0])?.proyecto_id ?? asignada;
       const obra = (proyecto && d.obras[proyecto]) || OBRA_POR_DEFECTO;
       dias.push({
         empleado: e.id,
@@ -74,6 +74,8 @@ export const armarDias = (fechas: string[], d: DatosCierre): DiaAEvaluar[] => {
             .map((p) => ({ tipo: p.tipo, hora: p.hora?.slice(0, 5) ?? null })),
           entrada: entrada ? horaBogota(entrada.hora) : undefined,
           salida: salida ? horaBogota(salida.hora) : undefined,
+          // Se emite igual para que el cierre revierta lo de un cálculo anterior.
+          sinObra: proyecto === null,
         },
       });
     }

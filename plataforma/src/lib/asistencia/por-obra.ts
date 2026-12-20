@@ -1,7 +1,6 @@
 /**
- * Asistencia de un día: por obra, quienes llegaron (la obra la define dónde
- * marca cada uno; no hay asignación previa) y, aparte, quienes no marcaron en
- * ninguna obra.
+ * Asistencia de un día: por obra, quienes marcaron allí y, aparte, quienes
+ * estaban asignados a una obra ese día y no marcaron en ninguna.
  */
 
 export interface ObraAsistencia {
@@ -16,6 +15,8 @@ export interface ObraAsistencia {
 export interface EsperadoDia {
   empleado_id: string;
   nombre: string;
+  /** Obra a la que estaba asignado ese día. */
+  obra: string;
   /** Motivo del permiso de día completo aprobado, si lo tiene. */
   permiso: string | null;
 }
@@ -29,7 +30,7 @@ export interface GrupoObra<M> {
 
 export interface AsistenciaDia<M> {
   obras: GrupoObra<M>[];
-  noAsistieron: { empleado_id: string; nombre: string }[];
+  noAsistieron: { empleado_id: string; nombre: string; obra: string }[];
   conPermiso: { empleado_id: string; nombre: string; motivo: string }[];
 }
 
@@ -51,7 +52,7 @@ export const asistenciaDelDia = <M extends { empleado_id: string; proyecto_id: s
       }))
       .filter((g) => g.marcaciones.length > 0)
       .sort((a, b) => a.obra.nombre.localeCompare(b.obra.nombre, 'es')),
-    noAsistieron: faltan.filter((e) => !e.permiso).map(({ empleado_id, nombre }) => ({ empleado_id, nombre })).sort(porNombre),
+    noAsistieron: faltan.filter((e) => !e.permiso).map(({ empleado_id, nombre, obra }) => ({ empleado_id, nombre, obra })).sort(porNombre),
     conPermiso: faltan
       .filter((e) => e.permiso)
       .map(({ empleado_id, nombre, permiso }) => ({ empleado_id, nombre, motivo: permiso as string }))

@@ -572,11 +572,15 @@ describe('ajustes de asignaciones (revisión F1b)', () => {
   });
 });
 
+const asignarDesde = (e: string, p: string, desde = '2027-01-01', hasta: string | null = null) =>
+  db.query(`insert into asignaciones (empleado_id, proyecto_id, desde, hasta) values ($1, $2, $3, $4)`, [e, p, desde, hasta]);
+
 describe('marcaciones (F2a)', () => {
   const contexto = async () => {
     const e = await crearEmpleado();
     const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
     const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('Tablet 01', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p);
     return { e, p, d };
   };
 
@@ -623,6 +627,27 @@ describe('marcaciones (F2a)', () => {
     await db.query(`update marcaciones set estado = 'rechazada' where id = $1`, [uuid(1)]);
     expect((await marcar(c, uuid(2), '2027-02-01T12:05:00Z')).rows[0].tipo).toBe('entrada');
   });
+
+  it('en una obra donde no está asignado ese día queda en revisión y marcada fuera de obra', async () => {
+    const c = await contexto();
+    const otra = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('B', 'residencial') returning id`)).rows[0].id;
+    const r = await marcar({ ...c, p: otra }, uuid(1), '2027-02-01T11:58:00Z');
+    expect(r.rows[0]).toMatchObject({ tipo: 'entrada', estado: 'en_revision' });
+    const { rows } = await db.query(`select fuera_de_obra from marcaciones where id = $1`, [uuid(1)]);
+    expect(rows[0]).toEqual({ fuera_de_obra: true });
+  });
+
+  it('la asignación se mira en la fecha de la marcación: antes o después de la vigencia queda en revisión', async () => {
+    const e = await crearEmpleado();
+    const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
+    const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p, '2027-02-02', '2027-02-02');
+    const estados = [];
+    for (const [n, hora] of [[1, '2027-02-01T12:00:00Z'], [2, '2027-02-02T12:00:00Z'], [3, '2027-02-03T12:00:00Z']] as const) {
+      estados.push((await marcar({ e, p, d }, uuid(n), hora)).rows[0].estado);
+    }
+    expect(estados).toEqual(['en_revision', 'valida', 'en_revision']);
+  });
 });
 
 describe('marcaciones en orden cronológico (revisión F2a)', () => {
@@ -630,6 +655,7 @@ describe('marcaciones en orden cronológico (revisión F2a)', () => {
     const e = await crearEmpleado();
     const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
     const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p);
     const marcar = (id: string, ahora: string, offline: boolean, horaDispositivo: string) =>
       db.query<{ tipo: string }>(`select * from registrar_marcacion($1, $2, $3, $4, $5, $6, 'x.jpg', $7)`, [id, e, p, d, horaDispositivo, offline, ahora]);
     // 17:00 en línea llega primero; la de las 7:00 (sin conexión) llega después.
@@ -742,6 +768,7 @@ describe('revisión y medición (F2c)', () => {
     const e = await crearEmpleado();
     const p = (await db.query<{ id: string }>(`insert into proyectos (nombre, tipo) values ('A', 'residencial') returning id`)).rows[0].id;
     const d = (await db.query<{ id: string }>(`insert into dispositivos (nombre, proyecto_id) values ('T', $1) returning id`, [p])).rows[0].id;
+    await asignarDesde(e, p);
     return { admin, e, p, d };
   };
 

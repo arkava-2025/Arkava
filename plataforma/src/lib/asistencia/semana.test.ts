@@ -12,6 +12,7 @@ const datos = (c: Partial<DatosSemana> = {}): DatosSemana => ({
   dias: DIAS,
   hoy: '2027-02-04',
   empleados: [{ id: 'e1', nombre: 'Ana Ruiz', fecha_ingreso: null, fecha_retiro: null }],
+  asignaciones: [{ empleado_id: 'e1', desde: '2027-01-01', hasta: null }],
   marcaciones: [],
   obras: { p1: OBRA },
   permisos: [],
@@ -96,5 +97,16 @@ describe('tableroSemana — mismas reglas que la tablet y el cierre', () => {
   it('antes del arranque del sistema no hay ausencias', () => {
     const t = tableroSemana(datos({ inicio: '2027-02-03' }));
     expect(t[0].celdas.slice(0, 4).map((c) => c.estado)).toEqual(['no_vinculado', 'no_vinculado', 'ausente', 'pendiente']);
+  });
+
+  it('sin obra asignada ese día no marcar no es ausencia; si marcó, cuenta igual', () => {
+    const t = tableroSemana(
+      datos({
+        asignaciones: [{ empleado_id: 'e1', desde: '2027-02-03', hasta: null }],
+        marcaciones: [m('2027-02-01', 'entrada', '06:55'), m('2027-02-01', 'salida', '16:40')],
+      }),
+    );
+    expect(t[0].celdas.slice(0, 3).map((c) => c.estado)).toEqual(['a_tiempo', 'sin_obra', 'ausente']);
+    expect(t[0].resumen.ausencias).toBe(1);
   });
 });
