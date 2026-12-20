@@ -628,8 +628,9 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Qué ve el empleado',
         estado: 'disponible',
         pasos: [
-          'Inicio: su saldo de puntos, cuánto vale hoy en pesos, una barra con los tres tramos ($150, $300 y $500 por punto) y cuántos puntos le faltan para el siguiente; su semana y cuántos llamados tiene.',
-          'Puntos: cómo se ganan y su historial explicado día por día ("Llegaste a tiempo y marcaste la salida: +10"). Las correcciones no se muestran: solo el resultado de cada día.',
+          'Inicio: su saldo, cuánto vale hoy en pesos y sus tres metas (800, 1.600 y 2.400 puntos, con lo que valen en dinero): las logradas marcadas, una barra con lo que le falta para la siguiente; su semana y cuántos llamados tiene.',
+          'Al llegar a cada meta, la primera vez que entra ve una celebración con fuegos artificiales y un agradecimiento de Arkava. También al pedir un canje. Si el celular tiene activado reducir movimiento, ve solo el mensaje.',
+          'Puntos: sus metas, cómo se ganan (tarjetas en verde lo que suma y en rojo lo que resta, con la hora de su obra), cómo se cobran y su historial explicado día por día ("Llegaste a tiempo y marcaste la salida: +10"). Las correcciones no se muestran: solo el resultado de cada día.',
           'Jornadas: entrada y salida de los últimos 45 días, ausencias y marcaciones que esperan revisión.',
           'Pagos: sus colillas de periodos cerrados en PDF (solo las suyas), los préstamos y adelantos que le faltan por descontar y su retenido por obra.',
           'Llamados: solo los que administración emitió o firmó, con su PDF. Los pendientes y los anulados no los ve.',

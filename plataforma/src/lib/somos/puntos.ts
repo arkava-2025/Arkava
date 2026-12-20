@@ -4,35 +4,6 @@ import type { ObraHorario, ReglasPuntos } from '@/lib/reglas/jornada';
 import type { TramoEscala } from '@/lib/reglas/valor';
 
 
-export interface Progreso {
-  /** 0 = sin puntos; 1…3 = tramo de la escala. */
-  tramo: number;
-  /** Cuánto vale en pesos el último punto ganado (o el primero, si no hay). */
-  valorPunto: number;
-  /** Puntos que faltan para el siguiente tramo (0 en el tope). */
-  faltan: number;
-  /** Valor por punto del siguiente tramo; null en el tope. */
-  siguienteValor: number | null;
-  /** Porcentaje del tope de 2.400. */
-  porcentaje: number;
-}
-
-export const progresoTramos = (saldo: number, escala: TramoEscala[]): Progreso => {
-  const tramos = [...escala].sort((a, b) => a.desde - b.desde);
-  if (tramos.length === 0) return { tramo: 0, valorPunto: 0, faltan: 0, siguienteValor: null, porcentaje: 0 };
-  const i = tramos.findIndex((t) => saldo >= t.desde && saldo <= t.hasta);
-  const tramo = saldo <= 0 ? 0 : i === -1 ? tramos.length : i + 1;
-  const siguiente = tramos[tramo] ?? null;
-  const tope = tramos[tramos.length - 1].hasta;
-  return {
-    tramo,
-    valorPunto: tramos[Math.max(tramo - 1, 0)].valor_por_punto,
-    faltan: siguiente ? siguiente.desde - saldo : 0,
-    siguienteValor: siguiente ? siguiente.valor_por_punto : null,
-    porcentaje: Math.round((Math.min(Math.max(saldo, 0), tope) / tope) * 100),
-  };
-};
-
 export interface MovimientoEmpleado {
   cantidad: number;
   /** Lo que pidió la regla antes del tope de 2.400. */
@@ -114,15 +85,58 @@ const mas = (hhmm: string, min: number) => {
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
 
-/** Las reglas de puntos con la hora y los cortes de la obra del empleado. */
-export const reglasEnPalabras = (obra: ObraHorario, r: ReglasPuntos): string[] => {
+export interface ReglaVisible {
+  tono: 'suma' | 'neutro' | 'resta';
+  /** Lo que se gana o se pierde, corto: "+10", "0", "−1 por minuto". */
+  valor: string;
+  titulo: string;
+  detalle: string;
+}
+
+/** Las reglas de puntos como tarjetas, con la hora y los cortes de la obra del empleado. */
+export const reglasVisibles = (obra: ObraHorario, r: ReglasPuntos): ReglaVisible[] => {
   const puntos = mas(obra.hora_entrada.slice(0, 5), obra.corte_puntos_min);
   const tarde = mas(obra.hora_entrada.slice(0, 5), obra.corte_tarde_min);
   return [
-    `Llegar hasta las ${puntos} y marcar la salida: +${r.puntualidad} por día.`,
-    `Llegar entre las ${puntos} y las ${tarde}: no suma ni resta.`,
-    `Después de las ${tarde} resta ${r.tardanzaPorMinuto} punto por cada minuto (máximo ${r.tardanzaTope}). Ejemplo: llegar a las ${mas(tarde, 5)} resta ${Math.min(5 * r.tardanzaPorMinuto, r.tardanzaTope)}.`,
-    `Salir antes de la hora sin permiso resta ${r.salidaPorMinuto} punto por minuto (máximo ${r.salidaTope}).`,
-    'Con un permiso aprobado no se resta.',
+    { tono: 'suma', valor: `+${r.puntualidad}`, titulo: 'Llega a tiempo y marca tu salida', detalle: `Entrada hasta las ${puntos}. Cada día que cumplas.` },
+    { tono: 'neutro', valor: '0', titulo: `Llegas entre las ${puntos} y las ${tarde}`, detalle: 'Ese día no suma ni resta.' },
+    {
+      tono: 'resta',
+      valor: `−${r.tardanzaPorMinuto} / min`,
+      titulo: `Llegas después de las ${tarde}`,
+      detalle: `Máximo −${r.tardanzaTope} al día. Ejemplo: a las ${mas(tarde, 5)} pierdes ${Math.min(5 * r.tardanzaPorMinuto, r.tardanzaTope)}.`,
+    },
+    { tono: 'resta', valor: `−${r.salidaPorMinuto} / min`, titulo: 'Sales antes de la hora sin permiso', detalle: `Máximo −${r.salidaTope} al día.` },
+    { tono: 'suma', valor: 'Suma', titulo: 'Domingos y festivos', detalle: 'Si trabajas y llegas a tiempo suman; nunca restan.' },
+    { tono: 'neutro', valor: 'Sin resta', titulo: 'Con un permiso aprobado', detalle: 'Pídelo en Permisos y ese día no pierdes puntos.' },
   ];
+};
+
+export interface MetaPuntos {
+  /** Puntos de la meta (el final de cada tramo). */
+  puntos: number;
+  /** Cuánto valen en pesos los puntos al llegar a la meta. */
+  valor: number;
+  estado: 'lograda' | 'en_curso' | 'pendiente';
+  /** Puntos que faltan (0 si ya se logró). */
+  faltan: number;
+  /** Avance de 0 a 100 dentro de esta meta (desde la anterior). */
+  avance: number;
+}
+
+/** Las metas son el final de cada tramo: 800, 1.600 y 2.400 puntos con su valor. */
+export const metasPuntos = (saldo: number, escala: TramoEscala[]): MetaPuntos[] => {
+  const tramos = [...escala].sort((a, b) => a.desde - b.desde);
+  let anterior = 0;
+  let enCurso = false;
+  return tramos.map((t) => {
+    const valor = tramos.reduce((v, x) => v + Math.max(0, Math.min(t.hasta, x.hasta) - (x.desde - 1)) * x.valor_por_punto, 0);
+    const lograda = saldo >= t.hasta;
+    const estado: MetaPuntos['estado'] = lograda ? 'lograda' : enCurso ? 'pendiente' : 'en_curso';
+    if (!lograda) enCurso = true;
+    const avance = lograda ? 100 : estado === 'en_curso' ? Math.round((Math.max(0, saldo - anterior) / (t.hasta - anterior)) * 100) : 0;
+    const meta = { puntos: t.hasta, valor, estado, faltan: lograda ? 0 : t.hasta - Math.max(saldo, 0), avance };
+    anterior = t.hasta;
+    return meta;
+  });
 };

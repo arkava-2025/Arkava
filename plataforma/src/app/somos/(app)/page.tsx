@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Aviso, BarraTramos, Puntos, Tarjeta, textoTramo } from '@/components/somos/piezas';
+import { Aviso, Puntos, Tarjeta } from '@/components/somos/piezas';
+import { CelebrarMetas } from '@/components/somos/celebracion';
+import { Metas } from '@/components/somos/metas';
+import { listarCanjes } from '@/lib/db/canjes';
 import { horaBogota } from '@/lib/asistencia/llegada';
 import { jornadasEmpleado, llamadosEmpleado, movimientosEmpleado, resumenEmpleado } from '@/lib/db/somos';
 import { formatoCOP } from '@/lib/dinero';
@@ -9,7 +12,7 @@ import { requireEmpleado } from '@/lib/guardias';
 import { avisoVencimiento } from '@/lib/reglas/calendario';
 import { restarDias } from '@/lib/reglas/dias';
 import { valorPuntos } from '@/lib/reglas/valor';
-import { historialEmpleado, progresoTramos } from '@/lib/somos/puntos';
+import { historialEmpleado, metasPuntos } from '@/lib/somos/puntos';
 
 export const metadata: Metadata = { title: 'Somos Arkava' };
 
@@ -17,13 +20,14 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
   const empleado = await requireEmpleado();
   const { pin } = await searchParams;
   const hoy = hoyBogota();
-  const [resumen, movimientos, jornadas, llamados] = await Promise.all([
+  const [resumen, movimientos, jornadas, llamados, canjes] = await Promise.all([
     resumenEmpleado(empleado.id),
     movimientosEmpleado(empleado.id),
     jornadasEmpleado(empleado.id, restarDias(hoy, 6)),
     llamadosEmpleado(empleado.id),
+    listarCanjes({ empleadoId: empleado.id, estados: ['solicitado', 'aprobado'], limite: 1 }),
   ]);
-  const progreso = progresoTramos(resumen.saldo, resumen.escala);
+  const metas = metasPuntos(resumen.saldo, resumen.escala);
   const puntosDelDia = new Map(historialEmpleado(movimientos).map((r) => [r.fecha, r.puntos]));
   const enPrueba = !resumen.arranque || resumen.arranque > hoy;
   const vence = avisoVencimiento(hoy);
@@ -50,14 +54,22 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
           <span className={`text-4xl font-bold tabular-nums ${resumen.saldo < 0 ? 'text-red-700' : 'text-tinta'}`}>{resumen.saldo.toLocaleString('es-CO')}</span>
           <span className="text-sm text-neutral-600">valen hoy <strong className="text-marca">{formatoCOP(valorPuntos(resumen.saldo, resumen.escala))}</strong></span>
         </p>
-        <div className="mt-4">
-          <BarraTramos p={progreso} escala={resumen.escala} />
+        <p className="mt-4 text-sm font-semibold text-tinta">Tus metas</p>
+        <div className="mt-2">
+          <Metas metas={metas} />
         </div>
-        <p className="mt-3 text-sm text-neutral-700">{textoTramo(resumen.saldo, progreso)}</p>
         <Link href="/puntos" className="mt-3 inline-block text-sm font-medium text-marca underline">
-          Ver de dónde salen →
+          Cómo ganar más puntos →
         </Link>
       </Tarjeta>
+      {!enPrueba ? (
+        <CelebrarMetas
+          empleadoId={empleado.id}
+          ciclo={`${hoy.slice(0, 4)}:${canjes[0]?.id ?? 'inicio'}`}
+          logradas={metas.filter((m) => m.estado === 'lograda').map((m) => ({ puntos: m.puntos, valor: formatoCOP(m.valor) }))}
+          tope={metas.at(-1)?.puntos ?? 0}
+        />
+      ) : null}
 
       <Tarjeta titulo="Últimos 7 días" accion={<Link href="/jornadas" className="text-sm text-marca underline">Todas</Link>}>
         {jornadas.length === 0 ? (

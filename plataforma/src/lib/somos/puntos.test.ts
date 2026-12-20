@@ -1,23 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ESCALA_POR_DEFECTO } from '@/lib/reglas/valor';
-import { historialEmpleado, progresoTramos, reglasEnPalabras, type MovimientoEmpleado } from './puntos';
+import { historialEmpleado, metasPuntos, reglasVisibles, type MovimientoEmpleado } from './puntos';
 import { REGLAS_POR_DEFECTO } from '@/lib/reglas/jornada';
-
-describe('progresoTramos', () => {
-  it('saldo dentro del primer tramo', () => {
-    expect(progresoTramos(500, ESCALA_POR_DEFECTO)).toEqual({ tramo: 1, valorPunto: 150, faltan: 301, siguienteValor: 300, porcentaje: 21 });
-  });
-
-  it('al pasar de tramo cambia el valor del siguiente punto', () => {
-    expect(progresoTramos(800, ESCALA_POR_DEFECTO)).toMatchObject({ tramo: 1, faltan: 1, siguienteValor: 300 });
-    expect(progresoTramos(801, ESCALA_POR_DEFECTO)).toMatchObject({ tramo: 2, valorPunto: 300, faltan: 800, siguienteValor: 500 });
-  });
-
-  it('en el tope no hay siguiente; en cero o negativo, tramo 0', () => {
-    expect(progresoTramos(2400, ESCALA_POR_DEFECTO)).toEqual({ tramo: 3, valorPunto: 500, faltan: 0, siguienteValor: null, porcentaje: 100 });
-    expect(progresoTramos(-20, ESCALA_POR_DEFECTO)).toEqual({ tramo: 0, valorPunto: 150, faltan: 21, siguienteValor: 150, porcentaje: 0 });
-  });
-});
 
 const m = (c: Partial<MovimientoEmpleado>): MovimientoEmpleado => ({
   cantidad: 10,
@@ -79,20 +63,37 @@ describe('historialEmpleado — en el tope', () => {
   });
 });
 
-describe('reglasEnPalabras', () => {
+describe('reglasVisibles', () => {
   const OBRA = { hora_entrada: '07:00', hora_salida: '16:30', hora_salida_sabado: '12:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 };
 
-  it('usa la hora y los cortes de la obra y los valores de las reglas', () => {
-    expect(reglasEnPalabras(OBRA, REGLAS_POR_DEFECTO)).toEqual([
-      'Llegar hasta las 07:10 y marcar la salida: +10 por día.',
-      'Llegar entre las 07:10 y las 07:20: no suma ni resta.',
-      'Después de las 07:20 resta 1 punto por cada minuto (máximo 10). Ejemplo: llegar a las 07:25 resta 5.',
-      'Salir antes de la hora sin permiso resta 1 punto por minuto (máximo 10).',
-      'Con un permiso aprobado no se resta.',
+  it('usa la hora y los cortes de la obra', () => {
+    const r = reglasVisibles(OBRA, REGLAS_POR_DEFECTO);
+    expect(r.map((x) => [x.tono, x.valor])).toEqual([
+      ['suma', '+10'],
+      ['neutro', '0'],
+      ['resta', '−1 / min'],
+      ['resta', '−1 / min'],
+      ['suma', 'Suma'],
+      ['neutro', 'Sin resta'],
+    ]);
+    expect(r[0].detalle).toBe('Entrada hasta las 07:10. Cada día que cumplas.');
+    expect(r[2].titulo).toBe('Llegas después de las 07:20');
+    expect(r[2].detalle).toBe('Máximo −10 al día. Ejemplo: a las 07:25 pierdes 5.');
+    expect(reglasVisibles({ ...OBRA, hora_entrada: '06:30' }, REGLAS_POR_DEFECTO)[0].detalle).toBe('Entrada hasta las 06:40. Cada día que cumplas.');
+  });
+});
+
+describe('metasPuntos', () => {
+  it('metas al final de cada tramo con su valor, la que va en curso y su avance', () => {
+    expect(metasPuntos(1200, ESCALA_POR_DEFECTO)).toEqual([
+      { puntos: 800, valor: 120_000, estado: 'lograda', faltan: 0, avance: 100 },
+      { puntos: 1600, valor: 360_000, estado: 'en_curso', faltan: 400, avance: 50 },
+      { puntos: 2400, valor: 760_000, estado: 'pendiente', faltan: 1200, avance: 0 },
     ]);
   });
 
-  it('otra obra con entrada a las 6:30', () => {
-    expect(reglasEnPalabras({ ...OBRA, hora_entrada: '06:30' }, REGLAS_POR_DEFECTO)[0]).toBe('Llegar hasta las 06:40 y marcar la salida: +10 por día.');
+  it('sin puntos o en negativo la primera meta va en 0; en el tope todas logradas', () => {
+    expect(metasPuntos(-20, ESCALA_POR_DEFECTO)[0]).toEqual({ puntos: 800, valor: 120_000, estado: 'en_curso', faltan: 800, avance: 0 });
+    expect(metasPuntos(2400, ESCALA_POR_DEFECTO).every((m) => m.estado === 'lograda')).toBe(true);
   });
 });
