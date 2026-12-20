@@ -214,13 +214,13 @@ export const SeccionPin = ({ empleadoId, estadoPin, activo }: { empleadoId: stri
   const mostrarPin = estado.pin && !entregado;
 
   return (
-    <Seccion titulo="PIN" descripcion="Para marcar en la tablet de obra y entrar a Somos Arkava.">
+    <Seccion titulo="PIN" descripcion="Para marcar en la tablet de obra y entrar a Somos Arkava. El inicial son los últimos 4 dígitos de la cédula.">
       <div className="mb-4 flex items-center gap-2 text-sm">
         Estado: <Etiqueta color={COLOR_PIN[estadoPin]}>{ETIQUETA_PIN[estadoPin]}</Etiqueta>
       </div>
       {mostrarPin ? (
         <div className="flex flex-col items-start gap-3 rounded-xl border-2 border-marca bg-suave p-4">
-          <p className="text-sm text-neutral-700">Entrégale este PIN al empleado. No se volverá a mostrar.</p>
+          <p className="text-sm text-neutral-700">Su PIN son los últimos 4 dígitos de su cédula. Díselo y recuérdale que puede cambiarlo por uno propio en Somos → Mi PIN.</p>
           <p className="font-mono text-4xl font-bold tracking-[0.4em] text-marca">{estado.pin}</p>
           <button type="button" onClick={() => setEntregado(true)} className={claseBotonSecundario}>
             Ya lo entregué

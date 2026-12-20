@@ -20,7 +20,7 @@ export const Importar = () => {
         <div className="flex flex-col gap-2 print:hidden">
           {resultado.pines.length ? (
             <Aviso tipo="exito">
-              Se {resultado.pines.length === 1 ? 'creó 1 empleado' : `crearon ${resultado.pines.length} empleados`}, cada uno con un PIN temporal.
+              Se {resultado.pines.length === 1 ? 'creó 1 empleado' : `crearon ${resultado.pines.length} empleados`}, cada uno con su PIN inicial: los últimos 4 dígitos de su cédula.
             </Aviso>
           ) : (
             <Aviso>No se creó ningún empleado.</Aviso>

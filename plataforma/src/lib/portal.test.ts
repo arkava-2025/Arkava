@@ -32,6 +32,11 @@ describe('decidirRuta', () => {
     });
   });
 
+  it('/ver de Somos se sirve sin cookie (pase de admin); en otro portal no', () => {
+    expect(ruta('somos.arkava.com.co', '/ver?t=abc', false)).toEqual({ tipo: 'reescribir', destino: '/somos/ver?t=abc' });
+    expect(ruta('admin.arkava.com.co', '/ver', false)).toEqual({ tipo: 'redirigir', destino: '/login?next=%2Fver' });
+  });
+
   it('con cookie reescribe a la carpeta del portal', () => {
     expect(ruta('somos.arkava.com.co', '/puntos', true)).toEqual({ tipo: 'reescribir', destino: '/somos/puntos' });
     expect(ruta('ADMIN.arkava.com.co', '/', true)).toEqual({ tipo: 'reescribir', destino: '/admin' });

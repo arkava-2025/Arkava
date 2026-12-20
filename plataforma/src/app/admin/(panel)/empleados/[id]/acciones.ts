@@ -17,7 +17,7 @@ import {
   terminarHorario,
 } from '@/lib/db/empleados';
 import { errorCambioTipoPago } from '@/lib/empleados/ficha';
-import { generarPin } from '@/lib/empleados/pin';
+import { pinInicial } from '@/lib/empleados/pin';
 import { tarifaVigente } from '@/lib/empleados/tarifas';
 import { TIPOS_PAGO, type TipoPago } from '@/lib/empleados/tipos';
 import {
@@ -137,7 +137,7 @@ export const generarNuevoPin = async (id: string): Promise<EstadoPinAccion> => {
   const ficha = await obtenerFicha(id);
   if (!ficha) return { error: 'El empleado no existe.' };
   if (ficha.empleado.estado !== 'activo') return { error: 'Solo se genera PIN a empleados activos.' };
-  const pin = generarPin(ficha.empleado.documento);
+  const pin = pinInicial(ficha.empleado.documento);
   await restablecerPin(id, await hashSecreto(pin));
   await auditar({ actorId: admin.id, accion: 'restablecer_pin', tabla: 'empleados', registroId: id });
   refrescar(id);

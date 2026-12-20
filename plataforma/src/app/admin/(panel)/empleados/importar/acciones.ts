@@ -3,7 +3,7 @@
 import { auditar } from '@/lib/db/auditoria';
 import { crearEmpleado, documentosExistentes, ErrorBd, restablecerPin } from '@/lib/db/empleados';
 import { hashSecreto } from '@/lib/credenciales';
-import { generarPin } from '@/lib/empleados/pin';
+import { pinInicial } from '@/lib/empleados/pin';
 import { validarImportacion, type Importacion } from '@/lib/empleados/importar';
 import { mensajeErrorBd } from '@/lib/empleados/validar';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
@@ -64,7 +64,7 @@ export const previsualizar = async (_p: EstadoImportar, fd: FormData): Promise<E
   };
 };
 
-/** Paso 2: crea los válidos y genera a cada uno un PIN temporal. */
+/** Paso 2: crea los válidos, cada uno con el PIN inicial (últimos 4 de su cédula). */
 export const importar = async (_p: EstadoImportar, fd: FormData): Promise<EstadoImportar> => {
   const admin = await requireAdmin();
   const texto = String(fd.get('texto') ?? '');
@@ -91,7 +91,7 @@ export const importar = async (_p: EstadoImportar, fd: FormData): Promise<Estado
       datos: { origen: 'importacion', tipo_pago: datos.tipo_pago, contrato: datos.contrato.tipo, cuenta: datos.cuenta ? `•••• ${datos.cuenta.numero.slice(-4)}` : null },
     }).catch(() => {});
     try {
-      const pin = generarPin(datos.documento);
+      const pin = pinInicial(datos.documento);
       await restablecerPin(id, await hashSecreto(pin));
       pines.push({ nombre, documento: datos.documento, pin });
       await auditar({ actorId: admin.id, accion: 'restablecer_pin', tabla: 'empleados', registroId: id }).catch(() => {});

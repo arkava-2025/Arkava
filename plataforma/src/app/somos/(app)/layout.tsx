@@ -3,14 +3,26 @@ import type { ReactNode } from 'react';
 import { BotonSalir } from '@/components/acceso';
 import { Logo } from '@/components/marca';
 import { Navegacion } from '@/components/somos/navegacion';
-import { requireEmpleado } from '@/lib/guardias';
+import { requireEmpleado, vistaAdmin } from '@/lib/guardias';
 import { cerrarSesion } from '../login/acciones';
 
 export default async function LayoutSomos({ children }: { children: ReactNode }) {
-  // Con el PIN temporal que entregó admin, requireEmpleado manda a /pin (también en cada página y ruta).
   const empleado = await requireEmpleado();
+  const comoAdmin = await vistaAdmin();
   return (
     <div className="min-h-dvh bg-white pb-20 sm:pb-8">
+      {comoAdmin ? (
+        <div role="status" className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-amber-400 px-4 py-2 text-sm font-medium text-amber-950">
+          <span>
+            Estás viendo Somos como <strong>{empleado.nombres} {empleado.apellidos}</strong> (administración). Solo lectura.
+          </span>
+          <form action={cerrarSesion}>
+            <button type="submit" className="shrink-0 rounded-md bg-amber-950/10 px-2 py-1 font-semibold hover:bg-amber-950/20">
+              Terminar
+            </button>
+          </form>
+        </div>
+      ) : null}
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">

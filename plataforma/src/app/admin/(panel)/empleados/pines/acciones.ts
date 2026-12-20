@@ -3,7 +3,7 @@
 import { auditar } from '@/lib/db/auditoria';
 import { estadoPines, restablecerPin } from '@/lib/db/empleados';
 import { hashSecreto } from '@/lib/credenciales';
-import { generarPin } from '@/lib/empleados/pin';
+import { pinInicial } from '@/lib/empleados/pin';
 import { requireAdmin } from '@/lib/guardias';
 import type { PinEntregado } from '@/components/panel/hoja-pines';
 
@@ -14,7 +14,7 @@ export interface EstadoPines {
   fallidos?: string[];
 }
 
-/** Genera un PIN temporal a cada empleado elegido (reemplaza el que tenga) y devuelve la hoja. */
+/** Deja a cada empleado elegido con el PIN inicial (últimos 4 de su cédula) y devuelve la hoja. */
 export const generarPines = async (_p: EstadoPines, fd: FormData): Promise<EstadoPines> => {
   const admin = await requireAdmin();
   const elegidos = new Set(fd.getAll('empleado').map(String));
@@ -26,7 +26,7 @@ export const generarPines = async (_p: EstadoPines, fd: FormData): Promise<Estad
   // Uno por uno: si alguno falla, la hoja de los demás no se pierde.
   for (const e of activos) {
     try {
-      const pin = generarPin(e.documento);
+      const pin = pinInicial(e.documento);
       await restablecerPin(e.id, await hashSecreto(pin));
       pines.push({ nombre: e.nombre, documento: e.documento, pin });
       await auditar({ actorId: admin.id, accion: 'restablecer_pin', tabla: 'empleados', registroId: e.id, datos: { origen: 'hoja_de_pin' } }).catch(() => {});

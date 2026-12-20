@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { hashSecreto, verificarSecreto } from '@/lib/credenciales';
 import { auditar } from '@/lib/db/auditoria';
 import { confirmarIntentoPin, guardarPinEmpleado, reservarIntentoPin } from '@/lib/db/identidad';
-import { requireEmpleado } from '@/lib/guardias';
+import { bloqueoVistaAdmin, requireEmpleado } from '@/lib/guardias';
 import { guardarCookieSesion } from '@/lib/sesion';
 import { resolverCambioPin } from '@/lib/somos/cambio-pin';
 
@@ -13,7 +13,9 @@ export interface EstadoPin {
 }
 
 export const cambiarPin = async (_p: EstadoPin, fd: FormData): Promise<EstadoPin> => {
-  const empleado = await requireEmpleado({ permitirTemporal: true });
+  const empleado = await requireEmpleado();
+  const bloqueo = await bloqueoVistaAdmin();
+  if (bloqueo) return { error: bloqueo };
   const r = await resolverCambioPin(
     {
       empleado,

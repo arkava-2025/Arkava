@@ -35,7 +35,7 @@ const instructivos = (puntos: number): Record<string, { titulo: string; subtitul
       {
         titulo: 'En tu celular: somos.arkava.com.co',
         pasos: [
-          'Entra con tu cédula y el PIN que te entregaron. La primera vez te pide elegir uno propio.',
+          'Entra con tu cédula y tu PIN: los últimos 4 dígitos de tu cédula. Si quieres, cámbialo por uno propio en Mi PIN.',
           'Ahí ves tus puntos, cuánto valen en pesos, tus jornadas y tus llamados de atención.',
           'En "Pagos" están tus colillas de nómina y lo que te falta por pagar de préstamos o adelantos.',
           'En "Permisos" pides permisos y reportas incapacidades con la foto del soporte. Así no pierdes puntos ese día.',
