@@ -9,7 +9,7 @@ const ENLACES: [string, string][] = [
   ['/jornadas', 'Jornadas'],
   ['/pagos', 'Pagos'],
   ['/llamados', 'Llamados'],
-  ['/solicitudes', 'Pedir'],
+  ['/solicitudes', 'Permisos'],
 ];
 
 /** Barra inferior para el celular (en pantallas grandes va arriba). */

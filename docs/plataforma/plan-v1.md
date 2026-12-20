@@ -100,7 +100,7 @@ Se parte en tres entregas:
 ## Fase 5 — Salida a todas las obras
 - Tablets en las 4 obras, capacitación de encargados y empleados.
 - Puntos visibles para todos desde una fecha de arranque oficial (ej. 1 de enero o 1 de febrero de 2027).
-- Tablero admin: asistencia por obra, puntualidad, costos de destajo validados.
+- Tablero admin: asistencia por obra, puntualidad, costos de destajo validados. **Hecho (2026-12-20, rama `feat/plataforma-tablero`):** `/tablero` por mes con asistencia, puntualidad, salidas sin marcar, llamados, pasivo de puntos y última nómina; puntualidad día por día; asistencia por obra; destajo medido contra meta × valor; a quién atender y puntuales del mes. Usa las mismas reglas del tablero semanal (`tableroSemana`).
 
 ## Después de V1
 - **V1.5 — Reconocimiento facial:** piloto en silencio en una obra con voluntarios; si funciona, pasa a método principal.

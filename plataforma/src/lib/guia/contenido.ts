@@ -43,7 +43,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/nomina', '/nomina/parametros', '/nomina/prestamos', '/nomina/prestamos/saldos-iniciales', '/nomina/retenidos', '/nomina/costos', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
+export const RUTAS_PANEL = ['/', '/tablero', '/nomina', '/nomina/parametros', '/nomina/prestamos', '/nomina/prestamos/saldos-iniciales', '/nomina/retenidos', '/nomina/costos', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -112,6 +112,22 @@ export const GUIA: PortalGuia[] = [
           'Abajo: cuántos empleados activos hay y cuántos cobran por día, destajo o mixto.',
         ],
         enlaces: [{ texto: 'Inicio', ruta: '/' }],
+      },
+      {
+        id: 'tablero',
+        categoria: 'inicio',
+        titulo: 'Tablero: cómo va el mes',
+        estado: 'disponible',
+        intro: 'El inicio dice qué hay que hacer hoy; el tablero dice cómo va el mes. Elige el mes con las flechas.',
+        pasos: [
+          'Indicadores: asistencia (días laborales con entrada sobre los que debían venir, sin contar permisos), puntualidad (llegadas a tiempo en días laborales), salidas sin marcar, llamados emitidos, pasivo de puntos, última nómina cerrada y cuántos fueron puntuales todo el mes.',
+          'Puntualidad día por día: una columna por día laboral. Pasa el mouse (o toca) un día para ver cuántos llegaron a tiempo, tarde o faltaron; "Ver los datos en tabla" muestra lo mismo en números.',
+          'Asistencia por obra: personas, jornadas, tardanzas, salidas sin marcar y puntualidad de cada obra (la obra es donde marcó cada uno).',
+          'Destajo por obra: lo medido a su valor contra el presupuesto (meta × valor de cada actividad), con los avances que faltan por medir. Si una obra no tiene meta o valor en sus actividades, no muestra porcentaje.',
+          '"Para hablar con ellos" lista a quienes tuvieron tardanzas, ausencias o salidas sin marcar en el mes; "Puntuales del mes", a quienes no tuvieron ninguna, para reconocerlos. Toca un nombre para abrir su ficha.',
+          'Los números salen de las mismas reglas que la tablet y el tablero de la semana. Hoy y los días que vienen no cuentan todavía.',
+        ],
+        enlaces: [{ texto: 'Tablero', ruta: '/tablero' }],
       },
       {
         id: 'entrar',
@@ -625,7 +641,7 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Pedir permisos, adelantos, canjes y reportar incapacidades',
         estado: 'disponible',
         pasos: [
-          'En Somos, pestaña "Pedir": el empleado pide un permiso (día completo, salida temprana o llegada tarde, con el motivo) o reporta una incapacidad con la foto del soporte y la EPS o ARL.',
+          'En Somos, pestaña "Permisos": el empleado pide un permiso (día completo, salida temprana o llegada tarde, con el motivo) o reporta una incapacidad con la foto del soporte y la EPS o ARL.',
           'Puede justificar hasta 7 días atrás y pedir hasta 90 días adelante. Ve el estado de cada solicitud y el comentario de administración, y puede cancelar las que siguen pendientes.',
           'Si administración los habilitó, también pide un adelanto de nómina con el monto y el motivo. Ve si está en revisión, por descontar (con lo que falta) o pagado, y puede cancelarlo mientras está en revisión.',
           'Canjes: en Puntos, si los canjes están habilitados y hay ventana abierta (o llegó al tope de 2.400), canjea todo su saldo por el bono en dinero. Ve si está en revisión, aprobado o pagado, y puede cancelarlo mientras está en revisión.',
