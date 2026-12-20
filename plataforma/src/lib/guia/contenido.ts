@@ -362,6 +362,7 @@ export const GUIA: PortalGuia[] = [
           'Domingos y festivos suman si se trabaja a tiempo y nunca restan.',
           'Si un día cambia porque apruebas o rechazas una marcación, o registras un permiso, ese día se corrige al instante: el sistema anula lo anterior y registra lo nuevo. Los puntos nunca se editan. Un día con marcaciones sin internet espera tu revisión para puntuarse.',
           'En Puntos → Reglas cambias cuántos puntos da llegar a tiempo y cuánto restan por minuto la tardanza y la salida temprana (con su tope). Esto y el horario de una obra aplican desde el siguiente cierre; los días ya cerrados no cambian.',
+          'Puntos → "Valor y topes" resume la escala por tramos, el tope de 2.400 puntos, el máximo por canje y cuánto costaría si todo el equipo llegara al tope. El empleado ve lo mismo en Somos → Puntos ("Cuánto valen y cómo se cobran").',
           'Puntos muestra el saldo de cada empleado, cuánto vale hoy con la escala y el pasivo total. Al entrar a un empleado ves sus movimientos y puedes hacer un ajuste manual con motivo (bonos o correcciones).',
           'Antes de la fecha de arranque oficial todo queda en modo prueba: tú lo ves, al empleado no le cuenta. Configúrala en Puntos → Arranque oficial (hoy o una fecha futura).',
           'Los puntos vencen el 31 de diciembre. En noviembre y diciembre el inicio y Puntos lo avisan. El 1 de enero el sistema deja los saldos en cero y registra cuánto valía lo que venció; si después se corrige un día de diciembre, también vence esa diferencia.',

@@ -5,7 +5,7 @@ import { movimientosEmpleado, reglasDelEmpleado, resumenEmpleado } from '@/lib/d
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
-import { valorPuntos } from '@/lib/reglas/valor';
+import { tramosConAcumulado, valorPuntos } from '@/lib/reglas/valor';
 import { estadoCanje, textoVentana, TOPE_PUNTOS } from '@/lib/somos/canjes';
 import { historialEmpleado, reglasEnPalabras } from '@/lib/somos/puntos';
 import { BotonCancelar, FormCanje } from '../solicitudes/formularios';
@@ -87,7 +87,44 @@ export default async function MisPuntos() {
             <li key={r}>{r}</li>
           ))}
           <li>Domingos y festivos suman si trabajas a tiempo y nunca restan.</li>
-          <li>El tope es 2.400 puntos y vencen el 31 de diciembre.</li>
+        </ul>
+      </Tarjeta>
+      <Tarjeta titulo="Cuánto valen y cómo se cobran">
+        <p className="text-sm text-neutral-700">Entre más puntos juntes, más vale cada punto:</p>
+        <table className="mt-2 w-full text-left text-sm">
+          <thead className="text-xs text-neutral-500">
+            <tr>
+              <th className="py-1 font-medium">Puntos</th>
+              <th className="py-1 text-right font-medium">Cada punto</th>
+              <th className="py-1 text-right font-medium">Llegas a</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-neutral-100 tabular-nums">
+            {tramosConAcumulado(resumen.escala).map((t) => (
+              <tr key={t.desde}>
+                <td className="py-1.5">
+                  {t.desde.toLocaleString('es-CO')} a {t.hasta.toLocaleString('es-CO')}
+                </td>
+                <td className="py-1.5 text-right">{formatoCOP(t.valor_por_punto)}</td>
+                <td className="py-1.5 text-right font-medium text-tinta">{formatoCOP(t.acumulado)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="mt-3 space-y-1 text-sm text-neutral-700">
+          <li>
+            El tope es <strong>{TOPE_PUNTOS.toLocaleString('es-CO')} puntos</strong>: lo máximo que cobras en un canje son <strong>{formatoCOP(valorPuntos(TOPE_PUNTOS, resumen.escala))}</strong>. En el tope, los puntos nuevos no suman hasta que canjees.
+          </li>
+          <li>Al canjear cobras todo tu saldo, queda en cero y vuelves a empezar en {formatoCOP(tramosConAcumulado(resumen.escala)[0]?.valor_por_punto ?? 0)} por punto. El dinero llega en la siguiente nómina.</li>
+          <li>
+            {reglasCanje.habilitados && reglasCanje.ventanas.length
+              ? `Puedes canjear del ${reglasCanje.ventanas.map(textoVentana).join(', del ')}${reglasCanje.libre_en_tope ? `, o en cualquier momento si llegas a ${TOPE_PUNTOS.toLocaleString('es-CO')}` : ''}.`
+              : 'Administración avisa las fechas de canje.'}
+            {reglasCanje.minimo ? ` Necesitas al menos ${reglasCanje.minimo.toLocaleString('es-CO')} puntos.` : ''}
+          </li>
+          <li>Esperar vale más: cada tramo paga más por punto que el anterior.</li>
+          <li>Lo que no canjees vence el 31 de diciembre.</li>
+          <li>Si te retiras, te pagamos tus puntos con esta misma escala en tu última nómina.</li>
         </ul>
       </Tarjeta>
       <Tarjeta titulo="Historial">
