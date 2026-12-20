@@ -459,7 +459,7 @@ export const GUIA: PortalGuia[] = [
           'En el detalle ves cada descuento por catorcena y el saldo. Ahí cambias la cuota, registras un pago aparte (efectivo) o condonas el saldo, siempre con motivo.',
           'Anular solo sirve para algo registrado por error que aún no se ha descontado en una colilla aprobada.',
           'Al empezar, "Cargar saldos del Excel": pega cédula;tipo;monto;detalle, revisa la vista previa y marca solo los saldos correctos. Los retenidos del Excel entran sin obra.',
-          'Adelantos desde Somos: en Parámetros decides si están habilitados, el monto máximo y cuántos puede tener a la vez cada persona. Llegan a Solicitudes; aprobados, se descuentan en la siguiente nómina.',
+          'Préstamos desde Somos: en Nómina → Parámetros decides si están habilitados, el tope en % del salario base de la catorcena (18 % por defecto; salario base = tarifa diaria × 12 días), un tope en pesos opcional y cuántos puede tener a la vez cada persona. El empleado ve en Somos → Pagos cuánto tiene disponible (el % menos lo que ya debe o pidió). Llegan a Solicitudes; aprobados, se descuentan completos en la siguiente nómina.',
         ],
         enlaces: [
           { texto: 'Préstamos', ruta: '/nomina/prestamos' },
@@ -647,7 +647,7 @@ export const GUIA: PortalGuia[] = [
         pasos: [
           'En Somos, pestaña "Permisos": el empleado pide un permiso (día completo, salida temprana o llegada tarde, con el motivo) o reporta una incapacidad con la foto del soporte y la EPS o ARL.',
           'Puede justificar hasta 7 días atrás y pedir hasta 90 días adelante. Ve el estado de cada solicitud y el comentario de administración, y puede cancelar las que siguen pendientes.',
-          'Si administración los habilitó, también pide un adelanto de nómina con el monto y el motivo. Ve si está en revisión, por descontar (con lo que falta) o pagado, y puede cancelarlo mientras está en revisión.',
+          'Préstamos: en Pagos ve cuánto tiene disponible (si administración los habilitó) y pide uno con el monto y el motivo. Ve si está en revisión, por descontar (con lo que falta) o pagado, y puede cancelarlo mientras está en revisión. Se descuenta completo en su siguiente pago.',
           'Canjes: en Puntos, si los canjes están habilitados y hay ventana abierta (o llegó al tope de 2.400), canjea todo su saldo por el bono en dinero. Ve si está en revisión, aprobado o pagado, y puede cancelarlo mientras está en revisión.',
         ],
       },

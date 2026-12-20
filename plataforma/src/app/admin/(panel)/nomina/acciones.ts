@@ -215,12 +215,17 @@ export const guardarAdelantos = async (_p: EstadoNomina, fd: FormData): Promise<
   const maximo = maximoTexto ? leerMonto(maximoTexto) : null;
   const maxActivos = Number(String(fd.get('max_activos') ?? ''));
   if (maximoTexto && maximo === null) return { error: 'Monto máximo inválido (o déjalo vacío para no poner tope).' };
-  if (!Number.isInteger(maxActivos) || maxActivos < 1 || maxActivos > 5) return { error: 'Los adelantos a la vez deben ser entre 1 y 5.' };
-  const reglas = { habilitados: fd.get('habilitados') === 'on', maximo, max_activos: maxActivos };
+  if (!Number.isInteger(maxActivos) || maxActivos < 1 || maxActivos > 5) return { error: 'Los préstamos a la vez deben ser entre 1 y 5.' };
+  const porcentajeTexto = String(fd.get('porcentaje') ?? '').trim().replace(',', '.');
+  const porcentaje = porcentajeTexto ? Number(porcentajeTexto) : null;
+  if (porcentaje !== null && (!Number.isFinite(porcentaje) || porcentaje <= 0 || porcentaje > 100)) return { error: 'El porcentaje va de 1 a 100 (o vacío para no usarlo).' };
+  const dias = Number(String(fd.get('dias_catorcena') ?? ''));
+  if (!Number.isInteger(dias) || dias < 1 || dias > 14) return { error: 'Los días de la catorcena van de 1 a 14.' };
+  const reglas = { habilitados: fd.get('habilitados') === 'on', maximo, max_activos: maxActivos, porcentaje, dias_catorcena: dias };
   await guardarReglasAdelantos(reglas);
   await auditar({ actorId: admin.id, accion: 'reglas_adelantos', tabla: 'parametros', registroId: admin.id, datos: reglas }).catch(() => {});
   revalidatePath('/admin/nomina/parametros');
-  return { exito: reglas.habilitados ? 'Guardado. Los empleados ya pueden pedir adelantos desde Somos.' : 'Guardado. Los adelantos desde Somos están apagados.' };
+  return { exito: reglas.habilitados ? 'Guardado. Los empleados ya pueden pedir préstamos desde Somos.' : 'Guardado. Los préstamos desde Somos están apagados.' };
 };
 
 export const cerrar = async (periodoId: string, _p: EstadoNomina, fd: FormData): Promise<EstadoNomina> => {

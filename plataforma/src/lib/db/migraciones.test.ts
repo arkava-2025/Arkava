@@ -1585,3 +1585,41 @@ describe('canje de puntos (V2d)', () => {
     expect((await db.query(`select clase::text from nomina_conceptos where codigo = 'liquidacion_puntos'`)).rows[0]).toEqual({ clase: 'devengo' });
   });
 });
+
+describe('préstamos desde Somos con tope por porcentaje', () => {
+  const base = async () => {
+    const admin = await crearAdmin();
+    const e = await crearEmpleado();
+    await db.query(`insert into tarifas (empleado_id, vigente_desde, diaria) values ($1, '2027-01-01', 95000)`, [e]);
+    await db.query(`update parametros set valor = '{"habilitados": true, "maximo": null, "max_activos": 2, "porcentaje": 18, "dias_catorcena": 12}' where clave = 'adelantos'`);
+    return { admin, e };
+  };
+  const cupo = async (e: string) => Number((await db.query<{ c: string }>(`select cupo_prestamo($1, '2027-02-03')::text as c`, [e])).rows[0].c);
+  const pedir = (e: string, monto: number) => db.query<{ id: string }>(`select pedir_adelanto($1, $2, 'Mercado', '2027-02-03') as id`, [e, monto]);
+
+  it('el cupo es el % del salario base de la catorcena menos lo que debe o tiene pedido', async () => {
+    const b = await base();
+    // 95.000 × 12 días × 18 % = 205.200
+    expect(await cupo(b.e)).toBe(205200);
+    await expect(pedir(b.e, 205201)).rejects.toThrow(/hasta \$205\.200/);
+    await pedir(b.e, 100000);
+    expect(await cupo(b.e)).toBe(105200);
+    // Un préstamo de admin con saldo también cuenta; un arriendo no.
+    await db.query(`insert into prestamos (empleado_id, tipo, monto, cobrar_desde, motivo, estado) values ($1, 'prestamo', 5200, '2027-02-01', 'x', 'activo'), ($1, 'arriendo', 400000, '2027-02-01', 'y', 'activo')`, [b.e]);
+    expect(await cupo(b.e)).toBe(100000);
+  });
+
+  it('sin tarifa diaria no se puede pedir con tope por porcentaje; sin porcentaje no hay cupo', async () => {
+    const b = await base();
+    const otro = await crearEmpleado('2');
+    await expect(pedir(otro, 1000)).rejects.toThrow(/salario base/);
+    await db.query(`update parametros set valor = valor - 'porcentaje' where clave = 'adelantos'`);
+    expect((await pedir(otro, 1000)).rows[0].id).toBeTruthy();
+    expect(await cupo(b.e)).toBe(0);
+  });
+
+  it('el 18 % y los días por defecto quedan sembrados (apagado)', async () => {
+    const { rows } = await db.query<{ v: { habilitados: boolean; porcentaje: number; dias_catorcena: number } }>(`select valor as v from parametros where clave = 'adelantos'`);
+    expect([rows[0].v.habilitados, rows[0].v.porcentaje, rows[0].v.dias_catorcena]).toEqual([false, 18, 12]);
+  });
+});
