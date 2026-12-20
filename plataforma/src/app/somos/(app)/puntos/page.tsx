@@ -5,9 +5,11 @@ import { movimientosEmpleado, reglasDelEmpleado, resumenEmpleado } from '@/lib/d
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
-import { valorPuntos } from '@/lib/reglas/valor';
+import { tramosConAcumulado, valorPuntos } from '@/lib/reglas/valor';
 import { estadoCanje, textoVentana, TOPE_PUNTOS } from '@/lib/somos/canjes';
-import { historialEmpleado, reglasEnPalabras } from '@/lib/somos/puntos';
+import { historialEmpleado, metasPuntos, reglasVisibles } from '@/lib/somos/puntos';
+import { CelebrarMetas } from '@/components/somos/celebracion';
+import { Metas } from '@/components/somos/metas';
 import { BotonCancelar, FormCanje } from '../solicitudes/formularios';
 
 export const metadata: Metadata = { title: 'Mis puntos — Somos Arkava' };
@@ -35,6 +37,9 @@ export default async function MisPuntos() {
   const historial = historialEmpleado(movimientos);
   const enRevision = canjes.find((c) => c.estado === 'solicitado');
   const canje = estadoCanje(reglasCanje, resumen.saldo, hoyBogota());
+  const metas = metasPuntos(resumen.saldo, resumen.escala);
+  const ciclo = `${hoyBogota().slice(0, 4)}:${canjes.find((c) => c.estado === 'solicitado' || c.estado === 'aprobado')?.id ?? 'inicio'}`;
+  const enPrueba = !resumen.arranque || resumen.arranque > hoyBogota();
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -43,6 +48,9 @@ export default async function MisPuntos() {
           Saldo <strong>{resumen.saldo}</strong> · valen hoy <strong>{formatoCOP(valorPuntos(resumen.saldo, resumen.escala))}</strong>
         </p>
       </div>
+      <Tarjeta titulo="Tus metas">
+        <Metas metas={metas} />
+      </Tarjeta>
       {reglasCanje.habilitados || canjes.length ? (
         <Tarjeta titulo="Canjear por dinero">
           {enRevision ? (
@@ -81,13 +89,41 @@ export default async function MisPuntos() {
         </Tarjeta>
       ) : null}
       <Tarjeta titulo="Cómo se ganan">
-        {reglas.nombreObra ? <p className="mb-2 text-xs text-neutral-500">Con el horario de {reglas.nombreObra}.</p> : null}
-        <ul className="space-y-1 text-sm text-neutral-700">
-          {reglasEnPalabras(reglas.obra, reglas.reglas).map((r) => (
-            <li key={r}>{r}</li>
+        {reglas.nombreObra ? <p className="mb-3 text-xs text-neutral-500">Con el horario de {reglas.nombreObra}.</p> : null}
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {reglasVisibles(reglas.obra, reglas.reglas).map((r) => (
+            <li
+              key={r.titulo}
+              className={`flex items-start gap-3 rounded-xl border p-3 ${r.tono === 'suma' ? 'border-emerald-200 bg-emerald-50' : r.tono === 'resta' ? 'border-red-100 bg-red-50' : 'border-neutral-200 bg-neutral-50'}`}
+            >
+              <span
+                className={`w-20 shrink-0 rounded-lg px-1 py-1 text-center text-sm font-bold tabular-nums ${r.tono === 'suma' ? 'bg-emerald-700 text-white' : r.tono === 'resta' ? 'bg-red-700 text-white' : 'bg-neutral-200 text-neutral-700'}`}
+              >
+                {r.valor}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-tinta">{r.titulo}</span>
+                <span className="block text-xs text-neutral-600">{r.detalle}</span>
+              </span>
+            </li>
           ))}
-          <li>Domingos y festivos suman si trabajas a tiempo y nunca restan.</li>
-          <li>El tope es 2.400 puntos y vencen el 31 de diciembre.</li>
+        </ul>
+      </Tarjeta>
+      <Tarjeta titulo="Cómo se cobran">
+        <ul className="space-y-1.5 text-sm text-neutral-700">
+          <li>
+            El tope es <strong>{TOPE_PUNTOS.toLocaleString('es-CO')} puntos</strong>: lo máximo que cobras en un canje son <strong>{formatoCOP(valorPuntos(TOPE_PUNTOS, resumen.escala))}</strong>. En el tope, los puntos nuevos no suman hasta que canjees.
+          </li>
+          <li>Al canjear cobras todo tu saldo, queda en cero y vuelves a empezar en {formatoCOP(tramosConAcumulado(resumen.escala)[0]?.valor_por_punto ?? 0)} por punto. El dinero llega en la siguiente nómina.</li>
+          <li>
+            {reglasCanje.habilitados && reglasCanje.ventanas.length
+              ? `Puedes canjear del ${reglasCanje.ventanas.map(textoVentana).join(', del ')}${reglasCanje.libre_en_tope ? `, o en cualquier momento si llegas a ${TOPE_PUNTOS.toLocaleString('es-CO')}` : ''}.`
+              : 'Administración avisa las fechas de canje.'}
+            {reglasCanje.minimo ? ` Necesitas al menos ${reglasCanje.minimo.toLocaleString('es-CO')} puntos.` : ''}
+          </li>
+          <li>Esperar vale más: cada tramo paga más por punto que el anterior.</li>
+          <li>Lo que no canjees vence el 31 de diciembre.</li>
+          <li>Si te retiras, te pagamos tus puntos con esta misma escala en tu última nómina.</li>
         </ul>
       </Tarjeta>
       <Tarjeta titulo="Historial">
@@ -111,6 +147,14 @@ export default async function MisPuntos() {
           </ul>
         )}
       </Tarjeta>
+      {!enPrueba ? (
+        <CelebrarMetas
+          empleadoId={empleado.id}
+          ciclo={ciclo}
+          logradas={metas.filter((m) => m.estado === 'lograda').map((m) => ({ puntos: m.puntos, valor: formatoCOP(m.valor) }))}
+          tope={metas.at(-1)?.puntos ?? 0}
+        />
+      ) : null}
     </div>
   );
 }

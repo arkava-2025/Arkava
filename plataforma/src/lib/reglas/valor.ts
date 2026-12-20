@@ -13,3 +13,7 @@ export const ESCALA_POR_DEFECTO: TramoEscala[] = [
 
 export const valorPuntos = (puntos: number, escala: TramoEscala[]): number =>
   puntos <= 0 ? 0 : escala.reduce((total, t) => total + Math.max(0, Math.min(puntos, t.hasta) - (t.desde - 1)) * t.valor_por_punto, 0);
+
+/** Tramos con el valor acumulado al final de cada uno (para mostrar la escala). */
+export const tramosConAcumulado = (escala: TramoEscala[]): (TramoEscala & { acumulado: number })[] =>
+  [...escala].sort((a, b) => a.desde - b.desde).map((t) => ({ ...t, acumulado: valorPuntos(t.hasta, escala) }));

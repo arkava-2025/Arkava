@@ -5,6 +5,7 @@ import { restarDias } from '@/lib/reglas/dias';
 import { ETIQUETA_PERMISO, TIPOS_PERMISO } from '@/lib/reglas/permisos';
 import { ETIQUETA_INCAPACIDAD } from '@/lib/somos/solicitudes';
 import { formatoCOP } from '@/lib/dinero';
+import { Celebracion } from '@/components/somos/celebracion';
 import { canjearAccion, cancelar, pedir, pedirAdelantoAccion, reportar, type EstadoSolicitud } from './acciones';
 
 const campo = 'w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/15';
@@ -204,7 +205,20 @@ export const FormAdelanto = ({ maximo }: { maximo: number | null }) => {
 export const FormCanje = ({ puntos, valor }: { puntos: number; valor: number }) => {
   const [estado, accion, ocupado] = useActionState<EstadoSolicitud, FormData>(canjearAccion, {});
   const [confirmando, setConfirmando] = useState(false);
-  if (estado.exito) return <Resultado e={estado} />;
+  const [celebrando, setCelebrando] = useState(true);
+  if (estado.exito)
+    return (
+      <>
+        <Resultado e={estado} />
+        {celebrando ? (
+          <Celebracion
+            titulo="¡Tu canje va en camino!"
+            mensaje={`Cambiaste ${puntos.toLocaleString('es-CO')} puntos por ${formatoCOP(valor)}. Administración lo revisa y te llega en la siguiente nómina.`}
+            onCerrar={() => setCelebrando(false)}
+          />
+        ) : null}
+      </>
+    );
   if (!confirmando) {
     return (
       <button type="button" onClick={() => setConfirmando(true)} className="w-full rounded-lg bg-marca px-4 py-3 text-base font-semibold text-white hover:bg-marca-claro">
