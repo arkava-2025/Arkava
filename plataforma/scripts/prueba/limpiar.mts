@@ -76,6 +76,13 @@ await borrarArchivos('obra', [...avances, ...novedades].flatMap((x) => x.fotos_p
 const borrar = async (t: string, col: string, valores: string[]) => {
   for (const lote of lotes(valores)) ok(await db.from(t).delete().in(col, lote), `borrar ${t}`);
 };
+// Préstamos, caspete, retenidos y canjes (V2b–V2d): antes de los periodos y de los movimientos de puntos.
+const prestamos = ids(ok(await enE('prestamos'), 'préstamos') as unknown as { id: string }[]);
+await borrar('prestamo_abonos', 'prestamo_id', prestamos);
+await borrar('prestamos', 'id', prestamos);
+await borrar('caspete_cargos', 'empleado_id', empleados);
+await borrar('retenidos_movimientos', 'empleado_id', empleados);
+await borrar('canjes', 'empleado_id', empleados);
 // Nómina: colillas (sus líneas se borran en cascada), paralelo y periodos que quedan vacíos.
 await borrar('nomina_paralelo', 'empleado_id', empleados);
 await borrar('nomina_liquidaciones', 'empleado_id', empleados);
@@ -116,15 +123,9 @@ for (const a of m.actividades) {
 
 // Auditoría de lo que se hizo con los datos de prueba.
 const registros = [...empleados, ...proyectos, ...dispositivos, ...llamados.map((l) => l.id), ...ids(avances), ...ids(novedades), ...otros];
+// Solo lo ligado a los datos de prueba: el cierre de cada noche y los cambios de
+// configuración son registros reales y se conservan.
 await borrar('auditoria', 'registro_id', registros);
-ok(
-  await db
-    .from('auditoria')
-    .delete()
-    .gte('en', m.creado_en)
-    .in('accion', ['cierre_diario', 'puntos_arranque', 'firmante_memorando', 'regla_puntos', 'regla_alerta', 'revisar_marcacion']),
-  'auditoría',
-);
 
 // Contador de códigos de obra: vuelve al último código real del año.
 const contadores = ok(await db.from('contadores').select('clave').like('clave', 'proyecto-%'), 'contadores') as unknown as { clave: string }[];
