@@ -43,7 +43,7 @@ export interface PortalGuia {
 }
 
 /** Pantallas que existen hoy en el panel admin (las comprueba el test de la guía). */
-export const RUTAS_PANEL = ['/', '/nomina', '/nomina/parametros', '/nomina/prestamos', '/nomina/prestamos/saldos-iniciales', '/nomina/retenidos', '/nomina/costos', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
+export const RUTAS_PANEL = ['/', '/tablero', '/nomina', '/nomina/parametros', '/nomina/prestamos', '/nomina/prestamos/saldos-iniciales', '/nomina/retenidos', '/nomina/costos', '/solicitudes', '/empleados', '/empleados/nuevo', '/empleados/importar', '/empleados/pines', '/asistencia/semana', '/guia/imprimir/empleado', '/guia/imprimir/encargado', '/proyectos', '/proyectos/nuevo', '/actividades', '/festivos', '/guia', '/tablets', '/asistencia', '/avances', '/novedades', '/puntos', '/permisos', '/llamados', '/alertas'];
 
 export const GUIA: PortalGuia[] = [
   {
@@ -112,6 +112,22 @@ export const GUIA: PortalGuia[] = [
           'Abajo: cuántos empleados activos hay y cuántos cobran por día, destajo o mixto.',
         ],
         enlaces: [{ texto: 'Inicio', ruta: '/' }],
+      },
+      {
+        id: 'tablero',
+        categoria: 'inicio',
+        titulo: 'Tablero: cómo va el mes',
+        estado: 'disponible',
+        intro: 'El inicio dice qué hay que hacer hoy; el tablero dice cómo va el mes. Elige el mes con las flechas.',
+        pasos: [
+          'Indicadores: asistencia (días laborales con entrada sobre los que debían venir, sin contar permisos), puntualidad (llegadas a tiempo en días laborales), salidas sin marcar, llamados emitidos, pasivo de puntos, última nómina cerrada y cuántos fueron puntuales todo el mes.',
+          'Puntualidad día por día: una columna por día laboral. Pasa el mouse (o toca) un día para ver cuántos llegaron a tiempo, tarde o faltaron; "Ver los datos en tabla" muestra lo mismo en números.',
+          'Asistencia por obra: personas, jornadas, tardanzas, salidas sin marcar y puntualidad de cada obra (la obra es donde marcó cada uno).',
+          'Destajo por obra: lo medido a su valor contra el presupuesto (meta × valor de cada actividad), con los avances que faltan por medir. Si una obra no tiene meta o valor en sus actividades, no muestra porcentaje.',
+          '"Para hablar con ellos" lista a quienes tuvieron tardanzas, ausencias o salidas sin marcar en el mes; "Puntuales del mes", a quienes no tuvieron ninguna, para reconocerlos. Toca un nombre para abrir su ficha.',
+          'Los números salen de las mismas reglas que la tablet y el tablero de la semana. Hoy y los días que vienen no cuentan todavía.',
+        ],
+        enlaces: [{ texto: 'Tablero', ruta: '/tablero' }],
       },
       {
         id: 'entrar',

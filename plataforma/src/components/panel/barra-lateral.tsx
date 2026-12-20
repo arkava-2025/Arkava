@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 
 const ENLACES: [string, string][] = [
   ['/', 'Inicio'],
+  ['/tablero', 'Tablero'],
   ['/empleados', 'Empleados'],
   ['/proyectos', 'Obras'],
   ['/asistencia', 'Asistencia'],
