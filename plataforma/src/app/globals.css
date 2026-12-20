@@ -35,3 +35,13 @@ body {
     transform: none;
   }
 }
+
+/* Brillo que recorre la barra de la meta en curso (Somos). */
+@keyframes brillo {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
