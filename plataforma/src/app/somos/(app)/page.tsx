@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Aviso, Puntos, Tarjeta } from '@/components/somos/piezas';
-import { CelebrarMetas } from '@/components/somos/celebracion';
+import { Celebraciones } from '@/components/somos/celebracion';
+import { TarjetaRacha } from '@/components/somos/racha';
+import { logrosPorCelebrar } from '@/lib/somos/celebraciones';
+import { calcularRacha, diasPuntuales } from '@/lib/somos/racha';
 import { Metas } from '@/components/somos/metas';
 import { listarCanjes } from '@/lib/db/canjes';
 import { horaBogota } from '@/lib/asistencia/llegada';
-import { jornadasEmpleado, llamadosEmpleado, movimientosEmpleado, resumenEmpleado } from '@/lib/db/somos';
+import { diasNeutrosRacha, jornadasEmpleado, llamadosEmpleado, movimientosEmpleado, resumenEmpleado } from '@/lib/db/somos';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
 import { requireEmpleado } from '@/lib/guardias';
@@ -28,6 +31,12 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
     listarCanjes({ empleadoId: empleado.id, estados: ['solicitado', 'aprobado'], limite: 1 }),
   ]);
   const metas = metasPuntos(resumen.saldo, resumen.escala);
+  const enPruebaRacha = !resumen.arranque || resumen.arranque > hoy;
+  // La racha cuenta desde el arranque oficial de los puntos (máximo un año atrás).
+  const desdeRacha = resumen.arranque && resumen.arranque > restarDias(hoy, 400) ? resumen.arranque : restarDias(hoy, 400);
+  const racha = enPruebaRacha
+    ? null
+    : calcularRacha({ puntuales: diasPuntuales(movimientos), neutros: await diasNeutrosRacha(empleado.id, desdeRacha), desde: desdeRacha, hasta: restarDias(hoy, 1) });
   const puntosDelDia = new Map(historialEmpleado(movimientos).map((r) => [r.fecha, r.puntos]));
   const enPrueba = !resumen.arranque || resumen.arranque > hoy;
   const vence = avisoVencimiento(hoy);
@@ -62,14 +71,8 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
           Cómo ganar más puntos →
         </Link>
       </Tarjeta>
-      {!enPrueba ? (
-        <CelebrarMetas
-          empleadoId={empleado.id}
-          ciclo={`${hoy.slice(0, 4)}:${canjes[0]?.id ?? 'inicio'}`}
-          logradas={metas.filter((m) => m.estado === 'lograda').map((m) => ({ puntos: m.puntos, valor: formatoCOP(m.valor) }))}
-          tope={metas.at(-1)?.puntos ?? 0}
-        />
-      ) : null}
+      {racha ? <TarjetaRacha r={racha} /> : null}
+      {!enPrueba ? <Celebraciones items={logrosPorCelebrar({ empleadoId: empleado.id, ciclo: `${hoy.slice(0, 4)}:${canjes[0]?.id ?? 'inicio'}`, metas, racha })} /> : null}
 
       <Tarjeta titulo="Últimos 7 días" accion={<Link href="/jornadas" className="text-sm text-marca underline">Todas</Link>}>
         {jornadas.length === 0 ? (

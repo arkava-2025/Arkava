@@ -121,34 +121,42 @@ export const Celebracion = ({ titulo, mensaje, onCerrar }: { titulo: string; men
   );
 };
 
+export interface ItemCelebracion {
+  /** Única por logro: se guarda en el celular para no repetirlo. */
+  clave: string;
+  titulo: string;
+  mensaje: string;
+}
+
 /**
- * Celebra una sola vez cada meta lograda (en este celular). `ciclo` cambia con cada
- * canje, para volver a celebrar las metas cuando el saldo empieza de nuevo.
+ * Celebra, una por una, las metas y rachas nuevas (las que este celular no ha visto).
+ * Se marca como vista al mostrarla: si el efecto se cancela antes, se vuelve a intentar.
  */
-export const CelebrarMetas = ({ empleadoId, ciclo, logradas, tope }: { empleadoId: string; ciclo: string; logradas: { puntos: number; valor: string }[]; tope: number }) => {
-  const [meta, setMeta] = useState<{ puntos: number; valor: string } | null>(null);
+export const Celebraciones = ({ items }: { items: ItemCelebracion[] }) => {
+  const [actual, setActual] = useState<ItemCelebracion | null>(null);
+  const [vistas, setVistas] = useState(0);
+  const firma = items.map((i) => i.clave).join('|');
   useEffect(() => {
-    const clave = (p: number) => `arkava-meta:${empleadoId}:${ciclo}:${p}`;
-    const nueva = [...logradas].reverse().find((m) => !localStorage.getItem(clave(m.puntos)));
+    if (actual) return;
+    const nueva = items.find((i) => !localStorage.getItem(`arkava-celebracion:${i.clave}`));
     if (!nueva) return;
-    // Se marca como celebrada solo cuando se muestra: si el efecto se cancela antes, se vuelve a intentar.
     const t = setTimeout(() => {
-      for (const m of logradas) localStorage.setItem(clave(m.puntos), '1');
-      setMeta(nueva);
-    }, 400);
+      localStorage.setItem(`arkava-celebracion:${nueva.clave}`, '1');
+      setActual(nueva);
+    }, vistas ? 600 : 400);
     return () => clearTimeout(t);
-  }, [empleadoId, ciclo, logradas]);
-  if (!meta) return null;
-  const enTope = meta.puntos >= tope;
+    // items cambia de identidad en cada render; la firma dice si cambió de verdad.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firma, actual, vistas]);
+  if (!actual) return null;
   return (
     <Celebracion
-      titulo={enTope ? '¡Llegaste al tope!' : `¡Llegaste a ${meta.puntos.toLocaleString('es-CO')} puntos!`}
-      mensaje={
-        enTope
-          ? `Tus puntos ya valen ${meta.valor}, lo máximo. Puedes canjearlos por dinero cuando quieras.`
-          : `Tus puntos ya valen ${meta.valor}. Tu puntualidad de cada día hace grande a Arkava. ¡Sigue así!`
-      }
-      onCerrar={() => setMeta(null)}
+      titulo={actual.titulo}
+      mensaje={actual.mensaje}
+      onCerrar={() => {
+        setActual(null);
+        setVistas((n) => n + 1);
+      }}
     />
   );
 };

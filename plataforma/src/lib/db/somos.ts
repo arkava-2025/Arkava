@@ -169,3 +169,21 @@ export const colillasEmpleado = async (empleadoId: string): Promise<ColillaEmple
       neto: Number(l.neto),
     }))
     .sort((a, b) => b.inicio.localeCompare(a.inicio));
+
+/** Días que no cortan ni suman la racha: festivos, permisos de día e incapacidades aprobados, ausencias justificadas y días en revisión. */
+export const diasNeutrosRacha = async (empleadoId: string, desde: string): Promise<Set<string>> => {
+  const db = supabaseAdmin();
+  const [festivos, permisos, incapacidades, ausencias, revision] = await Promise.all([
+    db.from('festivos').select('fecha').gte('fecha', desde),
+    db.from('permisos').select('fecha_inicio, fecha_fin').eq('empleado_id', empleadoId).eq('estado', 'aprobada').eq('tipo', 'dias').gte('fecha_fin', desde),
+    db.from('incapacidades').select('fecha_inicio, fecha_fin').eq('empleado_id', empleadoId).eq('estado', 'aprobada').gte('fecha_fin', desde),
+    db.from('novedades').select('fecha').eq('empleado_id', empleadoId).eq('tipo', 'ausencia').eq('estado', 'resuelta').gte('fecha', desde),
+    db.from('marcaciones').select('fecha').eq('empleado_id', empleadoId).eq('estado', 'en_revision').gte('fecha', desde),
+  ]);
+  const dias = new Set<string>();
+  for (const f of [...(revisar(festivos) as { fecha: string }[]), ...(revisar(ausencias) as { fecha: string }[]), ...(revisar(revision) as { fecha: string }[])]) dias.add(f.fecha);
+  for (const r of [...(revisar(permisos) as { fecha_inicio: string; fecha_fin: string }[]), ...(revisar(incapacidades) as { fecha_inicio: string; fecha_fin: string }[])]) {
+    for (let t = Date.parse(`${r.fecha_inicio}T12:00:00Z`); t <= Date.parse(`${r.fecha_fin}T12:00:00Z`); t += 86_400_000) dias.add(new Date(t).toISOString().slice(0, 10));
+  }
+  return dias;
+};
