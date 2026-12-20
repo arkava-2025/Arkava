@@ -132,10 +132,10 @@ export const leerReglasAdelantos = async (): Promise<ReglasAdelantos> => {
   const fila = revisar(await supabaseAdmin().from('parametros').select('valor').eq('clave', 'adelantos').maybeSingle()) as { valor: Partial<ReglasAdelantos> | null } | null;
   const v = fila?.valor ?? {};
   return {
-    habilitados: v.habilitados === true,
+    habilitados: v.habilitados !== false,
     maximo: typeof v.maximo === 'number' ? v.maximo : null,
     max_activos: typeof v.max_activos === 'number' ? v.max_activos : 1,
-    porcentaje: typeof v.porcentaje === 'number' ? v.porcentaje : null,
+    porcentaje: 'porcentaje' in v ? (typeof v.porcentaje === 'number' ? v.porcentaje : null) : 18,
     dias_catorcena: typeof v.dias_catorcena === 'number' ? v.dias_catorcena : 12,
   };
 };

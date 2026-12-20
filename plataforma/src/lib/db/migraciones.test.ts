@@ -1441,6 +1441,7 @@ describe('préstamos, caspete y retenidos (V2b)', () => {
   it('los adelantos de Somos respetan las reglas configurables', async () => {
     const b = await base();
     const pedir = (monto: number) => db.query<{ id: string }>(`select pedir_adelanto($1, $2, 'Mercado', '2027-02-03') as id`, [b.e, monto]);
+    await db.query(`update parametros set valor = '{"habilitados": false}' where clave = 'adelantos'`);
     await expect(pedir(100000)).rejects.toThrow(/habilitados/);
     await db.query(`update parametros set valor = '{"habilitados": true, "maximo": 200000, "max_activos": 1}' where clave = 'adelantos'`);
     await expect(pedir(300000)).rejects.toThrow(/máximo/);
@@ -1645,8 +1646,8 @@ describe('préstamos desde Somos con tope por porcentaje', () => {
     expect(await cupo(b.e)).toBe(0);
   });
 
-  it('el 18 % y los días por defecto quedan sembrados (apagado)', async () => {
+  it('el 18 % y los días por defecto quedan sembrados y habilitados para todos', async () => {
     const { rows } = await db.query<{ v: { habilitados: boolean; porcentaje: number; dias_catorcena: number } }>(`select valor as v from parametros where clave = 'adelantos'`);
-    expect([rows[0].v.habilitados, rows[0].v.porcentaje, rows[0].v.dias_catorcena]).toEqual([false, 18, 12]);
+    expect([rows[0].v.habilitados, rows[0].v.porcentaje, rows[0].v.dias_catorcena]).toEqual([true, 18, 12]);
   });
 });

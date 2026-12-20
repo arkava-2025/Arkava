@@ -11,10 +11,10 @@ Panel de aprobaciones, validaciones y gestión. URL: `admin.arkava.com.co`.
 Un solo rol `admin`: todos los administradores ven toda la información (incluidos salarios). Entran con correo + contraseña ([`acceso.md`](../plataforma/acceso.md)).
 
 ## 3. Funcionalidades (borrador V1)
-- **Empleados** (hecho en F1a): lista con búsqueda por nombre o cédula y filtros; alta; ficha con datos personales, tipo de pago (día / destajo / mixto), tarifas con historial (diaria y recargos opcionales: vacíos = por ley), contrato (obra o labor / prestación de servicios), cuenta de pago, PIN (se genera y se muestra una sola vez), horarios especiales y retiro / reactivación. Todo cambio sensible queda en `auditoria`.
+- **Empleados** (hecho en F1a): lista con búsqueda por nombre o cédula y filtros; alta; ficha con datos personales, tipo de pago (día / destajo / mixto), tarifas con historial (diaria y recargos opcionales: vacíos = por ley), contrato (obra o labor / prestación de servicios), cuenta de pago, PIN (se genera y se muestra una sola vez), horarios especiales y retiro / reactivación. Todo cambio sensible queda en `auditoria`. Obra: se puede elegir al crearlo (opcional) y en la ficha se asigna, se mueve a otra obra (cierra la anterior el día previo), se termina o se cancela una programada (decidido 2026-12-20).
 - **Obras** (hecho en F1b): lista con encargado y equipo de hoy; alta con código automático; ficha con equipo (asignar, terminar, historial; una obra por día y un encargado por obra), actividades con meta y valor unitario propio, horario y cortes de puntualidad.
 - **Tablets** (F2c): crear con código de emparejamiento (se muestra una vez), re-emparejar, cambiar de obra y desactivar.
-- **Asistencia** (F2c): por fecha, jornadas por obra con fotos (URL firmada de 5 min), aprobar o rechazar las marcaciones hechas sin internet, asignados sin marcar.
+- **Asistencia** (F2c): por fecha, jornadas por obra con fotos (URL firmada de 5 min), aprobar o rechazar las marcaciones en revisión (hechas sin internet o en una obra donde el empleado no estaba asignado), asignados sin marcar con su obra.
 - **Avances** (F2c): medir (tolerancia exacta) o rechazar; lo que se pagaría sobre lo medido; precisión por encargado.
 - **Novedades** (F2c): resolver o descartar con resolución.
 - **Catálogo de actividades** y **festivos** (generados con las reglas de Colombia, corregibles a mano).

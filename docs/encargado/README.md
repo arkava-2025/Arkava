@@ -28,7 +28,8 @@ Portal de obra. URL: `obra.arkava.com.co` (redirección desde `www.arkava.com.co
 3. Digita su PIN; al 4.º dígito se toma la foto y se registra. La primera marcación del día es la entrada y la segunda la salida.
 4. Pantalla de confirmación: "Entrada 6:58 · A tiempo" (o "A tiempo, sin puntos", "Tarde", "Tarde: habrá llamado de atención").
 5. **Sin internet:** tarjeta → "Tomar foto y marcar", sin PIN. Queda guardada en la tablet y se envía sola al volver la red, en revisión.
-6. La tablet se puede instalar como app ("Agregar a pantalla de inicio") y abre aunque no haya internet.
+6. **Empleado de otra obra** (no asignado aquí hoy): botón "¿No apareces? Soy de otra obra" → busca su nombre → PIN + foto. La marcación queda en revisión para admin ("No asignado a esta obra"). Después de marcar, su tarjeta aparece en esta tablet el resto del día para la salida.
+7. La tablet se puede instalar como app ("Agregar a pantalla de inicio") y abre aunque no haya internet.
 
 ### Modo encargado (F2b, construido)
 - Botón "Modo encargado" en la tablet → PIN del encargado vigente de la obra (mismo bloqueo que la marcación y Somos). Requiere internet. Sesión de 10 minutos que se renueva con cada reporte y se cierra sola sin uso.

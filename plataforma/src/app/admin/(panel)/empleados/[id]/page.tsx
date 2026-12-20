@@ -4,7 +4,10 @@ import { notFound } from 'next/navigation';
 import { BotonPrimario, Etiqueta, Seccion } from '@/components/panel/ui';
 import { obtenerFicha } from '@/lib/db/empleados';
 import { llamadosDeEmpleado } from '@/lib/db/llamados';
+import { cupoPrestamo, leerReglasAdelantos, listarPrestamos } from '@/lib/db/prestamos';
 import { saldoReal } from '@/lib/db/puntos';
+import { formatoCOP } from '@/lib/dinero';
+import { TIPO_PRESTAMO } from '@/lib/nomina/etiquetas';
 import { liquidar } from '../../puntos/acciones';
 import { ETIQUETA_MOTIVO } from '@/lib/llamados/memorando';
 import { asignacionesDeEmpleado, obrasParaAsignar } from '@/lib/db/proyectos';
@@ -37,16 +40,20 @@ export default async function FichaEmpleado({ params, searchParams }: { params: 
   await requireAdmin();
   const [{ id }, { obra }] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
-  const [ficha, obras, obrasDisponibles, llamados, saldo] = await Promise.all([
+  const hoy = hoyBogota();
+  const [ficha, obras, obrasDisponibles, llamados, saldo, reglasAdelantos, prestamos] = await Promise.all([
     obtenerFicha(id),
     asignacionesDeEmpleado(id),
     obrasParaAsignar(),
     llamadosDeEmpleado(id),
     saldoReal(id),
+    leerReglasAdelantos(),
+    listarPrestamos({ empleadoId: id, estados: ['solicitado', 'activo'] }),
   ]);
   if (!ficha) notFound();
 
-  const hoy = hoyBogota();
+  const cupo = await cupoPrestamo(id, hoy, reglasAdelantos, prestamos);
+  const prestamosPendientes = prestamos.filter((p) => p.estado === 'solicitado' || (p.estado === 'activo' && p.saldo > 0));
   const e = ficha.empleado;
   const vigente = tarifaVigente(ficha.tarifas, hoy);
   const obraHoy = obras.find((o) => vigenteEn(o, hoy));
@@ -94,6 +101,54 @@ export default async function FichaEmpleado({ params, searchParams }: { params: 
           <SeccionContrato contratos={ficha.contratos} empleadoId={e.id} hoy={hoy} retirado={e.estado === 'retirado'} />
           <SeccionCuenta cuenta={ficha.cuenta} empleadoId={e.id} />
         </div>
+        <Seccion
+          titulo="Préstamos"
+          descripcion={
+            reglasAdelantos.porcentaje !== null
+              ? `Automático para todos según su tarifa diaria: hasta el ${reglasAdelantos.porcentaje} % del salario base de la catorcena (${reglasAdelantos.dias_catorcena} días).`
+              : 'Reglas generales en Nómina → Parámetros.'
+          }
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-3 text-sm">
+            {cupo.disponible !== null ? (
+              <p>
+                Disponible para pedir en Somos: <strong className="text-base text-marca tabular-nums">{formatoCOP(cupo.disponible)}</strong>{' '}
+                <span className="text-neutral-500">
+                  ({cupo.porcentaje} % de {formatoCOP(cupo.base ?? 0)}
+                  {cupo.deuda ? `, menos ${formatoCOP(cupo.deuda)} ya pedidos o por descontar` : ''})
+                </span>
+              </p>
+            ) : cupo.base === null ? (
+              <p className="text-neutral-500">Sin tarifa diaria vigente (pago por destajo): los préstamos se registran desde Nómina → Préstamos.</p>
+            ) : (
+              <p className="text-neutral-500">Sin tope por porcentaje configurado.</p>
+            )}
+            <span className="text-xs">
+              <Link href="/solicitudes" className="text-marca hover:underline">Solicitudes</Link>
+              {' · '}
+              <Link href="/nomina/prestamos" className="text-marca hover:underline">Nómina → Préstamos</Link>
+            </span>
+          </div>
+          {prestamosPendientes.length > 0 ? (
+            <ul className="mt-3 divide-y divide-neutral-100 rounded-xl border border-neutral-200 text-sm">
+              {prestamosPendientes.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <span>
+                    <span className="font-medium">{TIPO_PRESTAMO[p.tipo]} de {formatoCOP(p.monto)}</span>
+                    <span className="ml-2 text-neutral-500">· {p.motivo}</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {p.estado === 'solicitado' ? (
+                      <Etiqueta color="ambar">En revisión</Etiqueta>
+                    ) : (
+                      <Etiqueta color="marca">Saldo {formatoCOP(p.saldo)}</Etiqueta>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Seccion>
         <SeccionObras
           empleadoId={e.id}
           asignaciones={obras}

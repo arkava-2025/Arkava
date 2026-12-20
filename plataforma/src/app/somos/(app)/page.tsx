@@ -7,6 +7,7 @@ import { logrosPorCelebrar } from '@/lib/somos/celebraciones';
 import { calcularRacha, diasPuntuales } from '@/lib/somos/racha';
 import { Metas } from '@/components/somos/metas';
 import { listarCanjes } from '@/lib/db/canjes';
+import { cupoPrestamo, leerReglasAdelantos, listarPrestamos } from '@/lib/db/prestamos';
 import { horaBogota } from '@/lib/asistencia/llegada';
 import { diasNeutrosRacha, jornadasEmpleado, llamadosEmpleado, movimientosEmpleado, resumenEmpleado } from '@/lib/db/somos';
 import { formatoCOP } from '@/lib/dinero';
@@ -24,13 +25,17 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
   const comoAdmin = await vistaAdmin();
   const { pin } = await searchParams;
   const hoy = hoyBogota();
-  const [resumen, movimientos, jornadas, llamados, canjes] = await Promise.all([
+  const [resumen, movimientos, jornadas, llamados, canjes, reglasAdelantos, prestamos] = await Promise.all([
     resumenEmpleado(empleado.id),
     movimientosEmpleado(empleado.id),
     jornadasEmpleado(empleado.id, restarDias(hoy, 6)),
     llamadosEmpleado(empleado.id),
     listarCanjes({ empleadoId: empleado.id, estados: ['solicitado', 'aprobado'], limite: 1 }),
+    leerReglasAdelantos(),
+    listarPrestamos({ empleadoId: empleado.id, estados: ['solicitado', 'activo'] }),
   ]);
+  const cupo = reglasAdelantos.habilitados ? await cupoPrestamo(empleado.id, hoy, reglasAdelantos, prestamos) : null;
+  const enRevisionPrestamo = prestamos.some((p) => p.tipo === 'adelanto' && p.estado === 'solicitado');
   const metas = metasPuntos(resumen.saldo, resumen.escala);
   const enPruebaRacha = !resumen.arranque || resumen.arranque > hoy;
   // La racha cuenta desde el arranque oficial de los puntos (máximo un año atrás).
@@ -95,6 +100,18 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
           </ul>
         )}
       </Tarjeta>
+
+      {cupo && cupo.disponible !== null ? (
+        <Link href="/pagos" className="rounded-2xl bg-gradient-to-br from-marca to-marca-claro p-4 text-white transition hover:opacity-95">
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-white/80">Préstamo disponible</p>
+          <p className="mt-1 text-3xl font-extrabold tabular-nums">{formatoCOP(cupo.disponible)}</p>
+          <p className="mt-1 text-xs text-white/85">
+            {enRevisionPrestamo
+              ? 'Tienes una solicitud en revisión · Ver mis préstamos →'
+              : `${cupo.porcentaje} % de tu salario base de la catorcena · Pedir préstamo →`}
+          </p>
+        </Link>
+      ) : null}
 
       <Link href="/llamados" className="rounded-2xl border border-neutral-200 bg-white p-4 transition hover:border-marca-pastel">
         <p className="text-sm text-neutral-500">Llamados de atención</p>

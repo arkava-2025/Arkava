@@ -32,6 +32,7 @@ export default async function MisPagos() {
     leerReglasAdelantos(),
   ]);
   const cupo = await cupoPrestamo(empleado.id, hoy, reglas, prestamos);
+  const adelantosActivos = prestamos.filter((p) => p.tipo === 'adelanto' && (p.estado === 'solicitado' || (p.estado === 'activo' && p.saldo > 0))).length;
   // Lo pendiente primero; de lo ya resuelto, solo los últimos.
   const misPrestamos = [
     ...prestamos.filter((p) => p.estado === 'solicitado' || (p.estado === 'activo' && p.saldo > 0)),
@@ -87,13 +88,17 @@ export default async function MisPagos() {
             )}
           </div>
         ) : null}
-        {reglas.habilitados && (cupo.disponible === null ? cupo.base !== null : cupo.disponible > 0) ? (
+        {reglas.habilitados && adelantosActivos < reglas.max_activos && (cupo.disponible === null ? cupo.base !== null : cupo.disponible > 0) ? (
           <details className="mb-4 rounded-xl border border-neutral-200 p-3" open={misPrestamos.length === 0}>
             <summary className="cursor-pointer text-base font-semibold text-tinta">Pedir un préstamo</summary>
             <div className="mt-3">
               <FormAdelanto maximo={cupo.disponible ?? reglas.maximo} />
             </div>
           </details>
+        ) : reglas.habilitados && adelantosActivos >= reglas.max_activos ? (
+          <p className="mb-4 rounded-xl bg-suave px-3 py-2 text-xs text-neutral-700">
+            Ya tienes un préstamo en revisión o por descontar; cuando se descuente podrás pedir otro.
+          </p>
         ) : null}
         {misPrestamos.length === 0 ? (
           <p className="text-sm text-neutral-500">No tienes préstamos ni nada por descontar.</p>
