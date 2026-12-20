@@ -2,7 +2,7 @@ export type EstadoPin = 'sin_pin' | 'temporal' | 'definido' | 'bloqueado';
 
 export const ETIQUETA_PIN: Record<EstadoPin, string> = {
   sin_pin: 'Sin PIN',
-  temporal: 'Temporal (debe cambiarlo)',
+  temporal: 'Inicial (últimos 4 de la cédula)',
   definido: 'Definido',
   bloqueado: 'Bloqueado',
 };

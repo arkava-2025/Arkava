@@ -67,6 +67,18 @@ export default async function FichaEmpleado({ params }: { params: Promise<{ id: 
             'sin asignar'
           )}
         </span>
+        {e.estado === 'activo' ? (
+          // Ruta que redirige a otro subdominio: un enlace normal, no navegación del cliente.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages
+          <a
+            href={`/empleados/${e.id}/ver-somos`}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto rounded-lg border border-marca-pastel px-3 py-1.5 text-sm font-medium text-marca hover:bg-suave"
+          >
+            Ver Somos como este empleado ↗
+          </a>
+        ) : null}
       </header>
 
       <div className="flex flex-col gap-5">

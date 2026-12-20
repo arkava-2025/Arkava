@@ -154,6 +154,7 @@ export const GUIA: PortalGuia[] = [
           'Un contrato nuevo cierra el anterior el día previo a su inicio.',
           'La cuenta de pago siempre debe ser del propio empleado. En Nequi el número es el celular (10 dígitos).',
           'En la ficha editas los datos personales, el tipo de pago y la cuenta de pago ("Cambiar"). Una colilla ya cerrada conserva la cuenta con la que se cerró.',
+          '"Ver Somos como este empleado" abre su portal en otra pestaña, tal como él lo ve, en solo lectura por una hora: una franja amarilla lo indica y no se puede pedir, canjear ni cambiar su PIN. Cada vista queda en la auditoría.',
         ],
         enlaces: [
           { texto: 'Ver empleados', ruta: '/empleados' },
@@ -165,12 +166,12 @@ export const GUIA: PortalGuia[] = [
         categoria: 'personas',
         titulo: 'Entregar el PIN a un empleado',
         estado: 'disponible',
-        intro: 'El PIN de 4 dígitos sirve para marcar en la tablet y para entrar a Somos Arkava.',
+        intro: 'El PIN de 4 dígitos sirve para marcar en la tablet y para entrar a Somos Arkava. El PIN inicial son los últimos 4 dígitos de la cédula: así nadie lo olvida.',
         pasos: [
-          'En la ficha del empleado, sección PIN → "Generar PIN" (o "Restablecer PIN" si ya tenía).',
-          'El PIN aparece una sola vez en pantalla. Entrégaselo al empleado en persona y luego pulsa "Ya lo entregué".',
-          'Nadie más puede volver a verlo: si lo olvida, se genera uno nuevo.',
-          'Restablecer el PIN también desbloquea al empleado y cierra sus sesiones abiertas.',
+          'En la ficha del empleado, sección PIN → "Generar PIN" (o "Restablecer PIN" si ya tenía). Queda con los últimos 4 de su cédula; la pantalla lo muestra para que se lo digas.',
+          'El empleado puede cambiarlo por uno propio en Somos → Mi PIN. No es obligatorio; el propio no puede ser el final de la cédula ni 1234, 0000 o parecidos.',
+          'Si olvidó el que eligió, "Restablecer PIN" lo devuelve al de la cédula. También lo desbloquea y cierra sus sesiones abiertas.',
+          'Ojo: quien conozca la cédula de un compañero podría marcar por él. La foto de cada marcación lo deja ver en Asistencia; recomienda a cada uno elegir un PIN propio.',
         ],
       },
       {
@@ -193,7 +194,7 @@ export const GUIA: PortalGuia[] = [
         pasos: [
           'Empleados → "Importar desde Excel". Descarga la plantilla, llena una fila por persona y guárdala como "CSV UTF-8".',
           'Carga el archivo y pulsa "Revisar archivo": muestra cuántos están listos y, por fila, qué hay que corregir (cédula repetida o ya existente, falta un dato, tipo de pago inválido).',
-          'Pulsa "Crear…": se crean los válidos y a cada uno se le genera un PIN temporal.',
+          'Pulsa "Crear…": se crean los válidos y cada uno queda con su PIN inicial: los últimos 4 dígitos de su cédula.',
           'Sale la hoja de PIN para imprimir: una tarjeta por persona con su PIN y cómo marcar y entrar a Somos. Imprímela en ese momento: los PIN no se vuelven a mostrar.',
         ],
         enlaces: [{ texto: 'Importar empleados', ruta: '/empleados/importar' }],
@@ -204,8 +205,8 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Hoja de PIN para repartir',
         estado: 'disponible',
         pasos: [
-          'Empleados → "Hoja de PIN": elige a quiénes (por defecto, quienes no tienen PIN o tienen uno temporal) y confirma.',
-          'A cada elegido se le genera un PIN temporal nuevo (el anterior deja de servir) y sale una tarjeta para imprimir, recortar y entregar en mano.',
+          'Empleados → "Hoja de PIN": elige a quiénes (por defecto, quienes no tienen PIN o tienen el inicial) y confirma.',
+          'Cada elegido queda con el PIN inicial, los últimos 4 de su cédula (el anterior deja de servir), y sale una tarjeta para imprimir, recortar y entregar en mano.',
           'Para pegar junto a la tablet y repartir: Guía → instructivo del empleado y del encargado.',
         ],
         enlaces: [
@@ -616,10 +617,10 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'El empleado abre somos.arkava.com.co en su celular y entra con su cédula y el mismo PIN que usa en la tablet.',
-          'La primera vez, con el PIN temporal que le dio administración, el portal le pide elegir uno propio de 4 dígitos (no vale 1234, 0000 ni el final de su cédula). Es el mismo PIN de la tablet.',
+          'Su PIN inicial son los últimos 4 dígitos de su cédula, en la tablet y en Somos. Si quiere uno que solo él sepa, lo cambia en "Mi PIN" (no vale 1234, 0000 ni el final de su cédula); no es obligatorio.',
           'Después puede cambiarlo en "Mi PIN" escribiendo el actual. Cambiarlo cierra su sesión en otros celulares.',
           'La sesión dura 30 días en ese celular.',
-          'Si olvidó el PIN o quedó bloqueado, administración le genera uno nuevo (temporal) desde su ficha.',
+          'Si olvidó el PIN que eligió o quedó bloqueado, administración lo restablece desde su ficha y vuelve a ser el de la cédula.',
         ],
       },
       {

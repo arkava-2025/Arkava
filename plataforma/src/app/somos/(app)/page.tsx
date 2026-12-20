@@ -11,7 +11,7 @@ import { horaBogota } from '@/lib/asistencia/llegada';
 import { diasNeutrosRacha, jornadasEmpleado, llamadosEmpleado, movimientosEmpleado, resumenEmpleado } from '@/lib/db/somos';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
-import { requireEmpleado } from '@/lib/guardias';
+import { requireEmpleado, vistaAdmin } from '@/lib/guardias';
 import { avisoVencimiento } from '@/lib/reglas/calendario';
 import { restarDias } from '@/lib/reglas/dias';
 import { valorPuntos } from '@/lib/reglas/valor';
@@ -21,6 +21,7 @@ export const metadata: Metadata = { title: 'Somos Arkava' };
 
 export default async function InicioSomos({ searchParams }: { searchParams: Promise<{ pin?: string }> }) {
   const empleado = await requireEmpleado();
+  const comoAdmin = await vistaAdmin();
   const { pin } = await searchParams;
   const hoy = hoyBogota();
   const [resumen, movimientos, jornadas, llamados, canjes] = await Promise.all([
@@ -72,7 +73,7 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
         </Link>
       </Tarjeta>
       {racha ? <TarjetaRacha r={racha} /> : null}
-      {!enPrueba ? <Celebraciones items={logrosPorCelebrar({ empleadoId: empleado.id, ciclo: `${hoy.slice(0, 4)}:${canjes[0]?.id ?? 'inicio'}`, metas, racha })} /> : null}
+      {!enPrueba && !comoAdmin ? <Celebraciones items={logrosPorCelebrar({ empleadoId: empleado.id, ciclo: `${hoy.slice(0, 4)}:${canjes[0]?.id ?? 'inicio'}`, metas, racha })} /> : null}
 
       <Tarjeta titulo="Últimos 7 días" accion={<Link href="/jornadas" className="text-sm text-marca underline">Todas</Link>}>
         {jornadas.length === 0 ? (

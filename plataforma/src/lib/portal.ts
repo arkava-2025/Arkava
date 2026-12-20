@@ -49,6 +49,8 @@ export const decidirRuta = (i: {
   // inicio dejaría al navegador en un bucle de redirecciones.
   const login = RUTA_LOGIN[portal];
   if (i.pathname === login) return { tipo: 'reescribir', destino: `/${portal}${login}` };
+  // Somos recibe aquí el pase con el que admin abre el portal como un empleado.
+  if (portal === 'somos' && i.pathname === '/ver') return { tipo: 'reescribir', destino: `/somos/ver${i.search}` };
 
   if (!i.tieneCookie) {
     // La tablet no vuelve a una ruta concreta: tras emparejar siempre va al inicio.

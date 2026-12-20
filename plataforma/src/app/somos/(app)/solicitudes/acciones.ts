@@ -7,7 +7,7 @@ import { cancelarAdelanto, pedirAdelanto } from '@/lib/db/prestamos';
 import { cancelarCanje, solicitarCanje } from '@/lib/db/canjes';
 import { leerMonto } from '@/lib/dinero';
 import { hoyBogota } from '@/lib/fechas';
-import { requireEmpleado } from '@/lib/guardias';
+import { bloqueoVistaAdmin, requireEmpleado } from '@/lib/guardias';
 import { contenidoCoincide, validarArchivoFirma } from '@/lib/llamados/validar';
 import { validarIncapacidad, validarSolicitudPermiso } from '@/lib/somos/solicitudes';
 
@@ -28,6 +28,8 @@ const revisarCruce = async (empleadoId: string, desde: string, hasta: string): P
 
 export const pedir = async (_p: EstadoSolicitud, fd: FormData): Promise<EstadoSolicitud> => {
   const empleado = await requireEmpleado();
+  const bloqueo = await bloqueoVistaAdmin();
+  if (bloqueo) return { error: bloqueo, enviados: _p.enviados };
   const r = validarSolicitudPermiso(fd, hoyBogota());
   if (!r.ok) return { errores: r.errores, enviados: _p.enviados };
   const cruce = await revisarCruce(empleado.id, r.datos.fecha_inicio, r.datos.fecha_fin);
@@ -40,6 +42,8 @@ export const pedir = async (_p: EstadoSolicitud, fd: FormData): Promise<EstadoSo
 
 export const reportar = async (_p: EstadoSolicitud, fd: FormData): Promise<EstadoSolicitud> => {
   const empleado = await requireEmpleado();
+  const bloqueo = await bloqueoVistaAdmin();
+  if (bloqueo) return { error: bloqueo, enviados: _p.enviados };
   const n = _p.enviados;
   const r = validarIncapacidad(fd, hoyBogota());
   if (!r.ok) return { errores: r.errores, enviados: n };
@@ -57,6 +61,8 @@ export const reportar = async (_p: EstadoSolicitud, fd: FormData): Promise<Estad
 
 export const cancelar = async (clase: 'permiso' | 'incapacidad' | 'adelanto' | 'canje', id: string): Promise<{ error?: string }> => {
   const empleado = await requireEmpleado();
+  const bloqueo = await bloqueoVistaAdmin();
+  if (bloqueo) return { error: bloqueo };
   if (!['permiso', 'incapacidad', 'adelanto', 'canje'].includes(clase) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { error: 'Solicitud inválida.' };
   const r =
     clase === 'adelanto' ? await cancelarAdelanto(id, empleado.id) : clase === 'canje' ? await cancelarCanje(id, empleado.id) : await cancelarSolicitud(clase, id, empleado.id);
@@ -68,6 +74,8 @@ export const cancelar = async (clase: 'permiso' | 'incapacidad' | 'adelanto' | '
 
 export const pedirAdelantoAccion = async (_p: EstadoSolicitud, fd: FormData): Promise<EstadoSolicitud> => {
   const empleado = await requireEmpleado();
+  const bloqueo = await bloqueoVistaAdmin();
+  if (bloqueo) return { error: bloqueo, enviados: _p.enviados };
   const n = _p.enviados;
   const monto = leerMonto(String(fd.get('monto') ?? ''));
   const motivo = String(fd.get('motivo') ?? '').trim().slice(0, 200);
@@ -85,6 +93,8 @@ export const pedirAdelantoAccion = async (_p: EstadoSolicitud, fd: FormData): Pr
 /** Canjea todo el saldo por un bono en dinero; los puntos quedan reservados hasta que admin responda. */
 export const canjearAccion = async (_p: EstadoSolicitud): Promise<EstadoSolicitud> => {
   const empleado = await requireEmpleado();
+  const bloqueo = await bloqueoVistaAdmin();
+  if (bloqueo) return { error: bloqueo };
   const r = await solicitarCanje(empleado.id, hoyBogota());
   if (r.error || !r.data) return { error: r.error ?? 'No se pudo enviar.' };
   await auditar({ actorId: empleado.id, accion: 'solicitar_canje', tabla: 'canjes', registroId: r.data, datos: { portal: 'somos' } }).catch(() => {});

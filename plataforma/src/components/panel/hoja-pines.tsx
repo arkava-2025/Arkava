@@ -18,7 +18,7 @@ export const HojaPines = ({ pines }: { pines: PinEntregado[] }) => (
       <button type="button" onClick={() => window.print()} className="rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-claro">
         Imprimir hoja de PIN
       </button>
-      <p className="text-sm text-red-700">Imprímela ahora: los PIN no se vuelven a mostrar. Si se pierde, genera uno nuevo desde la ficha.</p>
+      <p className="text-sm text-red-700">Cada PIN son los últimos 4 dígitos de la cédula de la persona. Si alguien cambió el suyo y lo olvidó, restablécelo desde su ficha.</p>
     </div>
     <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-0">
       {pines.map((p) => (
@@ -30,11 +30,11 @@ export const HojaPines = ({ pines }: { pines: PinEntregado[] }) => (
             </div>
             <Logo className="h-8 w-auto" />
           </div>
-          <p className="mt-3 text-sm text-neutral-700">Tu PIN temporal:</p>
+          <p className="mt-3 text-sm text-neutral-700">Tu PIN (los últimos 4 de tu cédula):</p>
           <p className="font-mono text-3xl font-bold tracking-[0.4em] text-marca">{p.pin}</p>
           <ol className="mt-3 list-decimal space-y-0.5 pl-4 text-xs text-neutral-700">
             <li>En la tablet de la obra toca tu nombre y escribe este PIN para marcar entrada y salida.</li>
-            <li>En tu celular entra a <strong>somos.arkava.com.co</strong> con tu cédula y este PIN, y elige uno propio.</li>
+            <li>En tu celular entra a <strong>somos.arkava.com.co</strong> con tu cédula y este PIN. Si quieres, cámbialo por uno propio en Mi PIN.</li>
             <li>No compartas tu PIN con nadie.</li>
           </ol>
         </article>

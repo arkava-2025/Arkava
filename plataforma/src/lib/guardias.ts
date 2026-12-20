@@ -36,16 +36,22 @@ const empleadoDeSesion = cache(async (): Promise<EmpleadoFila | null> => {
 });
 
 /**
- * Sesión de Somos Arkava. Por defecto exige que el PIN ya no sea temporal (cada
- * página, ruta y acción lo valida: el layout no es frontera de seguridad);
- * solo la pantalla y la acción de cambiar PIN aceptan el temporal.
+ * Sesión de Somos Arkava (cada página, ruta y acción la valida: el layout no es
+ * frontera de seguridad). Con el PIN inicial se puede entrar; cambiarlo es opcional.
  */
-export const requireEmpleado = async (opciones: { permitirTemporal?: boolean } = {}): Promise<EmpleadoFila> => {
+export const requireEmpleado = async (): Promise<EmpleadoFila> => {
   const empleado = await empleadoDeSesion();
-  const destino = destinoSomos(empleado, { permitirTemporal: opciones.permitirTemporal ?? false });
+  const destino = destinoSomos(empleado);
   if (destino) redirect(destino);
   return empleado as EmpleadoFila;
 };
+
+/** Id del admin si esta sesión de Somos es una vista de admin (solo lectura); null si es el empleado. */
+export const vistaAdmin = cache(async (): Promise<string | null> => (await leerSesion('somos'))?.a ?? null);
+
+/** Para las acciones de Somos: en la vista de admin no se cambia nada. */
+export const bloqueoVistaAdmin = async (): Promise<string | null> =>
+  (await vistaAdmin()) ? 'Estás viendo Somos como administración: solo lectura. Esta acción la hace el empleado.' : null;
 
 /** La tablet se identifica por su token; desactivarla en admin la saca al instante. */
 export const requireDispositivo = async (): Promise<DispositivoConProyecto> => {

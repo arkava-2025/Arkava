@@ -4,7 +4,7 @@ import { leerReglasCanjes, listarCanjes, type CanjeFila } from '@/lib/db/canjes'
 import { movimientosEmpleado, reglasDelEmpleado, resumenEmpleado } from '@/lib/db/somos';
 import { formatoCOP } from '@/lib/dinero';
 import { formatoFecha, hoyBogota } from '@/lib/fechas';
-import { requireEmpleado } from '@/lib/guardias';
+import { requireEmpleado, vistaAdmin } from '@/lib/guardias';
 import { tramosConAcumulado, valorPuntos } from '@/lib/reglas/valor';
 import { estadoCanje, textoVentana, TOPE_PUNTOS } from '@/lib/somos/canjes';
 import { historialEmpleado, metasPuntos, reglasVisibles } from '@/lib/somos/puntos';
@@ -28,6 +28,7 @@ const etiquetaCanje = (c: CanjeFila) =>
 
 export default async function MisPuntos() {
   const empleado = await requireEmpleado();
+  const comoAdmin = await vistaAdmin();
   const [resumen, movimientos, reglas, reglasCanje, canjes] = await Promise.all([
     resumenEmpleado(empleado.id),
     movimientosEmpleado(empleado.id),
@@ -148,7 +149,7 @@ export default async function MisPuntos() {
           </ul>
         )}
       </Tarjeta>
-      {!enPrueba ? <Celebraciones items={logrosPorCelebrar({ empleadoId: empleado.id, ciclo, metas, racha: null })} /> : null}
+      {!enPrueba && !comoAdmin ? <Celebraciones items={logrosPorCelebrar({ empleadoId: empleado.id, ciclo, metas, racha: null })} /> : null}
     </div>
   );
 }
