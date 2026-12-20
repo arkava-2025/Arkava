@@ -8,7 +8,8 @@ import { requireEmpleado } from '@/lib/guardias';
 import { tramosConAcumulado, valorPuntos } from '@/lib/reglas/valor';
 import { estadoCanje, textoVentana, TOPE_PUNTOS } from '@/lib/somos/canjes';
 import { historialEmpleado, metasPuntos, reglasVisibles } from '@/lib/somos/puntos';
-import { CelebrarMetas } from '@/components/somos/celebracion';
+import { Celebraciones } from '@/components/somos/celebracion';
+import { logrosPorCelebrar } from '@/lib/somos/celebraciones';
 import { Metas } from '@/components/somos/metas';
 import { BotonCancelar, FormCanje } from '../solicitudes/formularios';
 
@@ -147,14 +148,7 @@ export default async function MisPuntos() {
           </ul>
         )}
       </Tarjeta>
-      {!enPrueba ? (
-        <CelebrarMetas
-          empleadoId={empleado.id}
-          ciclo={ciclo}
-          logradas={metas.filter((m) => m.estado === 'lograda').map((m) => ({ puntos: m.puntos, valor: formatoCOP(m.valor) }))}
-          tope={metas.at(-1)?.puntos ?? 0}
-        />
-      ) : null}
+      {!enPrueba ? <Celebraciones items={logrosPorCelebrar({ empleadoId: empleado.id, ciclo, metas, racha: null })} /> : null}
     </div>
   );
 }

@@ -119,7 +119,7 @@ Reglas:
 | Idea | Cómo funciona | Efecto en presupuesto |
 |---|---|---|
 | Barra de progreso | "Te faltan 120 puntos para el bono de mercado" | Ninguno |
-| Racha | Días seguidos a tiempo, visible en el portal | Ninguno |
+| Racha | Días seguidos a tiempo, visible en el portal. **Construida (2026-12-20):** tarjeta en Somos con récord, hitos de 5 a 100 días y celebración en cada hito | Ninguno |
 | Bono de racha | 4 semanas perfectas = +20 puntos | Sube el máximo |
 | Puntual del mes | Reconocimiento público a los mejores (nunca mostrar a los peores) | Ninguno o un premio |
 | Bono manual | Admin da puntos por buen trabajo, con motivo | Controlado por admin |
