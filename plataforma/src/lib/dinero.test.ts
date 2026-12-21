@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatoCOP, leerMonto, parseMoney, parsePositiveMoney } from './dinero';
+import { formatoCOP, formatoMonto, formatearEntradaDinero, leerMonto, parseMoney, parsePositiveMoney } from './dinero';
 
 describe('dinero', () => {
   it('lee montos en formato colombiano', () => {
@@ -15,8 +15,17 @@ describe('dinero', () => {
   });
 
   it('formatea pesos sin centavos', () => {
-    expect(formatoCOP(62000)).toContain('62.000');
+    expect(formatoCOP(62000)).toMatch(/^\$\s?62\.000$/);
     expect(formatoCOP(null)).toBe('—');
+    expect(formatoMonto(80000)).toBe('80.000');
+  });
+
+  it('la entrada solo admite pesos enteros con puntos de miles', () => {
+    expect(formatearEntradaDinero('200000')).toBe('200.000');
+    expect(formatearEntradaDinero('1250000')).toBe('1.250.000');
+    expect(formatearEntradaDinero('80.000x')).toBe('80.000');
+    expect(formatearEntradaDinero('150000,50')).toBe('150.000');
+    expect(formatearEntradaDinero('')).toBe('');
   });
 });
 
@@ -25,6 +34,8 @@ describe('leerMonto (entrada de formularios)', () => {
     expect(leerMonto('80.000')).toBe(80000);
     expect(leerMonto('$ 1.250.000')).toBe(1250000);
     expect(leerMonto('80000')).toBe(80000);
+    expect(leerMonto('80.000,00')).toBe(80000);
+    expect(leerMonto('80.000,50')).toBe(80000.5);
   });
 
   it('una coma seguida de exactamente 3 dígitos es de miles, no decimal', () => {

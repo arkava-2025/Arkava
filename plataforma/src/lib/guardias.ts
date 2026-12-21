@@ -37,7 +37,7 @@ const empleadoDeSesion = cache(async (): Promise<EmpleadoFila | null> => {
 
 /**
  * Sesión de Somos Arkava (cada página, ruta y acción la valida: el layout no es
- * frontera de seguridad). Con el PIN inicial se puede entrar; cambiarlo es opcional.
+ * frontera de seguridad). El PIN son siempre los últimos 4 dígitos de la cédula.
  */
 export const requireEmpleado = async (): Promise<EmpleadoFila> => {
   const empleado = await empleadoDeSesion();

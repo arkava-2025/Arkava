@@ -15,8 +15,8 @@ export interface EncargadoActual {
 export interface DepsEncargado {
   dispositivo: { id: string; proyecto_id: string | null } | null;
   encargadoHoy: (proyectoId: string, fecha: string) => Promise<EncargadoActual | null>;
-  buscarPinHash: (empleadoId: string) => Promise<string | null>;
-  verificar: (pin: string, hash: string | null) => Promise<boolean>;
+  buscarDocumento: (empleadoId: string) => Promise<string | null>;
+  verificar: (pin: string, documento: string | null) => Promise<boolean>;
   reservarIntento: (empleadoId: string) => Promise<boolean>;
   confirmarIntento: (empleadoId: string) => Promise<void>;
   ahora: Date;
@@ -35,7 +35,7 @@ export const resolverModoEncargado = async (entrada: { pin: string }, d: DepsEnc
   if (!(await d.reservarIntento(encargado.id))) {
     return { ok: false, status: 423, error: 'PIN bloqueado por intentos. Pide ayuda a administración.' };
   }
-  if (!(await d.verificar(entrada.pin, await d.buscarPinHash(encargado.id)))) {
+  if (!(await d.verificar(entrada.pin, await d.buscarDocumento(encargado.id)))) {
     return { ok: false, status: 403, error: 'PIN incorrecto.' };
   }
   await d.confirmarIntento(encargado.id);

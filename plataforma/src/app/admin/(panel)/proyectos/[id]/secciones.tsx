@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Dato, Desplegable } from '@/components/panel/desplegable';
+import { CampoDinero } from '@/components/campo-dinero';
 import { Aviso, BotonPrimario, CampoSelect, CampoTexto, Etiqueta, Seccion, claseBotonSecundario } from '@/components/panel/ui';
 import { formatoCOP } from '@/lib/dinero';
 import type { ActividadFila, FichaProyecto, ProyectoActividadFila } from '@/lib/db/proyectos';
@@ -62,7 +63,7 @@ const FilaActividad = ({ proyectoId, pa }: { proyectoId: string; pa: ProyectoAct
           <form action={accion} className="grid gap-3 sm:grid-cols-4 sm:items-end">
             <CampoTexto etiqueta="Descripción" name="descripcion" defaultValue={estado.valores?.descripcion ?? pa.descripcion ?? ''} />
             <CampoTexto etiqueta={`Meta (${ETIQUETAS_PROYECTO[pa.unidad]})`} name="cantidad_meta" inputMode="decimal" defaultValue={estado.valores?.cantidad_meta ?? pa.cantidad_meta ?? ''} error={estado.errores?.cantidad_meta} />
-            <CampoTexto etiqueta="Valor unitario" name="valor_unitario" inputMode="numeric" defaultValue={estado.valores?.valor_unitario ?? pa.valor_unitario ?? ''} error={estado.errores?.valor_unitario} />
+            <CampoDinero etiqueta="Valor unitario" name="valor_unitario" defaultValue={estado.valores?.valor_unitario ?? pa.valor_unitario ?? ''} error={estado.errores?.valor_unitario} />
             <div className="flex gap-2">
               <BotonPrimario>Guardar</BotonPrimario>
               <button type="button" onClick={() => setEditando(false)} className={claseBotonSecundario}>Cancelar</button>
@@ -138,7 +139,7 @@ export const SeccionActividadesObra = ({ ficha, catalogo }: { ficha: FichaProyec
               />
               <CampoTexto etiqueta="Descripción (opcional)" name="descripcion" placeholder="Ej. piso 2" defaultValue={estado.valores?.descripcion} />
               <CampoTexto etiqueta="Meta (opcional)" name="cantidad_meta" inputMode="decimal" defaultValue={estado.valores?.cantidad_meta} error={estado.errores?.cantidad_meta} />
-              <CampoTexto etiqueta="Valor unitario" name="valor_unitario" inputMode="numeric" placeholder="Vacío = por definir" defaultValue={estado.valores?.valor_unitario} error={estado.errores?.valor_unitario} />
+              <CampoDinero etiqueta="Valor unitario" name="valor_unitario" placeholder="Vacío = por definir" defaultValue={estado.valores?.valor_unitario} error={estado.errores?.valor_unitario} />
             </div>
           )}
         </Desplegable>

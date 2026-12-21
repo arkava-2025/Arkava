@@ -1,5 +1,6 @@
 'use client';
 
+import { CampoDinero } from '@/components/campo-dinero';
 import { CampoSelect, CampoTexto } from '@/components/panel/ui';
 import { BANCOS, ETIQUETAS, TIPOS_CUENTA, type TipoPago } from '@/lib/empleados/tipos';
 
@@ -19,22 +20,20 @@ export const CamposTarifa = ({ tipoPago, valores, errores, conFecha }: { tipoPag
         required
       />
     ) : null}
-    <CampoTexto
+    <CampoDinero
       etiqueta={tipoPago === 'destajo' ? 'Tarifa diaria (opcional)' : 'Tarifa diaria'}
       name="tarifa_diaria"
-      inputMode="numeric"
       placeholder="Ej. 80.000"
       defaultValue={valores?.tarifa_diaria}
       error={errores?.tarifa_diaria}
       required={tipoPago !== 'destajo'}
     />
-    <CampoTexto etiqueta="Hora extra" name="tarifa_hora_extra" inputMode="numeric" placeholder="Por ley si se deja vacío" defaultValue={valores?.tarifa_hora_extra} error={errores?.tarifa_hora_extra} />
-    <CampoTexto etiqueta="Dominical" name="tarifa_dominical" inputMode="numeric" placeholder="Por ley si se deja vacío" defaultValue={valores?.tarifa_dominical} error={errores?.tarifa_dominical} />
-    <CampoTexto etiqueta="Festivo" name="tarifa_festivo" inputMode="numeric" placeholder="Por ley si se deja vacío" defaultValue={valores?.tarifa_festivo} error={errores?.tarifa_festivo} />
-    <CampoTexto
+    <CampoDinero etiqueta="Hora extra" name="tarifa_hora_extra" placeholder="Por ley si se deja vacío" defaultValue={valores?.tarifa_hora_extra} error={errores?.tarifa_hora_extra} />
+    <CampoDinero etiqueta="Dominical" name="tarifa_dominical" placeholder="Por ley si se deja vacío" defaultValue={valores?.tarifa_dominical} error={errores?.tarifa_dominical} />
+    <CampoDinero etiqueta="Festivo" name="tarifa_festivo" placeholder="Por ley si se deja vacío" defaultValue={valores?.tarifa_festivo} error={errores?.tarifa_festivo} />
+    <CampoDinero
       etiqueta="Auxilio de transporte por día"
       name="tarifa_auxilio_transporte_dia"
-      inputMode="numeric"
       placeholder="Opcional"
       defaultValue={valores?.tarifa_auxilio_transporte_dia}
       error={errores?.tarifa_auxilio_transporte_dia}

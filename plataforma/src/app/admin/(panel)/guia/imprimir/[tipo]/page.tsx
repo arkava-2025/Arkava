@@ -18,7 +18,7 @@ const instructivos = (puntos: number): Record<string, { titulo: string; subtitul
         titulo: 'Al llegar y al salir',
         pasos: [
           'En la tablet de la obra, busca y toca tu nombre.',
-          'Escribe tu PIN de 4 dígitos. La tablet toma una foto y registra la hora.',
+          'Escribe tu PIN: los últimos 4 dígitos de tu cédula. La tablet toma una foto y registra la hora.',
           'La primera vez del día es tu entrada; la segunda, tu salida. No olvides marcar al salir.',
           'Mira el mensaje en la pantalla: dice la hora y si llegaste a tiempo.',
         ],
@@ -35,7 +35,7 @@ const instructivos = (puntos: number): Record<string, { titulo: string; subtitul
       {
         titulo: 'En tu celular: somos.arkava.com.co',
         pasos: [
-          'Entra con tu cédula y tu PIN: los últimos 4 dígitos de tu cédula. Si quieres, cámbialo por uno propio en Mi PIN.',
+          'Entra con tu cédula y tu PIN: los últimos 4 dígitos de tu cédula. Ese PIN no se cambia.',
           'Ahí ves tus puntos, cuánto valen en pesos, tus jornadas y tus llamados de atención.',
           'En "Pagos" están tus colillas de nómina y lo que te falta por pagar de préstamos o adelantos.',
           'En "Permisos" pides permisos y reportas incapacidades con la foto del soporte. Así no pierdes puntos ese día.',
@@ -43,7 +43,7 @@ const instructivos = (puntos: number): Record<string, { titulo: string; subtitul
         ],
       },
     ],
-    pie: '¿Olvidaste tu PIN o la tablet dice que está bloqueado? Avísale a tu encargado o a administración. Nunca compartas tu PIN.',
+    pie: 'Tu PIN son los últimos 4 dígitos de tu cédula. Si la tablet dice que está bloqueado, avísale a tu encargado o a administración. Nunca compartas tu PIN.',
   },
   encargado: {
     titulo: 'Guía del encargado de obra',

@@ -20,14 +20,11 @@ export const Importar = () => {
         <div className="flex flex-col gap-2 print:hidden">
           {resultado.pines.length ? (
             <Aviso tipo="exito">
-              Se {resultado.pines.length === 1 ? 'creó 1 empleado' : `crearon ${resultado.pines.length} empleados`}, cada uno con su PIN inicial: los últimos 4 dígitos de su cédula.
+              Se {resultado.pines.length === 1 ? 'creó 1 empleado' : `crearon ${resultado.pines.length} empleados`}. Cada uno entra con los últimos 4 dígitos de su cédula.
             </Aviso>
           ) : (
             <Aviso>No se creó ningún empleado.</Aviso>
           )}
-          {resultado.sinPin?.length ? (
-            <Aviso>Se crearon pero sin PIN (genéraselo desde la Hoja de PIN): {resultado.sinPin.join(', ')}.</Aviso>
-          ) : null}
           {resultado.fallidos?.length ? <Aviso>No se pudieron crear: {resultado.fallidos.map((f) => `${f.nombre} (${f.error})`).join('; ')}</Aviso> : null}
           {resultado.invalidas ? <Aviso>{resultado.invalidas} filas no se crearon porque tienen errores: corrígelas y vuelve a cargar el archivo (las ya creadas saldrán como existentes).</Aviso> : null}
         </div>
@@ -116,7 +113,7 @@ export const Importar = () => {
             {r.validas.length ? (
               <form action={crear}>
                 <input type="hidden" name="texto" value={vista.texto ?? ''} />
-                <BotonPrimario pendiente="Creando empleados…">Crear {r.validas.length} {r.validas.length === 1 ? 'empleado y generar su PIN' : 'empleados y generar sus PIN'}</BotonPrimario>
+                <BotonPrimario pendiente="Creando empleados…">Crear {r.validas.length} {r.validas.length === 1 ? 'empleado' : 'empleados'}</BotonPrimario>
               </form>
             ) : null}
           </div>

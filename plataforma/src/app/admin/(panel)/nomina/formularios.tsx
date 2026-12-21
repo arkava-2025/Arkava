@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, type ReactNode } from 'react';
+import { CampoDinero } from '@/components/campo-dinero';
 import { Aviso, BotonPrimario, CampoTexto } from '@/components/panel/ui';
 import type { ParametroFila } from '@/lib/db/nomina';
 import type { ReglasAdelantos } from '@/lib/db/prestamos';
@@ -69,7 +70,7 @@ export const FormLinea = ({ liq, ruta, conceptos }: { liq: string; ruta: string;
       <label className="flex flex-col gap-1 text-xs font-medium text-neutral-600">Detalle<input name="detalle" required maxLength={120} className={campo} placeholder="Ej. Horas extra 3 feb" /></label>
       <label className="flex flex-col gap-1 text-xs font-medium text-neutral-600">Unidad<input name="unidad" defaultValue="UND" maxLength={8} className={campo} /></label>
       <label className="flex flex-col gap-1 text-xs font-medium text-neutral-600">Cantidad<input name="cantidad" defaultValue="1" inputMode="decimal" className={campo} /></label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-neutral-600">Valor unitario<input name="valor" inputMode="numeric" required className={campo} placeholder="Ej. 15.000" /></label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-neutral-600">Valor unitario<CampoDinero name="valor" required className={campo} placeholder="Ej. 15.000" /></label>
       <BotonPrimario pendiente="Agregando…">Agregar</BotonPrimario>
       <div className="sm:col-span-6"><Mensaje e={estado} /></div>
     </form>
@@ -99,9 +100,9 @@ export const FormParametros = ({ base }: { base: ParametroFila | null }) => {
     <form action={accion} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <CampoTexto etiqueta="Vigente desde" name="vigente_desde" type="date" defaultValue={base?.vigente_desde ?? ''} required />
-        <CampoTexto etiqueta="Salario mínimo (mes)" name="smmlv" inputMode="numeric" defaultValue={base ? String(base.smmlv) : ''} required />
-        <CampoTexto etiqueta="Auxilio de transporte (mes)" name="auxilio_transporte_mes" inputMode="numeric" defaultValue={base ? String(base.auxilio_transporte_mes) : ''} required />
-        <CampoTexto etiqueta="Seguridad social por catorcena" name="seguridad_social_periodo" inputMode="numeric" defaultValue={base?.seguridad_social_periodo ? String(base.seguridad_social_periodo) : ''} ayuda="Vacío = no se descuenta" />
+        <CampoDinero etiqueta="Salario mínimo (mes)" name="smmlv" defaultValue={base?.smmlv} required />
+        <CampoDinero etiqueta="Auxilio de transporte (mes)" name="auxilio_transporte_mes" defaultValue={base?.auxilio_transporte_mes} required />
+        <CampoDinero etiqueta="Seguridad social por catorcena" name="seguridad_social_periodo" defaultValue={base?.seguridad_social_periodo || ''} ayuda="Vacío = no se descuenta" />
         <CampoTexto etiqueta="Recargo dominical (%)" name="recargo_dominical" inputMode="decimal" defaultValue={pct(base?.recargo_dominical)} required />
         <CampoTexto etiqueta="Recargo festivo (%)" name="recargo_festivo" inputMode="decimal" defaultValue={pct(base?.recargo_festivo)} required />
         <CampoTexto etiqueta="Recargo hora extra diurna (%)" name="recargo_extra_diurna" inputMode="decimal" defaultValue={pct(base?.recargo_extra_diurna)} required />
@@ -134,7 +135,7 @@ export const FormAdelantos = ({ reglas }: { reglas: ReglasAdelantos }) => {
           ayuda="Ej. 18. Salario base = tarifa diaria × días. Vacío = sin tope por %"
         />
         <CampoTexto etiqueta="Días laborales de una catorcena" name="dias_catorcena" inputMode="numeric" defaultValue={String(reglas.dias_catorcena)} ayuda="Lunes a sábado de dos semanas: 12" required />
-        <CampoTexto etiqueta="Monto máximo por préstamo (opcional)" name="maximo" inputMode="numeric" defaultValue={reglas.maximo === null ? '' : String(reglas.maximo)} ayuda="Tope en pesos además del %. Vacío = sin tope en pesos" />
+        <CampoDinero etiqueta="Monto máximo por préstamo (opcional)" name="maximo" defaultValue={reglas.maximo} ayuda="Tope en pesos además del %. Vacío = sin tope en pesos" />
         <CampoTexto etiqueta="Préstamos a la vez por persona" name="max_activos" inputMode="numeric" defaultValue={String(reglas.max_activos)} ayuda="En revisión o con saldo por descontar" required />
       </div>
       <p className="text-xs text-neutral-500">El empleado ve en Somos → Pagos cuánto tiene disponible: el % del salario base menos lo que ya debe o tiene pedido. Lo apruebas en Solicitudes y se descuenta completo en la siguiente nómina.</p>

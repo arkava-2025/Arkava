@@ -6,8 +6,8 @@ const AHORA = new Date('2027-02-10T13:00:00Z');
 const deps = (cambios: Partial<DepsEncargado> = {}): DepsEncargado => ({
   dispositivo: { id: 'd1', proyecto_id: 'p1' },
   encargadoHoy: vi.fn(async () => ({ id: 'enc', sesion_version: 3 })),
-  buscarPinHash: vi.fn(async () => 'hash-enc'),
-  verificar: vi.fn(async (pin: string, hash: string | null) => hash === 'hash-enc' && pin === '1357'),
+  buscarDocumento: vi.fn(async () => '1036121357'),
+  verificar: vi.fn(async (pin: string, documento: string | null) => documento === '1036121357' && pin === '1357'),
   reservarIntento: vi.fn(async () => true),
   confirmarIntento: vi.fn(async () => {}),
   ahora: AHORA,

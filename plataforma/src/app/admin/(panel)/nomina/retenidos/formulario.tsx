@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { CampoDinero } from '@/components/campo-dinero';
 import { Aviso, BotonPrimario, CampoSelect, CampoTexto } from '@/components/panel/ui';
 import { devolver, type EstadoRetenido } from './acciones';
 
@@ -11,7 +12,7 @@ export const FormDevolucion = ({ cuentas, periodos }: { cuentas: [string, string
       <div className="grid gap-3 sm:grid-cols-2">
         <CampoSelect etiqueta="Persona y obra" name="cuenta" vacio="Elige…" opciones={cuentas} defaultValue="" required />
         <CampoSelect etiqueta="Se paga en el periodo" name="periodo_id" opciones={periodos} required />
-        <CampoTexto etiqueta="Monto" name="monto" inputMode="numeric" required />
+        <CampoDinero etiqueta="Monto" name="monto" required />
         <CampoTexto etiqueta="Detalle" name="detalle" maxLength={120} placeholder="Ej. Fin de obra" />
       </div>
       <div><BotonPrimario>Programar devolución</BotonPrimario></div>

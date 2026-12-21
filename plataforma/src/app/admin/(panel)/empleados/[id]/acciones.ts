@@ -1,7 +1,6 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { hashSecreto } from '@/lib/credenciales';
 import { auditar } from '@/lib/db/auditoria';
 import {
   actualizarDatos,
@@ -12,12 +11,11 @@ import {
   ErrorBd,
   guardarCuenta,
   nuevoContrato,
+  desbloquearPin,
   obtenerFicha,
-  restablecerPin,
   terminarHorario,
 } from '@/lib/db/empleados';
 import { errorCambioTipoPago } from '@/lib/empleados/ficha';
-import { pinInicial } from '@/lib/empleados/pin';
 import { tarifaVigente } from '@/lib/empleados/tarifas';
 import { TIPOS_PAGO, type TipoPago } from '@/lib/empleados/tipos';
 import {
@@ -129,21 +127,20 @@ export const crearContrato = async (id: string, _p: EstadoFormulario, fd: FormDa
 };
 
 export interface EstadoPinAccion {
-  pin?: string;
   error?: string;
+  exito?: string;
 }
 
-/** El PIN en claro solo vive en esta respuesta: no se guarda, no se audita, no se registra. */
-export const generarNuevoPin = async (id: string): Promise<EstadoPinAccion> => {
+/** El PIN no se genera ni se cambia: solo se quita el bloqueo por intentos. */
+export const desbloquearPinEmpleado = async (id: string): Promise<EstadoPinAccion> => {
   const admin = await requireAdmin();
   const ficha = await obtenerFicha(id);
   if (!ficha) return { error: 'El empleado no existe.' };
-  if (ficha.empleado.estado !== 'activo') return { error: 'Solo se genera PIN a empleados activos.' };
-  const pin = pinInicial(ficha.empleado.documento);
-  await restablecerPin(id, await hashSecreto(pin));
-  await auditar({ actorId: admin.id, accion: 'restablecer_pin', tabla: 'empleados', registroId: id });
+  if (ficha.empleado.estado !== 'activo') return { error: 'Solo se desbloquea el PIN de empleados activos.' };
+  await desbloquearPin(id);
+  await auditar({ actorId: admin.id, accion: 'desbloquear_pin', tabla: 'empleados', registroId: id });
   refrescar(id);
-  return { pin };
+  return { exito: 'PIN desbloqueado. Sigue siendo los últimos 4 dígitos de su cédula.' };
 };
 
 export const crearHorario = async (id: string, _p: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> => {

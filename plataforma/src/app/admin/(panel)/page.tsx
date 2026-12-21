@@ -10,6 +10,8 @@ import { hoyBogota } from '@/lib/fechas';
 import { avisoVencimiento } from '@/lib/reglas/calendario';
 import { ETIQUETAS, TIPOS_PAGO } from '@/lib/empleados/tipos';
 import { requireAdmin } from '@/lib/guardias';
+import { versiculoDelDia } from '@/lib/versiculos';
+import { VersiculoDelDia } from '@/components/versiculo-del-dia';
 
 export default async function InicioAdmin() {
   const admin = await requireAdmin();
@@ -32,6 +34,8 @@ export default async function InicioAdmin() {
     <div className="max-w-5xl">
       <h1 className="text-2xl font-semibold text-tinta">Hola, {admin.nombre.split(' ')[0]}</h1>
       <p className="mt-1 text-sm text-neutral-500">Resumen del equipo de Arkava.</p>
+
+      <VersiculoDelDia v={versiculoDelDia(hoyBogota())} className="mt-4" />
 
       {salud.estado !== 'ok' ? (
         <p

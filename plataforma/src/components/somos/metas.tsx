@@ -77,9 +77,11 @@ export const Metas = ({ metas }: { metas: MetaPuntos[] }) => (
                 aria-valuenow={m.avance}
                 aria-label={`Avance hacia la meta ${n.nombre} de ${m.puntos.toLocaleString('es-CO')} puntos`}
               >
-                <div className={`relative h-full overflow-hidden rounded-full bg-gradient-to-r ${n.barra} transition-[width] duration-700`} style={{ width: `${Math.max(m.avance, 4)}%` }}>
-                  <span className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent motion-safe:animate-[brillo_2.2s_ease-in-out_infinite]" />
-                </div>
+                {m.avance > 0 ? (
+                  <div className={`relative h-full overflow-hidden rounded-full bg-gradient-to-r ${n.barra} transition-[width] duration-700`} style={{ width: `${Math.max(m.avance, 4)}%` }}>
+                    <span className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent motion-safe:animate-[brillo_2.2s_ease-in-out_infinite]" />
+                  </div>
+                ) : null}
               </div>
               <p className="mt-1.5 text-xs font-medium text-neutral-600">
                 {m.avance}% del camino{m.avance >= 75 ? ' · ¡ya casi!' : m.avance >= 40 ? ' · ¡vas muy bien!' : ''}

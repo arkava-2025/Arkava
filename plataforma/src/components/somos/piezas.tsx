@@ -14,8 +14,14 @@ export const Tarjeta = ({ titulo, accion, children }: { titulo?: string; accion?
   </section>
 );
 
-export const Aviso = ({ tono = 'ambar', children }: { tono?: 'ambar' | 'verde'; children: ReactNode }) => (
-  <p className={`rounded-xl px-4 py-3 text-sm ${tono === 'verde' ? 'bg-emerald-50 text-emerald-900' : 'border border-marca-pastel/40 bg-suave text-marca'}`}>{children}</p>
+const TONOS_AVISO = {
+  ambar: 'border border-marca-pastel/40 bg-suave text-marca',
+  verde: 'bg-emerald-50 text-emerald-900',
+  arena: 'border border-[#E4D8C6] bg-[#F6F1E9] text-[#5C4A37]',
+} as const;
+
+export const Aviso = ({ tono = 'ambar', children }: { tono?: keyof typeof TONOS_AVISO; children: ReactNode }) => (
+  <p className={`rounded-xl px-4 py-3 text-sm ${TONOS_AVISO[tono]}`}>{children}</p>
 );
 
 export const Puntos = ({ n }: { n: number }) => (

@@ -17,11 +17,11 @@ export const horarioDeObra = async (proyectoId: string): Promise<DepsMarcacion['
 export const empleadoActivo = async (empleadoId: string): Promise<boolean> =>
   (revisar(await supabaseAdmin().from('empleados').select('id').eq('id', empleadoId).eq('estado', 'activo').maybeSingle()) as { id: string } | null) !== null;
 
-export const pinHashDeEmpleado = async (empleadoId: string): Promise<string | null> => {
+export const documentoDeEmpleado = async (empleadoId: string): Promise<string | null> => {
   const fila = revisar(
-    await supabaseAdmin().from('empleados').select('pin_hash').eq('id', empleadoId).eq('estado', 'activo').maybeSingle(),
-  ) as { pin_hash: string | null } | null;
-  return fila?.pin_hash ?? null;
+    await supabaseAdmin().from('empleados').select('documento').eq('id', empleadoId).eq('estado', 'activo').maybeSingle(),
+  ) as { documento: string } | null;
+  return fila?.documento ?? null;
 };
 
 export const subirFotoMarcacion = async (ruta: string, foto: Uint8Array): Promise<void> => {

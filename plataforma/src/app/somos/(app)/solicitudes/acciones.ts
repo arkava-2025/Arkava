@@ -81,7 +81,7 @@ export const pedirAdelantoAccion = async (_p: EstadoSolicitud, fd: FormData): Pr
   const motivo = String(fd.get('motivo') ?? '').trim().slice(0, 200);
   const errores: Record<string, string> = {};
   if (monto === null || monto > 100_000_000) errores.monto = 'Escribe el valor en pesos, por ejemplo 200.000.';
-  if (!motivo) errores.motivo = 'Cuéntanos para qué es.';
+  if (!motivo) errores.motivo = 'Escribe una nota corta, por ejemplo: mercado.';
   if (Object.keys(errores).length) return { errores, enviados: n };
   const r = await pedirAdelanto(empleado.id, monto!, motivo, hoyBogota());
   if (r.error || !r.data) return { error: r.error ?? 'No se pudo enviar.', enviados: n };

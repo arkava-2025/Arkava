@@ -1,8 +1,7 @@
 'use server';
 
 import { auditar } from '@/lib/db/auditoria';
-import { crearEmpleado, documentosExistentes, ErrorBd, restablecerPin } from '@/lib/db/empleados';
-import { hashSecreto } from '@/lib/credenciales';
+import { crearEmpleado, documentosExistentes, ErrorBd } from '@/lib/db/empleados';
 import { pinInicial } from '@/lib/empleados/pin';
 import { validarImportacion, type Importacion } from '@/lib/empleados/importar';
 import { mensajeErrorBd } from '@/lib/empleados/validar';
@@ -26,8 +25,6 @@ export interface EstadoImportar {
   texto?: string;
   resumen?: { faltan: string[]; ignoradas: string[]; recortadas: number; validas: FilaPrevia[]; errores: Importacion['errores'] };
   pines?: PinEntregado[];
-  /** Creados pero sin PIN (hay que generarlo desde su ficha o la hoja de PIN). */
-  sinPin?: string[];
   fallidos?: { nombre: string; error: string }[];
   /** Filas que dejaron de ser válidas entre la revisión y la creación. */
   invalidas?: number;
@@ -64,14 +61,13 @@ export const previsualizar = async (_p: EstadoImportar, fd: FormData): Promise<E
   };
 };
 
-/** Paso 2: crea los válidos, cada uno con el PIN inicial (últimos 4 de su cédula). */
+/** Paso 2: crea los válidos. El PIN queda siendo los últimos 4 de la cédula, sin generarlo. */
 export const importar = async (_p: EstadoImportar, fd: FormData): Promise<EstadoImportar> => {
   const admin = await requireAdmin();
   const texto = String(fd.get('texto') ?? '');
   if (!texto || texto.length > MAX_BYTES) return { error: 'Vuelve a cargar el archivo.' };
   const r = validarImportacion(texto, hoyBogota(), await documentosExistentes());
   const pines: PinEntregado[] = [];
-  const sinPin: string[] = [];
   const fallidos: { nombre: string; error: string }[] = [];
   // Cada fila por separado: un error no hace perder la hoja de los que sí quedaron.
   for (const { datos } of r.validas) {
@@ -90,21 +86,14 @@ export const importar = async (_p: EstadoImportar, fd: FormData): Promise<Estado
       registroId: id,
       datos: { origen: 'importacion', tipo_pago: datos.tipo_pago, contrato: datos.contrato.tipo, cuenta: datos.cuenta ? `•••• ${datos.cuenta.numero.slice(-4)}` : null },
     }).catch(() => {});
-    try {
-      const pin = pinInicial(datos.documento);
-      await restablecerPin(id, await hashSecreto(pin));
-      pines.push({ nombre, documento: datos.documento, pin });
-      await auditar({ actorId: admin.id, accion: 'restablecer_pin', tabla: 'empleados', registroId: id }).catch(() => {});
-    } catch {
-      sinPin.push(nombre);
-    }
+    pines.push({ nombre, documento: datos.documento, pin: pinInicial(datos.documento) });
   }
   await auditar({
     actorId: admin.id,
     accion: 'importar_empleados',
     tabla: 'empleados',
     registroId: admin.id,
-    datos: { creados: pines.length + sinPin.length, sin_pin: sinPin.length, fallidos: fallidos.length, con_errores: r.errores.length },
+    datos: { creados: pines.length, fallidos: fallidos.length, con_errores: r.errores.length },
   }).catch(() => {});
-  return { pines, sinPin, fallidos, invalidas: r.errores.length };
+  return { pines, fallidos, invalidas: r.errores.length };
 };

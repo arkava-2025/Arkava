@@ -34,9 +34,6 @@ export interface EmpleadoFila extends DatosPersonales {
   estado: EstadoEmpleado;
   fecha_retiro: string | null;
   motivo_retiro: string | null;
-  /** Nunca el hash: esta fila llega a componentes de cliente. */
-  tiene_pin: boolean;
-  pin_temporal: boolean;
   pin_bloqueado_hasta: string | null;
 }
 
@@ -65,7 +62,7 @@ export interface FichaEmpleado {
 }
 
 const COLUMNAS_EMPLEADO =
-  'id, documento, nombres, apellidos, telefono, email, cargo, fecha_ingreso, tipo_pago, estado, fecha_retiro, motivo_retiro, pin_hash, pin_temporal, pin_bloqueado_hasta';
+  'id, documento, nombres, apellidos, telefono, email, cargo, fecha_ingreso, tipo_pago, estado, fecha_retiro, motivo_retiro, pin_bloqueado_hasta';
 
 export const listarEmpleados = async (): Promise<EmpleadoResumen[]> => {
   const filas = revisar(
@@ -92,11 +89,10 @@ const aNumero = (t: TarifaFila): TarifaFila => ({
 export const obtenerFicha = async (id: string): Promise<FichaEmpleado | null> => {
   const db = supabaseAdmin();
   const fila = revisar(
-    await db.from('empleados').select(COLUMNAS_EMPLEADO).eq('id', id).maybeSingle<Omit<EmpleadoFila, 'tiene_pin'> & { pin_hash: string | null }>(),
+    await db.from('empleados').select(COLUMNAS_EMPLEADO).eq('id', id).maybeSingle<EmpleadoFila>(),
   );
   if (!fila) return null;
-  const { pin_hash, ...resto } = fila;
-  const empleado: EmpleadoFila = { ...resto, tiene_pin: pin_hash !== null };
+  const empleado: EmpleadoFila = fila;
   const [contratos, tarifas, cuenta, horarios] = await Promise.all([
     db.from('contratos').select('id, tipo, fecha_inicio, fecha_fin, vigente').eq('empleado_id', id).order('fecha_inicio', { ascending: false }),
     db
@@ -144,8 +140,19 @@ export const nuevoContrato = async (id: string, contrato: Contrato): Promise<voi
   revisar(await supabaseAdmin().rpc('reemplazar_contrato', { p_empleado: id, p: contrato }));
 };
 
-export const restablecerPin = async (id: string, pinHash: string): Promise<void> => {
-  revisar(await supabaseAdmin().rpc('restablecer_pin', { p_empleado: id, p_pin_hash: pinHash }));
+/** Quita el bloqueo por intentos. El PIN no cambia: siempre son los últimos 4 de la cédula. */
+export const desbloquearPin = async (id: string): Promise<void> => {
+  revisar(
+    await supabaseAdmin()
+      .from('empleados')
+      .update({
+        pin_intentos_fallidos: 0,
+        pin_fallos_dia: 0,
+        pin_fallos_fecha: null,
+        pin_bloqueado_hasta: null,
+      })
+      .eq('id', id),
+  );
 };
 
 export const agregarHorario = async (id: string, horario: Horario, adminId: string): Promise<void> => {
@@ -180,25 +187,21 @@ export interface EstadoPinEmpleado {
   nombre: string;
   documento: string;
   cargo: string | null;
-  pin: 'sin_pin' | 'temporal' | 'propio';
 }
 
-/** Empleados activos con el estado de su PIN (para generar la hoja de PIN). */
+/** Empleados activos para imprimir la hoja de PIN (últimos 4 de la cédula). */
 export const estadoPines = async (): Promise<EstadoPinEmpleado[]> =>
   (
-    revisar(await supabaseAdmin().from('empleados').select('id, nombres, apellidos, documento, cargo, pin_hash, pin_temporal').eq('estado', 'activo').order('nombres')) as {
+    revisar(await supabaseAdmin().from('empleados').select('id, nombres, apellidos, documento, cargo').eq('estado', 'activo').order('nombres')) as {
       id: string;
       nombres: string;
       apellidos: string;
       documento: string;
       cargo: string | null;
-      pin_hash: string | null;
-      pin_temporal: boolean;
     }[]
   ).map((e) => ({
     id: e.id,
     nombre: `${e.nombres} ${e.apellidos}`,
     documento: e.documento,
     cargo: e.cargo,
-    pin: e.pin_hash === null ? 'sin_pin' : e.pin_temporal ? 'temporal' : 'propio',
   }));
