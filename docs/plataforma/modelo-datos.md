@@ -59,9 +59,9 @@ Un solo rol admin: todos los administradores ven todo. No se usa Supabase Auth.
 | `estado` | enum `activo`, `inactivo`, `retirado` | Retirar ≠ borrar: el historial se conserva |
 | `tipo_pago` | enum `dia`, `destajo`, `mixto` | |
 | `motivo_retiro` | text | Junto con `fecha_retiro` |
-| `pin_temporal` | boolean | PIN generado por admin; el empleado lo cambia en Somos (F4) |
-| `pin_hash` | text | PIN de 4 dígitos para marcar (hash con sal, nunca en claro). No puede derivarse de la cédula |
-| `pin_intentos_fallidos`, `pin_bloqueado_hasta` | int, timestamptz | 5 fallos → 15 min. `infinity` = bloqueado hasta que admin restablezca |
+| `pin_temporal` | boolean | Columna histórica. El PIN ya no se genera ni se cambia: siempre son los últimos 4 de la cédula |
+| `pin_hash` | text | Columna histórica. El acceso ya no usa este hash: se verifica contra los últimos 4 de `documento` |
+| `pin_intentos_fallidos`, `pin_bloqueado_hasta` | int, timestamptz | 5 fallos → 15 min. `infinity` = bloqueado hasta que admin desbloquee |
 | `pin_fallos_dia`, `pin_fallos_fecha` | int, date | Tope diario: 10 fallos en el día (hora de Bogotá) → `pin_bloqueado_hasta = infinity` |
 | `sesion_version` | int | Revoca sus sesiones de `somos` |
 
@@ -100,7 +100,7 @@ Una por empleado, siempre a su nombre: `banco` (`bancolombia`, `nequi`, `otro`),
 | Función | Qué hace |
 |---|---|
 | `crear_empleado(datos, admin)` | Empleado + contrato + tarifa + cuenta en una transacción |
-| `restablecer_pin(empleado, hash)` | PIN nuevo temporal, desbloquea, reinicia contadores y sube `sesion_version` |
+| `restablecer_pin(empleado, hash)` | Función histórica. La app ya no la llama: el PIN no se genera ni se cambia |
 | `cambiar_estado_empleado(empleado, estado, fecha, motivo)` | Retiro (exige fecha; cierra el contrato) o reactivación; sube `sesion_version` |
 
 ## 2. Proyectos y obra

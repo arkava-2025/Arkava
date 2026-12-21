@@ -22,11 +22,14 @@ const ESTADO_PRESTAMO_SOMOS = (p: PrestamoFila) =>
 
 export const metadata: Metadata = { title: 'Mis pagos — Somos Arkava' };
 
+/** Oculto por ahora a pedido de administración; poner en true para volver a mostrarlas. */
+const MOSTRAR_COLILLAS = false;
+
 export default async function MisPagos() {
   const empleado = await requireEmpleado();
   const hoy = hoyBogota();
   const [colillas, prestamos, retenidos, reglas] = await Promise.all([
-    colillasEmpleado(empleado.id),
+    MOSTRAR_COLILLAS ? colillasEmpleado(empleado.id) : Promise.resolve([]),
     listarPrestamos({ empleadoId: empleado.id, estados: ['solicitado', 'activo', 'rechazado', 'cancelado'] }),
     saldosRetenidos(empleado.id),
     leerReglasAdelantos(),
@@ -43,9 +46,12 @@ export default async function MisPagos() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-tinta">Mis pagos</h1>
-        <p className="mt-1 text-sm text-neutral-600">Tus colillas, tus préstamos y lo que tienes por descontar o por recibir.</p>
+        <p className="mt-1 text-sm text-neutral-600">
+          {MOSTRAR_COLILLAS ? 'Tus colillas, tus préstamos' : 'Tus préstamos'} y lo que tienes por descontar o por recibir.
+        </p>
       </div>
 
+      {MOSTRAR_COLILLAS ? (
       <Tarjeta titulo="Colillas">
         {colillas.length === 0 ? (
           <p className="text-sm text-neutral-500">Todavía no tienes colillas cerradas en la plataforma.</p>
@@ -70,6 +76,7 @@ export default async function MisPagos() {
           </ul>
         )}
       </Tarjeta>
+      ) : null}
 
       <Tarjeta titulo="Préstamos">
         {reglas.habilitados ? (

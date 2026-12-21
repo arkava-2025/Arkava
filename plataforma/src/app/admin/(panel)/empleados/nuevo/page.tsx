@@ -16,7 +16,7 @@ export default async function NuevoEmpleado() {
         ← Empleados
       </Link>
       <h1 className="mt-2 text-2xl font-semibold text-tinta">Nuevo empleado</h1>
-      <p className="mb-6 mt-1 text-sm text-neutral-500">El PIN para marcar se genera desde su ficha, después de crearlo.</p>
+      <p className="mb-6 mt-1 text-sm text-neutral-500">Al crearlo ya puede marcar y entrar a Somos con los últimos 4 dígitos de su cédula.</p>
       <FormularioNuevo hoy={hoyBogota()} obras={obras} />
     </div>
   );

@@ -176,7 +176,7 @@ export default async function FichaEmpleado({ params, searchParams }: { params: 
             </ul>
           )}
         </Seccion>
-        <SeccionPin empleadoId={e.id} estadoPin={estadoPin(e, new Date())} activo={e.estado === 'activo'} />
+        <SeccionPin empleadoId={e.id} documento={e.documento} estadoPin={estadoPin(e, new Date())} activo={e.estado === 'activo'} />
         <SeccionHorarios horarios={ficha.horarios} empleadoId={e.id} hoy={hoy} />
         {e.estado === 'retirado' && saldo !== 0 ? (
           <Seccion titulo="Puntos sin liquidar" descripcion="Al retirarlo se liquidó su saldo, pero después cambió (por ejemplo, se corrigió un día anterior al retiro).">

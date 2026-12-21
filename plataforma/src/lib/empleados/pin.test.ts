@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esPredecible, pinInicial } from './pin';
+import { pinInicial, verificarPinCedula } from './pin';
 
 describe('pinInicial', () => {
   it('son los últimos 4 dígitos de la cédula', () => {
@@ -9,10 +9,14 @@ describe('pinInicial', () => {
   });
 });
 
-describe('esPredecible (para el PIN que elige el empleado)', () => {
-  it('no deja elegir los últimos 4 de la cédula, secuencias ni repetidos', () => {
-    for (const pin of ['1234', '0000', '1111', '4321', '0123', '9876']) expect(esPredecible(pin, '99990000')).toBe(true);
-    expect(esPredecible('4567', '71234567')).toBe(true);
-    expect(esPredecible('5807', '71234567')).toBe(false);
+describe('verificarPinCedula', () => {
+  it('acepta solo los últimos 4 de la cédula', () => {
+    expect(verificarPinCedula('3456', '1036123456')).toBe(true);
+    expect(verificarPinCedula('1234', '1036123456')).toBe(false);
+  });
+
+  it('sin documento nunca entra', () => {
+    expect(verificarPinCedula('0000', null)).toBe(false);
+    expect(verificarPinCedula('3456', null)).toBe(false);
   });
 });

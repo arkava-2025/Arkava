@@ -10,7 +10,7 @@ const deps = (cambios: Partial<DepsMarcacion> = {}): DepsMarcacion => ({
   dispositivo: { id: 'd1', proyecto_id: 'p1' },
   proyecto: { hora_entrada: '07:00', corte_puntos_min: 10, corte_tarde_min: 20, corte_grave_min: 30 },
   esActivo: vi.fn(async () => true),
-  buscarPinHash: vi.fn(async () => 'hash'),
+  buscarDocumento: vi.fn(async () => '1036124821'),
   verificar: vi.fn(async (pin: string) => pin === '4821'),
   reservarIntento: vi.fn(async () => true),
   confirmarIntento: vi.fn(async () => {}),

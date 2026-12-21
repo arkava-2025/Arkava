@@ -1,6 +1,6 @@
 # Visión 2027 — Plataforma interna Arkava
 
-> Documento vivo. Se actualiza a medida que se aclaran decisiones. Última actualización: 2026-12-10. Las reglas aquí son las vigentes; si cambian, se actualiza este documento.
+> Documento vivo. Se actualiza a medida que se aclaran decisiones. Última actualización: 2026-12-20. Las reglas aquí son las vigentes; si cambian, se actualiza este documento.
 
 ## Objetivo
 
@@ -40,8 +40,8 @@ Plan de ejecución por fases: [`plataforma/plan-v1.md`](plataforma/plan-v1.md).
 ## Decisiones tomadas
 
 - **Asistencia V1 con PIN + foto** (decidido 2026-12-07), en PWA instalada en un dispositivo fijo por obra:
-  - La tablet muestra las tarjetas (foto + nombre) del equipo asignado a esa obra; el empleado toca la suya, digita su **PIN personal de 4 dígitos** y la cámara toma una foto automática.
-  - El PIN no es parte de la cédula: lo elige el empleado o lo asigna admin; se guarda cifrado (hash) y admin puede restablecerlo. Bloqueo temporal tras varios intentos fallidos.
+  - La tablet muestra las tarjetas (foto + nombre) del equipo asignado a esa obra; el empleado toca la suya, digita su **PIN de 4 dígitos** y la cámara toma una foto automática.
+  - El PIN son **siempre los últimos 4 dígitos de la cédula**. No se genera, no se elige y el empleado no lo cambia. Si el empleado está creado y activo, entra con esos 4 dígitos. Bloqueo temporal tras varios intentos fallidos; admin solo desbloquea.
   - La foto es evidencia de auditoría, no se procesa para identificar a nadie → no hay tratamiento biométrico en V1.
   - Funciona sin internet: cola local y sincronización; registros sin hora del servidor se marcan para revisión.
   - Riesgo aceptado: que alguien preste su PIN. Mitigan la foto, la presencia del encargado y la revisión en admin.
@@ -76,11 +76,11 @@ Plan de ejecución por fases: [`plataforma/plan-v1.md`](plataforma/plan-v1.md).
 - **Canje de puntos (decidido 2026-12-07):** escala por tramos — puntos 1–800 a $150, 801–1.600 a $300, 1.601–2.400 a $500. **Tope de 2.400 puntos** (máx. $760.000 por canje). Al canjear el saldo vuelve a cero. Cortes de canje en marzo, junio y diciembre; **con el saldo en el tope (2.400) se puede canjear en cualquier momento**. Al retirarse, se pagan los puntos con la escala en la última nómina. Detalle en [`colaboradores/puntos.md`](colaboradores/puntos.md).
 - **Préstamos = adelantos sin interés**, se cobran completos en la nómina siguiente.
 - **Prestaciones sociales** (prima, cesantías, vacaciones) se llevan fuera de la plataforma.
-- **Acceso a Somos Arkava:** cédula + el mismo PIN de marcación.
+- **Acceso a Somos Arkava:** cédula + el mismo PIN de marcación (últimos 4 dígitos de la cédula). El empleado no puede cambiarlo.
 - **Roles:** un solo rol `admin`; todos los administradores ven toda la información.
 - **Encargado:** una persona por obra que porta la tablet; desbloquea el reporte de avances y novedades con **su propio PIN**.
 - **Destajo:** admin define el valor unitario de cada actividad **por proyecto**; el encargado reporta cantidades sin ver precios.
-- **Empleados en admin (F1a, 2026-12-10):** solo contratos de obra o labor y prestación de servicios; la plata vive en tarifas con vigencia (recargos opcionales por persona, vacíos = por ley); el PIN lo genera admin (aleatorio, nunca derivado de la cédula) y el empleado lo cambia en Somos.
+- **Empleados en admin (F1a, 2026-12-10; PIN actualizado 2026-12-20):** solo contratos de obra o labor y prestación de servicios; la plata vive en tarifas con vigencia (recargos opcionales por persona, vacíos = por ley). El PIN son siempre los últimos 4 dígitos de la cédula: no se genera al crear ni se cambia en Somos.
 - **Obras (F1b, 2026-12-11):** código `ARK-<año>-<NNN>` automático; horario y cortes por obra (07:00 / 16:30 / 10-20-30 por defecto); catálogo de actividades con valor unitario propio por obra (vacío = por definir); asignar a otra obra cierra la anterior el día previo; festivos calculados (Ley Emiliani + Semana Santa).
 - **Marcación en la tablet (F2a, 2026-12-11):** primera marcación del día = entrada, segunda = salida, una tercera se rechaza; solo marca quien está asignado hoy a la obra de la tablet; el PIN comparte el bloqueo con Somos y no tiene límite por IP; sin internet no se pide PIN y la marcación queda en revisión; la pantalla muestra el estado de llegada (sin puntos, que los calcula F3).
 - **Modo encargado (F2b, 2026-12-11):** cuadrilla repartida en partes iguales (admin podrá ajustarla en F2c); fecha del avance hoy o hasta 2 días atrás; el encargado reporta novedades de incidente, equipo, material, ausencia u otro (tardanzas y "sin salida" las crea el sistema).
@@ -90,6 +90,9 @@ Plan de ejecución por fases: [`plataforma/plan-v1.md`](plataforma/plan-v1.md).
 - **Fase 3 completa en código (F3a–F3c, 2026-12-13):** cierre nocturno de jornadas, puntos con tope, prueba, vencimiento anual y liquidación al retiro; llamados propuestos que admin emite como memorando PDF provisional; alertas mensuales por repetición (tardanzas 5, ausencias 3, sin salida 3, avances de más 2; editables); fotos de marcaciones se borran a los 90 días.
 - **Asignación previa a obras (decidido 2026-12-20; reemplaza "sin asignación previa" del 2026-12-14):** admin asigna cada empleado a su obra al crearlo (opcional) o desde su ficha, donde también lo mueve a otra obra (la anterior se cierra el día previo), termina o cancela una programada. La tablet de cada obra solo muestra como tarjetas a los asignados ese día (y a quien ya marcó allí hoy). Quien no aparece toca "Soy de otra obra", se busca por nombre (mínimo 2 letras), marca con su PIN y foto, y esa marcación queda **en revisión** para admin con el motivo "No asignado a esta obra" (`marcaciones.fuera_de_obra`). Si admin la aprueba, la obra del día es donde marcó y los puntos usan su horario. La ausencia se carga a la obra asignada ese día; quien no tiene obra asignada no genera ausencia (en el tablero semanal sale "Sin obra"). Al activar este cambio hay que asignar a todos los empleados actuales, si no las tablets quedan vacías y todo cae en revisión.
 - **Préstamos desde Somos automáticos para todos (decidido 2026-12-20):** habilitados por defecto para todos los empleados según su tarifa diaria vigente, con tope del **18 % del salario base de la catorcena** (tarifa diaria × 12 días laborales), menos lo que ya deban o tengan en revisión (adelantos y préstamos, sin contar arriendos). Se ve tanto en Somos (Inicio y Pagos) como en la ficha del empleado en Admin, sin configurarlo por persona. Lo aprueba admin en Solicitudes y se descuenta completo en la siguiente nómina.
+- **Pesos enteros, sin centavos (decidido 2026-12-20):** en los portales (Admin, Somos y Encargado), todo precio o valor se muestra hasta el peso, como se paga en Colombia: `$ 80.000`. Los campos de dinero ponen los puntos de miles mientras se escribe (`200000` → `200.000`) y no admiten decimales. Los CSV bancarios siguen en enteros crudos. La web pública no cambia.
+- **Versículo del día (decidido 2026-12-20):** el inicio de los tres portales (Admin, Somos y la tablet de obra) muestra una tarjeta pequeña con un versículo de la Reina-Valera 1960 y un mensaje corto. Cambia cada día (hora de Bogotá) y es el mismo en los tres portales. Temas: liderazgo, trabajo bien hecho, sabiduría, familia, ser buena persona, y ánimo y fe; se alternan para que dos días seguidos no repitan tema. La lista vive en código (`plataforma/src/lib/versiculos.ts`, unos 64 versículos), sin base de datos ni panel para editarla por ahora.
+- **Colillas ocultas en Somos (decidido 2026-12-20):** la sección de colillas en Pagos no se muestra por ahora (`MOSTRAR_COLILLAS = false`); la ruta del PDF sigue existiendo.
 - **Acceso:** mismo patrón que Comfort (sesión propia, Supabase solo desde el servidor). Detalle en [`plataforma/acceso.md`](plataforma/acceso.md).
 - **Base de datos: Supabase** (Postgres + Auth + Storage + RLS). Ver detalle en "Stack".
 

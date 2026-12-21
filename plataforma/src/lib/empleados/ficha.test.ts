@@ -4,16 +4,14 @@ import { enmascararCuenta, errorCambioTipoPago, estadoPin, horarioVigente } from
 const AHORA = new Date('2026-12-10T15:00:00Z');
 
 describe('estadoPin', () => {
-  it('distingue sin PIN, temporal, definido y bloqueado', () => {
-    expect(estadoPin({ tiene_pin: false, pin_temporal: false, pin_bloqueado_hasta: null }, AHORA)).toBe('sin_pin');
-    expect(estadoPin({ tiene_pin: true, pin_temporal: true, pin_bloqueado_hasta: null }, AHORA)).toBe('temporal');
-    expect(estadoPin({ tiene_pin: true, pin_temporal: false, pin_bloqueado_hasta: null }, AHORA)).toBe('definido');
+  it('el PIN de la cédula está activo salvo bloqueo vigente', () => {
+    expect(estadoPin({ pin_bloqueado_hasta: null }, AHORA)).toBe('activo');
   });
 
   it('un bloqueo vigente o indefinido gana; uno vencido no', () => {
-    expect(estadoPin({ tiene_pin: true, pin_temporal: false, pin_bloqueado_hasta: 'infinity' }, AHORA)).toBe('bloqueado');
-    expect(estadoPin({ tiene_pin: true, pin_temporal: false, pin_bloqueado_hasta: '2026-12-10T15:10:00Z' }, AHORA)).toBe('bloqueado');
-    expect(estadoPin({ tiene_pin: true, pin_temporal: false, pin_bloqueado_hasta: '2026-12-10T14:00:00Z' }, AHORA)).toBe('definido');
+    expect(estadoPin({ pin_bloqueado_hasta: 'infinity' }, AHORA)).toBe('bloqueado');
+    expect(estadoPin({ pin_bloqueado_hasta: '2026-12-10T15:10:00Z' }, AHORA)).toBe('bloqueado');
+    expect(estadoPin({ pin_bloqueado_hasta: '2026-12-10T14:00:00Z' }, AHORA)).toBe('activo');
   });
 });
 

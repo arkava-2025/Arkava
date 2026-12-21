@@ -27,14 +27,15 @@ Diferencia con Comfort: allí hay un solo usuario en variables de entorno y rate
 - Admin crea y desactiva otros admins.
 
 ### `somos.arkava.com.co`
-- **Usuario:** cédula + PIN de 4 dígitos (el mismo de marcación).
+- **Usuario:** cédula + PIN de 4 dígitos (el mismo de marcación: los últimos 4 de la cédula).
+- El empleado no cambia el PIN. No hay PIN temporal ni primer ingreso para elegirlo: si está creado y activo, entra con esos 4 dígitos.
 - Como un PIN de 4 dígitos es débil en internet:
-  - Bloqueo por cédula: 5 intentos fallidos → 15 minutos; 10 en el día → bloqueado hasta que admin lo restablezca.
+  - Bloqueo por cédula: 5 intentos fallidos → 15 minutos; 10 en el día → bloqueado hasta que admin lo desbloquee.
   - Límite adicional por IP: 20 fallos en 15 minutos (tabla `limites_ip`), también para el emparejamiento de tablets.
   - Mensaje de error único para cédula inexistente, PIN errado y cuenta bloqueada ("Cédula o PIN incorrectos. Tras varios intentos fallidos el acceso se bloquea por un tiempo."): un mensaje propio de bloqueo delataría qué cédulas existen. El límite por IP sí tiene mensaje propio.
 - Sesión: 30 días en el celular del empleado (se revoca con `sesion_version`).
 - Solo ve su propia información; toda consulta filtra por el `empleado_id` de la sesión.
-- Primer ingreso: admin entrega un PIN temporal y el empleado lo cambia.
+- El PIN no se genera ni se entrega aparte: es el final de la cédula.
 
 ### `obra.arkava.com.co` (tablet)
 Tres niveles:

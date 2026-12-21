@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { clienteIp } from '@/lib/cliente-ip';
-import { verificarSecreto } from '@/lib/credenciales';
+import { verificarPinCedula } from '@/lib/empleados/pin';
 import {
   buscarEmpleadoPorDocumento,
   confirmarIntentoPin,
@@ -27,7 +27,7 @@ export const iniciarSesion = async (_previo: EstadoLogin, datos: FormData): Prom
     },
     {
       buscar: buscarEmpleadoPorDocumento,
-      verificar: verificarSecreto,
+      verificar: async (pin, documento) => verificarPinCedula(pin, documento),
       reservarIntento: reservarIntentoPin,
       confirmarIntento: confirmarIntentoPin,
       reservarIp: reservarIntentoIp,

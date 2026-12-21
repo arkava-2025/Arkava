@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resultadoDeEnvio, sincronizarCola, type Pendiente, type ResultadoEnvio } from '@/lib/asistencia/cola';
 import { horaBogota } from '@/lib/asistencia/llegada';
 import type { MiembroEquipo } from '@/lib/db/marcaciones';
+import { VersiculoDelDia } from '@/components/versiculo-del-dia';
+import type { Versiculo } from '@/lib/versiculos';
 import { almacenIdb } from './almacen-idb';
 import { abrirCamara, cerrarCamara, tomarFoto } from './camara';
 
@@ -117,12 +119,14 @@ export const Tablet = ({
   tablet,
   fecha,
   equipoInicial,
+  versiculo,
 }: {
   obra: string;
   proyectoId: string;
   tablet: string;
   fecha: string;
   equipoInicial: MiembroEquipo[];
+  versiculo: Versiculo;
 }) => {
   const router = useRouter();
   const [equipo, setEquipo] = useState(equipoInicial);
@@ -372,6 +376,7 @@ export const Tablet = ({
 
       {pantalla.tipo === 'lista' ? (
         <main className="flex-1 p-6">
+          <VersiculoDelDia v={versiculo} className="mb-5" />
           {deLaObra.length > 12 ? (
             <input
               value={busqueda}

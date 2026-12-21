@@ -3,7 +3,7 @@
  *   pnpm prueba:sembrar
  *
  * Crea 2 obras "PRUEBA …" y 30 empleados ficticios (cédulas 999000001…999000030,
- * PIN 1234) con 4 semanas de historia (16 nov – 12 dic 2026): marcaciones con
+ * PIN = últimos 4 de la cédula) con 4 semanas de historia (16 nov – 12 dic 2026): marcaciones con
  * perfiles distintos (puntuales, tardes, olvidan la salida, faltan, salen antes,
  * permisos, horario especial, domingos y festivos, sin internet), avances con y sin
  * diferencia, novedades, un retiro y un saldo en el tope. Corre el cierre día por
@@ -13,7 +13,6 @@
  * lo borre sin tocar nada más.
  */
 import { createClient } from '@supabase/supabase-js';
-import { hashSecreto } from '../../src/lib/credenciales.ts';
 import { ejecutarCierre } from '../../src/lib/db/cierre.ts';
 import { requerirEnv } from '../util.mts';
 
@@ -147,7 +146,6 @@ const PERFIL: Record<number, string> = {
   15: 'retiro',
   22: 'sin_internet',
 };
-const pinHash = await hashSecreto('1234');
 const empleados: { i: number; id: string; obra: number; perfil: string }[] = [];
 for (let i = 1; i <= 30; i++) {
   const destajo = i % 7 === 0;
@@ -168,7 +166,6 @@ for (let i = 1; i <= 30; i++) {
     `empleado ${i}`,
   ) as string;
   manifiesto.empleados.push(id);
-  ok(await db.from('empleados').update({ pin_hash: pinHash, pin_temporal: false }).eq('id', id), 'pin');
   const obra = i <= 15 ? 0 : 1;
   ok(await db.rpc('asignar_empleado', { p_empleado: id, p_proyecto: obras[obra].id, p_desde: INICIO, p_rol: PERFIL[i] === 'encargado' ? 'encargado' : 'trabajador', p_admin: admin.id }), 'asignar');
   empleados.push({ i, id, obra, perfil: PERFIL[i] });
@@ -327,4 +324,4 @@ for (const f of fechas) {
 ok(await db.from('parametros').upsert({ clave: 'ultimo_cierre', valor: FIN }), 'ultimo cierre');
 for (const mes of ['2026-11-01', '2026-12-01']) ok(await db.rpc('evaluar_alertas', { p_mes: mes }), 'alertas');
 await guardarManifiesto();
-console.log(`\nListo: 2 obras, 30 empleados (PIN 1234), ${marcas} marcaciones, ${jornadasCerradas} jornadas cerradas.`);
+console.log(`\nListo: 2 obras, 30 empleados (PIN = últimos 4 de la cédula), ${marcas} marcaciones, ${jornadasCerradas} jornadas cerradas.`);

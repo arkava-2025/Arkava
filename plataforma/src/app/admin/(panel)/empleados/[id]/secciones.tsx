@@ -25,7 +25,7 @@ import {
   crearHorario,
   crearTarifa,
   finalizarHorario,
-  generarNuevoPin,
+  desbloquearPinEmpleado,
   guardarCuentaPago,
   guardarDatosPersonales,
   guardarTipoPago,
@@ -205,54 +205,39 @@ export const SeccionCuenta = ({ cuenta, empleadoId }: { cuenta: FichaEmpleado['c
   );
 };
 
-const COLOR_PIN = { sin_pin: 'ambar', temporal: 'ambar', definido: 'verde', bloqueado: 'rojo' } as const;
+const COLOR_PIN = { activo: 'verde', bloqueado: 'rojo' } as const;
 
-export const SeccionPin = ({ empleadoId, estadoPin, activo }: { empleadoId: string; estadoPin: EstadoPin; activo: boolean }) => {
-  const [estado, accion] = useActionState<EstadoPinAccion, FormData>(() => generarNuevoPin(empleadoId), {});
-  const [entregado, setEntregado] = useState(false);
-  const [confirmar, setConfirmar] = useState(false);
-  const mostrarPin = estado.pin && !entregado;
+export const SeccionPin = ({
+  empleadoId,
+  documento,
+  estadoPin,
+  activo,
+}: {
+  empleadoId: string;
+  documento: string;
+  estadoPin: EstadoPin;
+  activo: boolean;
+}) => {
+  const [estado, accion] = useActionState<EstadoPinAccion, FormData>(() => desbloquearPinEmpleado(empleadoId), {});
+  const pin = documento.replace(/\D/g, '').slice(-4).padStart(4, '0');
 
   return (
-    <Seccion titulo="PIN" descripcion="Para marcar en la tablet de obra y entrar a Somos Arkava. El inicial son los últimos 4 dígitos de la cédula.">
+    <Seccion titulo="PIN" descripcion="Para marcar en la tablet de obra y entrar a Somos Arkava. Siempre son los últimos 4 dígitos de la cédula; el empleado no lo cambia.">
       <div className="mb-4 flex items-center gap-2 text-sm">
         Estado: <Etiqueta color={COLOR_PIN[estadoPin]}>{ETIQUETA_PIN[estadoPin]}</Etiqueta>
       </div>
-      {mostrarPin ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border-2 border-marca bg-suave p-4">
-          <p className="text-sm text-neutral-700">Su PIN son los últimos 4 dígitos de su cédula. Díselo y recuérdale que puede cambiarlo por uno propio en Somos → Mi PIN.</p>
-          <p className="font-mono text-4xl font-bold tracking-[0.4em] text-marca">{estado.pin}</p>
-          <button type="button" onClick={() => setEntregado(true)} className={claseBotonSecundario}>
-            Ya lo entregué
-          </button>
-        </div>
-      ) : !activo ? (
+      <p className="mb-3 font-mono text-3xl font-bold tracking-[0.4em] text-marca">{pin}</p>
+      {!activo ? (
         <p className="text-sm text-neutral-500">El empleado no está activo.</p>
-      ) : confirmar ? (
-        <form
-          action={(fd) => {
-            setEntregado(false);
-            setConfirmar(false);
-            accion(fd);
-          }}
-          className="flex flex-wrap items-center gap-3 rounded-xl bg-suave/60 p-4 text-sm"
-        >
-          <span>
-            {estadoPin === 'sin_pin'
-              ? '¿Generar el PIN del empleado?'
-              : 'El PIN actual dejará de servir y se cerrarán sus sesiones abiertas. ¿Continuar?'}
-          </span>
-          <BotonPrimario pendiente="Generando…">Sí, generar</BotonPrimario>
-          <button type="button" onClick={() => setConfirmar(false)} className={claseBotonSecundario}>
-            Cancelar
-          </button>
+      ) : estadoPin === 'bloqueado' ? (
+        <form action={accion}>
+          <BotonPrimario pendiente="Desbloqueando…">Desbloquear PIN</BotonPrimario>
         </form>
       ) : (
-        <button type="button" onClick={() => setConfirmar(true)} className={claseBotonSecundario}>
-          {estadoPin === 'sin_pin' ? 'Generar PIN' : 'Restablecer PIN'}
-        </button>
+        <p className="text-sm text-neutral-600">No hay que generarlo: en cuanto está creado, entra con esos 4 dígitos.</p>
       )}
       {estado.error ? <div className="mt-3"><Aviso>{estado.error}</Aviso></div> : null}
+      {estado.exito ? <p className="mt-3 text-sm text-green-700">{estado.exito}</p> : null}
     </Seccion>
   );
 };
@@ -350,7 +335,7 @@ export const SeccionRetiro = ({ ficha, hoy }: { ficha: FichaEmpleado; hoy: strin
   }
 
   return (
-    <Seccion titulo="Retiro" descripcion="Retirar no borra nada: cierra el contrato vigente, sus sesiones y su PIN, y liquida su saldo de puntos (en pesos con la escala, para la última nómina). El historial se conserva.">
+    <Seccion titulo="Retiro" descripcion="Retirar no borra nada: cierra el contrato vigente y sus sesiones, y liquida su saldo de puntos (en pesos con la escala, para la última nómina). El historial se conserva.">
       {e.fecha_retiro ? (
         <p className="mb-3 text-sm text-neutral-500">
           Último retiro: {formatoFecha(e.fecha_retiro)} · {e.motivo_retiro ?? '—'}

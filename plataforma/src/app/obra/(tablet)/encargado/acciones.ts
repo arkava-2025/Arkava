@@ -5,10 +5,10 @@ import { redirect } from 'next/navigation';
 import { resolverModoEncargado } from '@/lib/asistencia/encargado';
 import { ErrorNegocio } from '@/lib/asistencia/marcar';
 import { validarAvanceForm, validarNovedadForm } from '@/lib/asistencia/reportes';
-import { verificarSecreto } from '@/lib/credenciales';
+import { verificarPinCedula } from '@/lib/empleados/pin';
 import { encargadoHoy, existeReporte, registrarAvance, registrarNovedad, subirFotoObra } from '@/lib/db/encargado';
 import { confirmarIntentoPin, reservarIntentoPin } from '@/lib/db/identidad';
-import { pinHashDeEmpleado } from '@/lib/db/marcaciones';
+import { documentoDeEmpleado } from '@/lib/db/marcaciones';
 import { hoyBogota } from '@/lib/fechas';
 import { requireDispositivo, sesionEncargado } from '@/lib/guardias';
 import { borrarCookieEncargado, guardarCookieSesion } from '@/lib/sesion';
@@ -28,8 +28,8 @@ export const entrar = async (pin: string): Promise<EstadoEncargado> => {
     {
       dispositivo,
       encargadoHoy,
-      buscarPinHash: pinHashDeEmpleado,
-      verificar: verificarSecreto,
+      buscarDocumento: documentoDeEmpleado,
+      verificar: async (pin, documento) => verificarPinCedula(pin, documento),
       reservarIntento: reservarIntentoPin,
       confirmarIntento: confirmarIntentoPin,
       ahora: new Date(),

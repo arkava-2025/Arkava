@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BotonSalir } from '@/components/acceso';
 import { Logo } from '@/components/marca';
@@ -29,13 +28,11 @@ export default async function LayoutSomos({ children }: { children: ReactNode })
             <Logo className="h-9 w-auto" prioridad />
             <div className="border-l border-neutral-200 pl-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-marca">Somos Arkava</p>
-              <p className="text-sm font-semibold text-tinta">{empleado.nombres}</p>
+              <p className="text-sm font-semibold text-tinta">¡Hola, {empleado.nombres}!</p>
+              <p className="text-xs text-neutral-500">Qué bueno verte hoy</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/pin" className="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100">
-              Mi PIN
-            </Link>
             <form action={cerrarSesion}>
               <BotonSalir />
             </form>

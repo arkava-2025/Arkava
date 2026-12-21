@@ -11,7 +11,7 @@ export const FormularioLogin = ({ next }: { next: string }) => {
       <input type="hidden" name="next" value={next} />
       <Campo etiqueta="Cédula" name="documento" inputMode="numeric" autoComplete="username" required />
       <Campo
-        etiqueta="PIN"
+        etiqueta="PIN (últimos 4 de tu cédula)"
         name="pin"
         type="password"
         inputMode="numeric"

@@ -17,13 +17,14 @@ import { avisoVencimiento } from '@/lib/reglas/calendario';
 import { restarDias } from '@/lib/reglas/dias';
 import { valorPuntos } from '@/lib/reglas/valor';
 import { historialEmpleado, metasPuntos } from '@/lib/somos/puntos';
+import { versiculoDelDia } from '@/lib/versiculos';
+import { VersiculoDelDia } from '@/components/versiculo-del-dia';
 
 export const metadata: Metadata = { title: 'Somos Arkava' };
 
-export default async function InicioSomos({ searchParams }: { searchParams: Promise<{ pin?: string }> }) {
+export default async function InicioSomos() {
   const empleado = await requireEmpleado();
   const comoAdmin = await vistaAdmin();
-  const { pin } = await searchParams;
   const hoy = hoyBogota();
   const [resumen, movimientos, jornadas, llamados, canjes, reglasAdelantos, prestamos] = await Promise.all([
     resumenEmpleado(empleado.id),
@@ -49,9 +50,8 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex flex-col gap-4">
-      {pin ? <Aviso tono="verde">Listo, tu PIN quedó guardado. Úsalo también en la tablet.</Aviso> : null}
       {enPrueba ? (
-        <Aviso>
+        <Aviso tono="arena">
           <strong>Los puntos aún no cuentan.</strong>{' '}
           {resumen.arranque ? `Empiezan a contar el ${formatoFecha(resumen.arranque)}.` : 'Administración anunciará la fecha de inicio.'}
           {resumen.saldoPrueba ? ` En la prueba llevarías ${resumen.saldoPrueba} puntos.` : ''}
@@ -62,6 +62,8 @@ export default async function InicioSomos({ searchParams }: { searchParams: Prom
           <strong>Tus puntos vencen el 31 de diciembre</strong> ({vence.dias > 0 ? `faltan ${vence.dias} días` : 'hoy'}). Lo que no canjees queda en cero el 1 de enero.
         </Aviso>
       ) : null}
+
+      <VersiculoDelDia v={versiculoDelDia(hoy)} />
 
       <Tarjeta>
         <p className="text-sm text-neutral-500">Tus puntos</p>

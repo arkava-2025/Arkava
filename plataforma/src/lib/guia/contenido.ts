@@ -64,7 +64,7 @@ export const GUIA: PortalGuia[] = [
           'Festivos: genera los del año en curso (y en diciembre, los del siguiente). Sin ellos, un festivo cuenta como día normal para puntos y nómina.',
           'Obras: crea cada obra activa con su hora de entrada, salida entre semana y salida del sábado.',
           'Actividades: arma el catálogo (pintura, estuco, drywall…) y agrégalas a cada obra con su meta y su valor de destajo.',
-          'Empleados: cárgalos desde Excel (o uno por uno) con tipo de pago, contrato, tarifa diaria y cuenta de pago. Imprime la hoja de PIN que sale al final.',
+          'Empleados: cárgalos desde Excel (o uno por uno) con tipo de pago, contrato, tarifa diaria y cuenta de pago. Al crearlos ya pueden entrar con los últimos 4 dígitos de su cédula. Si quieres, imprime la hoja de PIN.',
           'Encargados: en la ficha de cada obra asigna a su encargado con rol Encargado.',
           'Tablets: empareja una por obra con el código de 8 caracteres y pega al lado el instructivo del empleado.',
           'Puntos: elige la fecha de arranque oficial. Antes de esa fecha todo corre en modo prueba.',
@@ -154,7 +154,7 @@ export const GUIA: PortalGuia[] = [
           'Un contrato nuevo cierra el anterior el día previo a su inicio.',
           'La cuenta de pago siempre debe ser del propio empleado. En Nequi el número es el celular (10 dígitos).',
           'En la ficha editas los datos personales, el tipo de pago y la cuenta de pago ("Cambiar"). Una colilla ya cerrada conserva la cuenta con la que se cerró.',
-          '"Ver Somos como este empleado" abre su portal en otra pestaña, tal como él lo ve, en solo lectura por una hora: una franja amarilla lo indica y no se puede pedir, canjear ni cambiar su PIN. Cada vista queda en la auditoría.',
+          '"Ver Somos como este empleado" abre su portal en otra pestaña, tal como él lo ve, en solo lectura por una hora: una franja amarilla lo indica y no se puede pedir ni canjear. Cada vista queda en la auditoría.',
         ],
         enlaces: [
           { texto: 'Ver empleados', ruta: '/empleados' },
@@ -164,14 +164,14 @@ export const GUIA: PortalGuia[] = [
       {
         id: 'pin',
         categoria: 'personas',
-        titulo: 'Entregar el PIN a un empleado',
+        titulo: 'El PIN del empleado',
         estado: 'disponible',
-        intro: 'El PIN de 4 dígitos sirve para marcar en la tablet y para entrar a Somos Arkava. El PIN inicial son los últimos 4 dígitos de la cédula: así nadie lo olvida.',
+        intro: 'El PIN de 4 dígitos sirve para marcar en la tablet y para entrar a Somos Arkava. Siempre son los últimos 4 dígitos de la cédula. No se genera y el empleado no lo cambia.',
         pasos: [
-          'En la ficha del empleado, sección PIN → "Generar PIN" (o "Restablecer PIN" si ya tenía). Queda con los últimos 4 de su cédula; la pantalla lo muestra para que se lo digas.',
-          'El empleado puede cambiarlo por uno propio en Somos → Mi PIN. No es obligatorio; el propio no puede ser el final de la cédula ni 1234, 0000 o parecidos.',
-          'Si olvidó el que eligió, "Restablecer PIN" lo devuelve al de la cédula. También lo desbloquea y cierra sus sesiones abiertas.',
-          'Ojo: quien conozca la cédula de un compañero podría marcar por él. La foto de cada marcación lo deja ver en Asistencia; recomienda a cada uno elegir un PIN propio.',
+          'Al crear al empleado (uno por uno o desde Excel) ya puede marcar y entrar: no hay un paso extra de PIN.',
+          'En la ficha, sección PIN, ves esos 4 dígitos y si está bloqueado por intentos.',
+          'Si quedó bloqueado, "Desbloquear PIN". El PIN no cambia.',
+          'Ojo: quien conozca la cédula de un compañero podría marcar por él. La foto de cada marcación lo deja ver en Asistencia.',
         ],
       },
       {
@@ -194,8 +194,8 @@ export const GUIA: PortalGuia[] = [
         pasos: [
           'Empleados → "Importar desde Excel". Descarga la plantilla, llena una fila por persona y guárdala como "CSV UTF-8".',
           'Carga el archivo y pulsa "Revisar archivo": muestra cuántos están listos y, por fila, qué hay que corregir (cédula repetida o ya existente, falta un dato, tipo de pago inválido).',
-          'Pulsa "Crear…": se crean los válidos y cada uno queda con su PIN inicial: los últimos 4 dígitos de su cédula.',
-          'Sale la hoja de PIN para imprimir: una tarjeta por persona con su PIN y cómo marcar y entrar a Somos. Imprímela en ese momento: los PIN no se vuelven a mostrar.',
+          'Pulsa "Crear…": se crean los válidos. Cada uno entra con los últimos 4 dígitos de su cédula, sin generar PIN.',
+          'Sale la hoja de PIN para imprimir: una tarjeta por persona con su PIN y cómo marcar y entrar a Somos.',
         ],
         enlaces: [{ texto: 'Importar empleados', ruta: '/empleados/importar' }],
       },
@@ -205,8 +205,8 @@ export const GUIA: PortalGuia[] = [
         titulo: 'Hoja de PIN para repartir',
         estado: 'disponible',
         pasos: [
-          'Empleados → "Hoja de PIN": elige a quiénes (por defecto, quienes no tienen PIN o tienen el inicial) y confirma.',
-          'Cada elegido queda con el PIN inicial, los últimos 4 de su cédula (el anterior deja de servir), y sale una tarjeta para imprimir, recortar y entregar en mano.',
+          'Empleados → "Hoja de PIN": elige a quiénes (por defecto, todos) e imprime.',
+          'Sale una tarjeta por persona con los últimos 4 de su cédula, para recortar y entregar en mano. Imprimir no cambia el PIN.',
           'Para pegar junto a la tablet y repartir: Guía → instructivo del empleado y del encargado.',
         ],
         enlaces: [
@@ -222,8 +222,8 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'Ficha del empleado → "Retirar empleado", con fecha y motivo.',
-          'Retirar no borra nada: cierra su contrato, su asignación a obra, su PIN y sus sesiones, y liquida su saldo de puntos. El historial se conserva.',
-          'Para reactivarlo: "Reactivar empleado". Vuelve sin contrato ni PIN: regístrale un contrato y genérale un PIN nuevo.',
+          'Retirar no borra nada: cierra su contrato, su asignación a obra y sus sesiones, y liquida su saldo de puntos. El historial se conserva.',
+          'Para reactivarlo: "Reactivar empleado". Vuelve sin contrato: regístrale uno. El PIN sigue siendo los últimos 4 de su cédula.',
         ],
       },
       {
@@ -617,10 +617,10 @@ export const GUIA: PortalGuia[] = [
         estado: 'disponible',
         pasos: [
           'El empleado abre somos.arkava.com.co en su celular y entra con su cédula y el mismo PIN que usa en la tablet.',
-          'Su PIN inicial son los últimos 4 dígitos de su cédula, en la tablet y en Somos. Si quiere uno que solo él sepa, lo cambia en "Mi PIN" (no vale 1234, 0000 ni el final de su cédula); no es obligatorio.',
-          'Después puede cambiarlo en "Mi PIN" escribiendo el actual. Cambiarlo cierra su sesión en otros celulares.',
+          'Su PIN son siempre los últimos 4 dígitos de su cédula, en la tablet y en Somos. No se cambia.',
+          'Si está creado y activo, entra con esos 4 dígitos. No hay un primer ingreso para elegir PIN.',
           'La sesión dura 30 días en ese celular.',
-          'Si olvidó el PIN que eligió o quedó bloqueado, administración lo restablece desde su ficha y vuelve a ser el de la cédula.',
+          'Si quedó bloqueado por intentos, administración lo desbloquea desde su ficha. El PIN sigue siendo el de la cédula.',
         ],
       },
       {
@@ -658,7 +658,7 @@ export const GUIA: PortalGuia[] = [
 export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   {
     pregunta: 'Un empleado olvidó su PIN o quedó bloqueado',
-    respuesta: 'Abre su ficha → PIN → "Restablecer PIN" y entrégale el nuevo en persona. Restablecerlo también lo desbloquea.',
+    respuesta: 'El PIN son los últimos 4 dígitos de su cédula: recuérdaselo. Si quedó bloqueado, abre su ficha → PIN → "Desbloquear PIN".',
   },
   {
     pregunta: 'En la tablet alguien no aparece en la lista',
@@ -677,7 +677,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string }[] = [
   {
     pregunta: 'El encargado no puede entrar al modo encargado',
     respuesta:
-      'Revisa en la ficha de la obra que esté asignado hoy con rol Encargado (cada obra tiene uno solo). Si dice "PIN incorrecto" o "bloqueado", restablece su PIN desde su ficha. El modo necesita internet.',
+      'Revisa en la ficha de la obra que esté asignado hoy con rol Encargado (cada obra tiene uno solo). Si dice "PIN incorrecto" o "bloqueado", desbloquea el PIN desde su ficha. El PIN sigue siendo los últimos 4 de su cédula. El modo necesita internet.',
   },
   {
     pregunta: 'Se robaron o se perdió una tablet',

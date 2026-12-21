@@ -1,2 +1,2 @@
 /** A dónde mandar a quien entra a Somos Arkava (null = puede seguir). */
-export const destinoSomos = (empleado: { pin_temporal: boolean } | null): '/login' | null => (empleado ? null : '/login');
+export const destinoSomos = (empleado: object | null): '/login' | null => (empleado ? null : '/login');

@@ -8,15 +8,13 @@ const empleado = (cambios: Partial<EmpleadoFila> = {}): EmpleadoFila => ({
   nombres: 'Luis',
   apellidos: 'Gómez',
   estado: 'activo',
-  pin_hash: 'hash-1234',
-  pin_temporal: false,
   sesion_version: 1,
   ...cambios,
 });
 
 const deps = (fila: EmpleadoFila | null, { ipOk = true, permitido = true } = {}) => ({
   buscar: vi.fn(async (doc: string) => (fila && fila.documento === doc ? fila : null)),
-  verificar: vi.fn(async (pin: string, hash: string | null) => hash !== null && pin === '1234'),
+  verificar: vi.fn(async (pin: string, documento: string | null) => documento !== null && pin === documento.slice(-4)),
   reservarIntento: vi.fn(async () => permitido),
   confirmarIntento: vi.fn(async () => {}),
   reservarIp: vi.fn(async () => ipOk),
@@ -29,7 +27,7 @@ const login = (documento: string, pin: string, d: ReturnType<typeof deps>) =>
 describe('resolverLoginSomos', () => {
   it('IP sin cupo no busca al empleado', async () => {
     const d = deps(empleado(), { ipOk: false });
-    expect(await login('1036123456', '1234', d)).toEqual({ ok: false, error: MENSAJE_BLOQUEO_IP });
+    expect(await login('1036123456', '3456', d)).toEqual({ ok: false, error: MENSAJE_BLOQUEO_IP });
     expect(d.buscar).not.toHaveBeenCalled();
   });
 
@@ -42,19 +40,19 @@ describe('resolverLoginSomos', () => {
 
   it('la cédula con puntos y espacios encuentra al empleado', async () => {
     const d = deps(empleado());
-    expect((await login(' 1.036.123.456 ', '1234', d)).ok).toBe(true);
+    expect((await login(' 1.036.123.456 ', '3456', d)).ok).toBe(true);
   });
 
-  it('cédula inexistente da el mensaje genérico y corre bcrypt', async () => {
+  it('cédula inexistente da el mensaje genérico y verifica igual', async () => {
     const d = deps(empleado());
-    expect(await login('999', '1234', d)).toEqual({ ok: false, error: MENSAJE_SOMOS });
-    expect(d.verificar).toHaveBeenCalledWith('1234', null);
+    expect(await login('999', '3456', d)).toEqual({ ok: false, error: MENSAJE_SOMOS });
+    expect(d.verificar).toHaveBeenCalledWith('3456', null);
     expect(d.liberarIp).not.toHaveBeenCalled();
   });
 
   it('empleado retirado da el mensaje genérico', async () => {
     const d = deps(empleado({ estado: 'retirado' }));
-    expect(await login('1036123456', '1234', d)).toEqual({ ok: false, error: MENSAJE_SOMOS });
+    expect(await login('1036123456', '3456', d)).toEqual({ ok: false, error: MENSAJE_SOMOS });
   });
 
   it('el intento se reserva antes de verificar el PIN', async () => {
@@ -65,8 +63,8 @@ describe('resolverLoginSomos', () => {
 
   it('bloqueado responde igual que un PIN malo (no revela que la cédula existe)', async () => {
     const d = deps(empleado(), { permitido: false });
-    expect(await login('1036123456', '1234', d)).toEqual({ ok: false, error: MENSAJE_SOMOS });
-    expect(d.verificar).toHaveBeenCalledWith('1234', null);
+    expect(await login('1036123456', '3456', d)).toEqual({ ok: false, error: MENSAJE_SOMOS });
+    expect(d.verificar).toHaveBeenCalledWith('3456', null);
     expect(d.confirmarIntento).not.toHaveBeenCalled();
   });
 
@@ -77,9 +75,9 @@ describe('resolverLoginSomos', () => {
     expect(d.liberarIp).not.toHaveBeenCalled();
   });
 
-  it('PIN correcto entra, confirma el intento y libera la IP', async () => {
+  it('un empleado creado entra con los últimos 4 de su cédula, sin PIN generado', async () => {
     const d = deps(empleado());
-    expect(await login('1036123456', '1234', d)).toEqual({ ok: true, empleado: empleado() });
+    expect(await login('1036123456', '3456', d)).toEqual({ ok: true, empleado: empleado() });
     expect(d.confirmarIntento).toHaveBeenCalledWith('e1');
     expect(d.liberarIp).toHaveBeenCalledWith('1.2.3.4');
   });
@@ -92,7 +90,7 @@ describe('validarSesionEmpleado', () => {
     expect(validarSesionEmpleado(carga, empleado())).toBe(true);
   });
 
-  it('rechaza si cambió el PIN (sesion_version)', () => {
+  it('rechaza si cambió la versión de sesión', () => {
     expect(validarSesionEmpleado(carga, empleado({ sesion_version: 2 }))).toBe(false);
   });
 

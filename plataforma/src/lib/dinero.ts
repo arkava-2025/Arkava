@@ -56,9 +56,32 @@ export const parsePositiveMoney = (input: string | null | undefined): number => 
 
 const COP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 
+const MONTO = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
+
 /** Pesos sin centavos ("$ 62.000"). Sin valor → raya. */
 export const formatoCOP = (valor: number | null | undefined): string =>
   valor == null ? '—' : COP.format(valor);
+
+/** Monto para un campo de formulario ("62.000"), sin signo de pesos. */
+export const formatoMonto = (valor: number | null | undefined): string =>
+  valor == null ? '' : MONTO.format(valor);
+
+/** Valor inicial de un campo de dinero: número o texto ya escrito. */
+export const valorCampoDinero = (valor: string | number | null | undefined): string => {
+  if (valor == null || valor === '') return '';
+  if (typeof valor === 'number') return formatoMonto(valor);
+  const n = leerMonto(valor);
+  return n === null ? valor : formatoMonto(n);
+};
+
+/**
+ * Mientras se escribe: solo pesos enteros con puntos de miles. "80000" → "80.000".
+ * Lo que va después de una coma son centavos y se descarta, para que no se sumen como pesos.
+ */
+export const formatearEntradaDinero = (texto: string): string => {
+  const digitos = texto.split(',')[0].replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  return digitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
 
 /**
  * Monto escrito en un formulario. A diferencia de parseMoney, no adivina:

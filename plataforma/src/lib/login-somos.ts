@@ -1,9 +1,10 @@
 /**
- * Reglas del login de Somos Arkava: cédula + PIN de 4 dígitos (el mismo de la
- * tablet). Un PIN tan corto en internet exige tres frenos: por empleado
- * (5 → 15 min, 10 en el día → hasta que admin lo restablezca), por IP y un
- * mensaje que no revele si la cédula existe. Los intentos se reservan en SQL
- * antes de bcrypt, así peticiones simultáneas no pasan del tope.
+ * Reglas del login de Somos Arkava: cédula + PIN de 4 dígitos (los últimos
+ * 4 de la cédula, el mismo de la tablet). Un PIN tan corto en internet exige
+ * tres frenos: por empleado (5 → 15 min, 10 en el día → hasta que admin lo
+ * desbloquee), por IP y un mensaje que no revele si la cédula existe. Los
+ * intentos se reservan en SQL antes de verificar, así peticiones simultáneas
+ * no pasan del tope.
  */
 import { normalizarDocumento, pinValido } from './credenciales';
 import { MENSAJE_BLOQUEO_IP, type ResultadoLogin } from './login-admin';
@@ -15,9 +16,6 @@ export interface EmpleadoFila {
   nombres: string;
   apellidos: string;
   estado: 'activo' | 'inactivo' | 'retirado';
-  pin_hash: string | null;
-  /** PIN que entregó admin: en Somos solo se puede cambiar. */
-  pin_temporal: boolean;
   sesion_version: number;
 }
 
@@ -28,7 +26,7 @@ export const resolverLoginSomos = async (
   entrada: { documento: string; pin: string; ip: string },
   deps: {
     buscar: (documento: string) => Promise<EmpleadoFila | null>;
-    verificar: (pin: string, hash: string | null) => Promise<boolean>;
+    verificar: (pin: string, documento: string | null) => Promise<boolean>;
     reservarIntento: (id: string) => Promise<boolean>;
     confirmarIntento: (id: string) => Promise<void>;
     reservarIp: (ip: string) => Promise<boolean>;
@@ -44,7 +42,7 @@ export const resolverLoginSomos = async (
   const candidato = empleado?.estado === 'activo' ? empleado : null;
   const permitido = candidato ? await deps.reservarIntento(candidato.id) : false;
 
-  const ok = await deps.verificar(entrada.pin, permitido && candidato ? candidato.pin_hash : null);
+  const ok = await deps.verificar(entrada.pin, permitido && candidato ? candidato.documento : null);
   if (!candidato || !ok) return { ok: false, error: MENSAJE_SOMOS };
 
   await deps.confirmarIntento(candidato.id);
@@ -52,6 +50,6 @@ export const resolverLoginSomos = async (
   return { ok: true, empleado: candidato };
 };
 
-/** Una cookie de 30 días deja de servir si el empleado sale o le cambian el PIN. */
+/** Una cookie de 30 días deja de servir si el empleado sale o cambia su versión de sesión. */
 export const validarSesionEmpleado = (carga: CargaSesion | null, empleado: EmpleadoFila | null): boolean =>
   carga !== null && empleado !== null && empleado.estado === 'activo' && empleado.sesion_version === carga.v;

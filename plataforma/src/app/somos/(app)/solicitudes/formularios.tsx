@@ -4,7 +4,8 @@ import { startTransition, useActionState, useState, type FormEvent } from 'react
 import { restarDias } from '@/lib/reglas/dias';
 import { ETIQUETA_PERMISO, TIPOS_PERMISO } from '@/lib/reglas/permisos';
 import { ETIQUETA_INCAPACIDAD } from '@/lib/somos/solicitudes';
-import { formatoCOP } from '@/lib/dinero';
+import { formatoCOP, leerMonto } from '@/lib/dinero';
+import { CampoDinero } from '@/components/campo-dinero';
 import { Celebracion } from '@/components/somos/celebracion';
 import { canjearAccion, cancelar, pedir, pedirAdelantoAccion, reportar, type EstadoSolicitud } from './acciones';
 
@@ -21,8 +22,8 @@ const Campo = ({ etiqueta, error, children }: { etiqueta: string; error?: string
 const Resultado = ({ e }: { e: EstadoSolicitud }) =>
   e.exito ? <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{e.exito}</p> : e.error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{e.error}</p> : null;
 
-const Enviar = ({ texto, ocupado, pendiente = 'Enviando…' }: { texto: string; ocupado: boolean; pendiente?: string }) => (
-  <button type="submit" disabled={ocupado} className="w-full rounded-lg bg-marca px-4 py-3 text-base font-semibold text-white hover:bg-marca-claro disabled:opacity-60">
+const Enviar = ({ texto, ocupado, bloqueado = false, pendiente = 'Enviando…' }: { texto: string; ocupado: boolean; bloqueado?: boolean; pendiente?: string }) => (
+  <button type="submit" disabled={ocupado || bloqueado} className="w-full rounded-lg bg-marca px-4 py-3 text-base font-semibold text-white hover:bg-marca-claro disabled:opacity-60">
     {ocupado ? pendiente : texto}
   </button>
 );
@@ -186,18 +187,40 @@ export const BotonCancelar = ({ clase, id }: { clase: 'permiso' | 'incapacidad' 
 
 export const FormAdelanto = ({ maximo }: { maximo: number | null }) => {
   const [estado, accion, ocupado] = useActionState<EstadoSolicitud, FormData>(pedirAdelantoAccion, {});
+  const [monto, setMonto] = useState<number | null>(null);
   const e = estado.errores;
+  const excede = maximo !== null && monto !== null && monto > maximo;
   return (
-    <form key={estado.enviados ?? 0} onSubmit={enviarSinReiniciar(accion)} className="flex flex-col gap-3">
+    <form
+      key={estado.enviados ?? 0}
+      onSubmit={enviarSinReiniciar(accion)}
+      onReset={() => setMonto(null)}
+      className="flex flex-col gap-3"
+    >
       <Campo etiqueta={maximo === null ? '¿Cuánto necesitas?' : `¿Cuánto necesitas? (hasta ${formatoCOP(maximo)})`} error={e?.monto}>
-        <input name="monto" inputMode="numeric" required className={campo} placeholder="Ej. 200.000" />
+        <CampoDinero
+          name="monto"
+          required
+          aria-describedby={excede ? 'monto-excede' : undefined}
+          className={excede ? campo.replace('border-neutral-300', 'border-amber-500').replace('focus:border-marca', 'focus:border-amber-500') : campo}
+          placeholder="Ej. 200.000"
+          onChange={(ev) => setMonto(leerMonto(ev.target.value))}
+        />
       </Campo>
-      <Campo etiqueta="¿Para qué es?" error={e?.motivo}>
+      {excede ? (
+        <p id="monto-excede" role="alert" className="-mt-1 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <span aria-hidden="true">⚠️</span>
+          <span>
+            Ese valor supera lo que tienes disponible. Puedes pedir hasta <strong>{formatoCOP(maximo)}</strong>.
+          </span>
+        </p>
+      ) : null}
+      <Campo etiqueta="Cuéntanos brevemente en qué lo usarás" error={e?.motivo}>
         <textarea name="motivo" rows={2} maxLength={200} required className={campo} placeholder="Ej. mercado, transporte" />
       </Campo>
       <p className="text-xs text-neutral-500">No tiene intereses. Administración lo revisa y, si lo aprueba, se descuenta completo en tu siguiente pago.</p>
       <Resultado e={estado} />
-      <Enviar texto="Pedir préstamo" ocupado={ocupado} />
+      <Enviar texto="Pedir préstamo" ocupado={ocupado} bloqueado={excede} />
     </form>
   );
 };

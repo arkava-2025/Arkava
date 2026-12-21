@@ -37,8 +37,8 @@ export interface DepsMarcacion {
   proyecto: { hora_entrada: string; corte_puntos_min: number; corte_tarde_min: number; corte_grave_min: number } | null;
   /** Cualquier empleado activo puede marcar en cualquier obra; si no está asignado a ella ese día, queda en revisión (lo decide la base). */
   esActivo: (empleadoId: string) => Promise<boolean>;
-  buscarPinHash: (empleadoId: string) => Promise<string | null>;
-  verificar: (pin: string, hash: string | null) => Promise<boolean>;
+  buscarDocumento: (empleadoId: string) => Promise<string | null>;
+  verificar: (pin: string, documento: string | null) => Promise<boolean>;
   reservarIntento: (empleadoId: string) => Promise<boolean>;
   confirmarIntento: (empleadoId: string) => Promise<void>;
   subirFoto: (ruta: string, foto: Uint8Array) => Promise<void>;
@@ -88,7 +88,7 @@ export const procesarMarcacion = async (e: EntradaMarcacion, d: DepsMarcacion): 
 
   if (!e.offline) {
     if (!(await d.reservarIntento(e.empleadoId))) return error(423, 'PIN bloqueado por intentos. Pide ayuda al encargado.');
-    const ok = await d.verificar(e.pin as string, await d.buscarPinHash(e.empleadoId));
+    const ok = await d.verificar(e.pin as string, await d.buscarDocumento(e.empleadoId));
     if (!ok) return error(403, 'PIN incorrecto.');
     await d.confirmarIntento(e.empleadoId);
   }

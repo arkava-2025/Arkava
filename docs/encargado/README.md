@@ -13,7 +13,7 @@ Portal de obra. URL: `obra.arkava.com.co` (redirección desde `www.arkava.com.co
 - **El encargado** (una persona por obra, porta la tablet) digita su PIN para reportar avances y novedades. No ve precios.
 
 ## 3. Funcionalidades (borrador V1)
-- Marcación de **entrada y salida** con **PIN personal de 4 dígitos + foto automática**: la tablet muestra las tarjetas del equipo asignado a la obra, el empleado toca la suya, digita el PIN y queda la foto como evidencia.
+- Marcación de **entrada y salida** con **PIN de 4 dígitos (últimos 4 de la cédula) + foto automática**: la tablet muestra las tarjetas del equipo asignado a la obra, el empleado toca la suya, digita el PIN y queda la foto como evidencia.
 - Entrada a las 7:00. Hasta 7:10 suma puntos, 7:20–7:30 resta, después de 7:30 genera llamado de atención (reglas en [VISION-2027](../VISION-2027.md)).
 - Reportar novedades del proyecto o del equipo.
 - **Modo encargado:** botón en la tablet que pide PIN y **solo acepta el PIN del encargado designado de esa obra** (el mismo PIN personal con el que marca; el de otro empleado no abre el modo). Se cierra tras 10 minutos sin uso. Requiere conexión.
