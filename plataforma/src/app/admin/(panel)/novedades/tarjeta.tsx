@@ -40,7 +40,7 @@ export const TarjetaNovedad = ({ n, urls }: { n: NovedadAdmin; urls: Record<stri
       {n.fotos_paths.length ? (
         <div className="mt-2 flex gap-2">
           {n.fotos_paths.map((p, i) => (
-            <Foto key={p} url={urls[p]} alt={`Foto ${i + 1} de la novedad`} />
+            <Foto key={p} url={urls[p]} alt={`Foto ${i + 1} de la novedad`} clase="h-20 w-20 rounded-lg" />
           ))}
         </div>
       ) : null}

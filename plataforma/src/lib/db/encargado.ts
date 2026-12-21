@@ -120,56 +120,94 @@ export const subirFotoObra = async (ruta: string, foto: Uint8Array): Promise<voi
   if (error) throw new Error(error.message);
 };
 
-export interface ReporteDelDia {
+export type EstadoReporte = 'reportado' | 'medido' | 'con_diferencia' | 'rechazado' | 'liquidado' | 'abierta' | 'en_revision' | 'resuelta' | 'descartada';
+
+export interface ReporteEncargado {
   tipo: 'avance' | 'novedad';
   id: string;
+  /** Día del trabajo (avance) o de la novedad. */
+  fecha: string;
   titulo: string;
   detalle: string;
+  estado: EstadoReporte;
+  /** Lo que midió administración, si ya midió (sin precios). */
+  medido: string | null;
+  fotos: string[];
   creado_en: string;
 }
 
-/** Lo que reportó el encargado hoy en su obra (sin precios). */
-export const reportesDeHoy = async (proyectoId: string, encargadoId: string, fecha: string): Promise<ReporteDelDia[]> => {
+const UNIDAD: Record<string, string> = { m2: 'm²', ml: 'ml', und: 'und' };
+
+/** Nombre y apellido del encargado para saludarlo en la tablet. */
+export const nombreEmpleado = async (id: string): Promise<string | null> => {
+  const fila = revisar(await supabaseAdmin().from('empleados').select('nombres, apellidos').eq('id', id).maybeSingle()) as {
+    nombres: string;
+    apellidos: string;
+  } | null;
+  return fila ? `${fila.nombres} ${fila.apellidos}`.trim() : null;
+};
+
+/** Todo lo que reportó el encargado en su obra, lo más reciente primero (sin precios). */
+export const historialEncargado = async (proyectoId: string, encargadoId: string, limite = 100): Promise<ReporteEncargado[]> => {
   const db = supabaseAdmin();
   const [avances, novedades] = await Promise.all([
     db
       .from('avances')
-      .select('id, fecha, cantidad_reportada, nota, creado_en, proyecto_actividades!inner(proyecto_id, descripcion, actividades(nombre, unidad)), avance_participantes(empleados(nombres))')
+      .select(
+        'id, fecha, estado, cantidad_reportada, cantidad_medida, nota, fotos_paths, creado_en, proyecto_actividades!inner(proyecto_id, descripcion, actividades(nombre, unidad)), avance_participantes(empleados(nombres))',
+      )
       .eq('proyecto_actividades.proyecto_id', proyectoId)
       .eq('reportado_por', encargadoId)
-      .gte('creado_en', `${fecha}T00:00:00-05:00`),
+      .order('creado_en', { ascending: false })
+      .limit(limite),
     db
       .from('novedades')
-      .select('id, tipo, descripcion, creado_en')
+      .select('id, fecha, tipo, descripcion, estado, fotos_paths, creado_en')
       .eq('proyecto_id', proyectoId)
       .eq('reportada_por', encargadoId)
-      .eq('fecha', fecha),
+      .order('creado_en', { ascending: false })
+      .limit(limite),
   ]);
   type A = {
     id: string;
     fecha: string;
+    estado: EstadoReporte;
     cantidad_reportada: number;
+    cantidad_medida: number | null;
     nota: string | null;
+    fotos_paths: string[] | null;
     creado_en: string;
     proyecto_actividades: { descripcion: string | null; actividades: { nombre: string; unidad: string } };
     avance_participantes: { empleados: { nombres: string } }[];
   };
-  type N = { id: string; tipo: string; descripcion: string; creado_en: string };
-  const lista: ReporteDelDia[] = [
-    ...(revisar(avances) as unknown as A[]).map((a) => ({
-      tipo: 'avance' as const,
-      id: a.id,
-      titulo: `${a.proyecto_actividades.actividades.nombre}${a.proyecto_actividades.descripcion ? ` (${a.proyecto_actividades.descripcion})` : ''}: ${Number(a.cantidad_reportada)} ${a.proyecto_actividades.actividades.unidad === 'm2' ? 'm²' : a.proyecto_actividades.actividades.unidad}`,
-      detalle: `${a.fecha} · ${a.avance_participantes.map((p) => p.empleados.nombres.split(' ')[0]).join(', ')}${a.nota ? ` · ${a.nota}` : ''}`,
-      creado_en: a.creado_en,
-    })),
+  type N = { id: string; fecha: string; tipo: string; descripcion: string; estado: EstadoReporte; fotos_paths: string[] | null; creado_en: string };
+  const lista: ReporteEncargado[] = [
+    ...(revisar(avances) as unknown as A[]).map((a) => {
+      const pa = a.proyecto_actividades;
+      const unidad = UNIDAD[pa.actividades.unidad] ?? pa.actividades.unidad;
+      return {
+        tipo: 'avance' as const,
+        id: a.id,
+        fecha: a.fecha,
+        titulo: `${pa.actividades.nombre}${pa.descripcion ? ` (${pa.descripcion})` : ''}: ${Number(a.cantidad_reportada)} ${unidad}`,
+        detalle: `${a.avance_participantes.map((p) => p.empleados.nombres.split(' ')[0]).join(', ')}${a.nota ? ` · ${a.nota}` : ''}`,
+        estado: a.estado,
+        medido: a.cantidad_medida === null ? null : `${Number(a.cantidad_medida)} ${unidad}`,
+        fotos: a.fotos_paths ?? [],
+        creado_en: a.creado_en,
+      };
+    }),
     ...(revisar(novedades) as unknown as N[]).map((n) => ({
       tipo: 'novedad' as const,
       id: n.id,
-      titulo: `Novedad: ${n.tipo.replace('_', ' ')}`,
+      fecha: n.fecha,
+      titulo: `Novedad: ${n.tipo.replaceAll('_', ' ')}`,
       detalle: n.descripcion,
+      estado: n.estado,
+      medido: null,
+      fotos: n.fotos_paths ?? [],
       creado_en: n.creado_en,
     })),
   ];
-  return lista.sort((x, y) => y.creado_en.localeCompare(x.creado_en));
+  return lista.sort((x, y) => y.creado_en.localeCompare(x.creado_en)).slice(0, limite);
 };

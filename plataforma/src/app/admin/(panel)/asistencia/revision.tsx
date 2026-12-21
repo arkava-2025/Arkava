@@ -39,14 +39,14 @@ export const BotonesRevision = ({ id }: { id: string }) => {
 };
 
 /** Miniatura que se amplía al tocarla. */
-export const Foto = ({ url, alt }: { url: string | undefined; alt: string }) => {
+export const Foto = ({ url, alt, clase = 'h-10 w-10' }: { url: string | undefined; alt: string; clase?: string }) => {
   const [grande, setGrande] = useState(false);
-  if (!url) return <span className="inline-block h-10 w-10 rounded bg-neutral-100" aria-label="Sin foto" />;
+  if (!url) return <span className={`inline-block rounded bg-neutral-100 ${clase}`} aria-label="Sin foto" />;
   return (
     <>
       <button type="button" onClick={() => setGrande(true)} aria-label={`Ver foto: ${alt}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt={alt} className="h-10 w-10 rounded object-cover" />
+        <img src={url} alt={alt} className={`rounded object-cover ${clase}`} />
       </button>
       {grande ? (
         <button type="button" onClick={() => setGrande(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" aria-label="Cerrar foto">
