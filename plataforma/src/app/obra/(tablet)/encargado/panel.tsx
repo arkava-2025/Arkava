@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
-import type { ActividadObra, ReporteDelDia } from '@/lib/db/encargado';
+import type { ActividadObra, EstadoReporte, ReporteEncargado } from '@/lib/db/encargado';
 import type { MiembroEquipo } from '@/lib/db/marcaciones';
 import { ETIQUETA_NOVEDAD, MAX_FOTOS, TIPOS_NOVEDAD_ENCARGADO } from '@/lib/asistencia/reportes';
 import { ETIQUETAS_PROYECTO } from '@/lib/proyectos/tipos';
@@ -25,7 +25,7 @@ const suscribirRed = (avisar: () => void) => {
 const claseCampo = 'w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-lg outline-none focus:border-marca';
 const claseBoton = 'rounded-2xl bg-marca px-6 py-4 text-xl font-semibold text-white active:bg-marca-claro disabled:opacity-50';
 
-export const PinEncargado = ({ obra }: { obra: string }) => {
+export const PinEncargado = ({ obra, encargado }: { obra: string; encargado: string | null }) => {
   const router = useRouter();
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +49,11 @@ export const PinEncargado = ({ obra }: { obra: string }) => {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white p-6">
       <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">{obra}</p>
       <h1 className="text-3xl font-semibold text-tinta">Modo encargado</h1>
+      {encargado ? (
+        <p className="-mt-3 text-center text-lg text-neutral-700">
+          Encargado de hoy: <span className="font-semibold text-tinta">{encargado}</span>
+        </p>
+      ) : null}
       {!enLinea ? (
         <p className="max-w-sm text-center text-lg text-amber-800">El modo encargado necesita internet. Vuelve a intentar cuando haya conexión.</p>
       ) : (
@@ -88,11 +93,38 @@ export const PinEncargado = ({ obra }: { obra: string }) => {
   );
 };
 
+/** Abre la cámara o la galería; la foto se comprime antes de guardarla en el formulario. */
+const BotonFoto = ({ texto, camara, onFoto }: { texto: string; camara?: boolean; onFoto: (archivo: File) => void }) => (
+  <label className="flex h-24 w-32 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-neutral-400 p-2 text-center text-sm text-neutral-600 active:bg-suave">
+    {texto}
+    <input
+      type="file"
+      accept="image/*"
+      capture={camara ? 'environment' : undefined}
+      className="sr-only"
+      onChange={(e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (archivo) onFoto(archivo);
+      }}
+    />
+  </label>
+);
+
 const Fotos = ({ fotos, setFotos }: { fotos: string[]; setFotos: (f: string[]) => void }) => {
   const [error, setError] = useState<string | null>(null);
+  const agregar = async (archivo: File) => {
+    try {
+      setFotos([...fotos, await comprimirFoto(archivo)]);
+      setError(null);
+    } catch {
+      setError('No se pudo usar esa foto. Toma otra.');
+    }
+  };
   return (
     <div>
-      <p className="mb-2 text-lg font-medium text-neutral-700">Fotos (opcional, máximo {MAX_FOTOS})</p>
+      <p className="text-lg font-medium text-neutral-700">Fotos de evidencia</p>
+      <p className="mb-2 text-sm text-neutral-500">Recomendado: administración las ve al revisar el reporte. Máximo {MAX_FOTOS}.</p>
       <div className="flex flex-wrap gap-3">
         {fotos.map((f, i) => (
           <div key={i} className="relative">
@@ -104,26 +136,10 @@ const Fotos = ({ fotos, setFotos }: { fotos: string[]; setFotos: (f: string[]) =
           </div>
         ))}
         {fotos.length < MAX_FOTOS ? (
-          <label className="flex h-24 w-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-neutral-400 text-center text-sm text-neutral-600">
-            Tomar foto
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              onChange={async (e) => {
-                const archivo = e.target.files?.[0];
-                e.target.value = '';
-                if (!archivo) return;
-                try {
-                  setFotos([...fotos, await comprimirFoto(archivo)]);
-                  setError(null);
-                } catch {
-                  setError('No se pudo usar esa foto. Toma otra.');
-                }
-              }}
-            />
-          </label>
+          <>
+            <BotonFoto texto="Tomar foto" camara onFoto={agregar} />
+            <BotonFoto texto="Elegir de la galería" onFoto={agregar} />
+          </>
         ) : null}
       </div>
       {error ? <p className="mt-1 text-red-700">{error}</p> : null}
@@ -282,21 +298,104 @@ const FormNovedad = ({ equipo, alExpirar }: { equipo: MiembroEquipo[]; alExpirar
   );
 };
 
+const ESTADO: Record<EstadoReporte, { texto: string; clase: string }> = {
+  reportado: { texto: 'Por medir', clase: 'bg-amber-100 text-amber-900' },
+  medido: { texto: 'Medido', clase: 'bg-emerald-100 text-emerald-900' },
+  con_diferencia: { texto: 'Medido con diferencia', clase: 'bg-orange-100 text-orange-900' },
+  rechazado: { texto: 'Rechazado', clase: 'bg-red-100 text-red-800' },
+  liquidado: { texto: 'Pagado', clase: 'bg-marca/15 text-marca' },
+  abierta: { texto: 'Abierta', clase: 'bg-amber-100 text-amber-900' },
+  en_revision: { texto: 'En revisión', clase: 'bg-sky-100 text-sky-900' },
+  resuelta: { texto: 'Resuelta', clase: 'bg-emerald-100 text-emerald-900' },
+  descartada: { texto: 'Descartada', clase: 'bg-neutral-200 text-neutral-700' },
+};
+
+const fechaLarga = (fecha: string, hoy: string) =>
+  fecha === hoy
+    ? 'Hoy'
+    : new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** Miniatura que se amplía al tocarla. */
+const FotoReporte = ({ url, alt }: { url: string | undefined; alt: string }) => {
+  const [grande, setGrande] = useState(false);
+  if (!url) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setGrande(true)} aria-label={`Ver ${alt}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={alt} className="h-20 w-20 rounded-xl object-cover" />
+      </button>
+      {grande ? (
+        <button type="button" onClick={() => setGrande(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6" aria-label="Cerrar foto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt={alt} className="max-h-full max-w-full rounded-xl" />
+        </button>
+      ) : null}
+    </>
+  );
+};
+
+/** Lo que el encargado ha reportado en esta obra, por día, con su estado y sus fotos. */
+const Historial = ({ historial, fotos, hoy }: { historial: ReporteEncargado[]; fotos: Record<string, string>; hoy: string }) => {
+  if (historial.length === 0) return <p className="text-lg text-neutral-600">Aún no has reportado nada en esta obra.</p>;
+  const dias = [...new Set(historial.map((r) => r.fecha))].sort().reverse();
+  const avances = historial.filter((r) => r.tipo === 'avance');
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-neutral-600">
+        {avances.length} {avances.length === 1 ? 'avance' : 'avances'} y {historial.length - avances.length}{' '}
+        {historial.length - avances.length === 1 ? 'novedad' : 'novedades'} en esta obra.
+      </p>
+      {dias.map((dia) => (
+        <section key={dia}>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.15em] text-neutral-500 first-letter:uppercase">{fechaLarga(dia, hoy)}</h2>
+          <ul className="flex flex-col gap-3">
+            {historial
+              .filter((r) => r.fecha === dia)
+              .map((r) => (
+                <li key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="text-lg font-semibold text-tinta">{r.titulo}</p>
+                    <span className={`rounded-full px-3 py-1 text-sm font-medium ${ESTADO[r.estado].clase}`}>{ESTADO[r.estado].texto}</span>
+                  </div>
+                  {r.detalle ? <p className="text-neutral-600">{r.detalle}</p> : null}
+                  {r.medido && r.estado !== 'rechazado' ? <p className="text-sm text-neutral-600">Medido por administración: {r.medido}</p> : null}
+                  {r.fotos.length ? (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {r.fotos.map((p, i) => (
+                        <FotoReporte key={p} url={fotos[p]} alt={`foto ${i + 1} de ${r.titulo}`} />
+                      ))}
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+      <p className="text-sm text-neutral-500">Lo reportado no se puede editar. Si hay un error, avisa a administración.</p>
+    </div>
+  );
+};
+
 export const PanelEncargado = ({
   obra,
+  encargado,
   hoy,
   actividades,
   equipo,
-  reportes,
+  historial,
+  fotos,
 }: {
   obra: string;
+  encargado: string;
   hoy: string;
   actividades: ActividadObra[];
   equipo: MiembroEquipo[];
-  reportes: ReporteDelDia[];
+  historial: ReporteEncargado[];
+  fotos: Record<string, string>;
 }) => {
   const router = useRouter();
-  const [pestana, setPestana] = useState<'avance' | 'novedad' | 'hoy'>('avance');
+  const [pestana, setPestana] = useState<'avance' | 'novedad' | 'historial'>('avance');
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cualquier toque reinicia los 10 minutos; al vencer, sale del modo.
@@ -329,6 +428,7 @@ export const PanelEncargado = ({
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-marca-pastel">Modo encargado</p>
           <h1 className="text-xl font-semibold">{obra}</h1>
+          <p className="text-base text-white/90">Hola, {encargado}</p>
         </div>
         <form action={salir}>
           <button type="submit" className="rounded-xl px-4 py-2 text-lg ring-1 ring-white/40 active:bg-white/10">
@@ -341,7 +441,7 @@ export const PanelEncargado = ({
           [
             ['avance', 'Avance'],
             ['novedad', 'Novedad'],
-            ['hoy', `Hoy (${reportes.length})`],
+            ['historial', 'Historial'],
           ] as const
         ).map(([id, texto]) => (
           <button
@@ -358,21 +458,7 @@ export const PanelEncargado = ({
       <main className="flex-1 p-6">
         {pestana === 'avance' ? <FormAvance actividades={actividades} equipo={equipo} hoy={hoy} alExpirar={alExpirar} /> : null}
         {pestana === 'novedad' ? <FormNovedad equipo={equipo} alExpirar={alExpirar} /> : null}
-        {pestana === 'hoy' ? (
-          reportes.length === 0 ? (
-            <p className="text-lg text-neutral-600">Aún no has reportado nada hoy.</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {reportes.map((r) => (
-                <li key={r.id} className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
-                  <p className="text-lg font-semibold text-tinta">{r.titulo}</p>
-                  <p className="text-neutral-600">{r.detalle}</p>
-                </li>
-              ))}
-              <p className="text-sm text-neutral-500">Lo reportado no se puede editar. Si hay un error, avisa a administración.</p>
-            </ul>
-          )
-        ) : null}
+        {pestana === 'historial' ? <Historial historial={historial} fotos={fotos} hoy={hoy} /> : null}
       </main>
     </div>
   );

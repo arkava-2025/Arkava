@@ -75,9 +75,9 @@ export const TarjetaAvance = ({ a, urls }: { a: AvanceAdmin; urls: Record<string
       {a.nota ? <p className="mt-1 text-sm text-neutral-600">Nota del encargado: {a.nota}</p> : null}
       {a.nota_medicion ? <p className="mt-1 text-sm text-neutral-600">Nota de medición: {a.nota_medicion}</p> : null}
       {a.fotos_paths.length ? (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {a.fotos_paths.map((p, i) => (
-            <Foto key={p} url={urls[p]} alt={`Foto ${i + 1} del avance`} />
+            <Foto key={p} url={urls[p]} alt={`Foto ${i + 1} del avance`} clase="h-20 w-20 rounded-lg" />
           ))}
         </div>
       ) : null}
