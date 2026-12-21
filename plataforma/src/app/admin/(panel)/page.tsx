@@ -37,12 +37,9 @@ export default async function InicioAdmin() {
 
       <VersiculoDelDia v={versiculoDelDia(hoyBogota())} className="mt-4" />
 
-      {salud.estado !== 'ok' ? (
-        <p
-          role={salud.estado === 'pendiente' ? 'status' : 'alert'}
-          className={`mt-4 rounded-xl px-4 py-3 text-sm ${salud.estado === 'pendiente' ? 'border border-neutral-200 bg-neutral-50 text-neutral-700' : 'border border-red-200 bg-red-50 text-red-800'}`}
-        >
-          {salud.estado === 'pendiente' ? null : <strong>Revisar el cierre nocturno. </strong>}
+      {salud.estado === 'atrasado' || salud.estado === 'con_errores' ? (
+        <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <strong>Revisar el cierre nocturno. </strong>
           {salud.mensaje}
         </p>
       ) : null}
