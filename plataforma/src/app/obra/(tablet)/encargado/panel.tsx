@@ -6,7 +6,6 @@ import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useT
 import type { ActividadObra, EstadoReporte, ReporteEncargado } from '@/lib/db/encargado';
 import type { MiembroEquipo } from '@/lib/db/marcaciones';
 import { ETIQUETA_NOVEDAD, MAX_FOTOS, TIPOS_NOVEDAD_ENCARGADO } from '@/lib/asistencia/reportes';
-import { hoyBogota } from '@/lib/fechas';
 import { ETIQUETAS_PROYECTO } from '@/lib/proyectos/tipos';
 import { entrar, mantenerSesion, reportarAvance, reportarNovedad, salir, type EstadoEncargado } from './acciones';
 import { comprimirFoto } from './fotos';
@@ -96,7 +95,7 @@ export const PinEncargado = ({ obra, encargado }: { obra: string; encargado: str
 
 /** Abre la cámara o la galería; la foto se comprime antes de guardarla en el formulario. */
 const BotonFoto = ({ texto, camara, onFoto }: { texto: string; camara?: boolean; onFoto: (archivo: File) => void }) => (
-  <label className="flex h-24 w-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-neutral-400 p-2 text-center text-sm text-neutral-600 active:bg-suave">
+  <label className="flex h-24 w-32 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-neutral-400 p-2 text-center text-sm text-neutral-600 active:bg-suave">
     {texto}
     <input
       type="file"
@@ -397,7 +396,6 @@ export const PanelEncargado = ({
 }) => {
   const router = useRouter();
   const [pestana, setPestana] = useState<'avance' | 'novedad' | 'historial'>('avance');
-  const deHoy = historial.filter((r) => hoyBogota(new Date(r.creado_en)) === hoy).length;
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cualquier toque reinicia los 10 minutos; al vencer, sale del modo.
@@ -443,7 +441,7 @@ export const PanelEncargado = ({
           [
             ['avance', 'Avance'],
             ['novedad', 'Novedad'],
-            ['historial', deHoy ? `Historial (${deHoy} hoy)` : 'Historial'],
+            ['historial', 'Historial'],
           ] as const
         ).map(([id, texto]) => (
           <button
