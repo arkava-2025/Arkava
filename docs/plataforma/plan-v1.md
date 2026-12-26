@@ -45,7 +45,7 @@ Se parte en tres entregas:
 
 **F2b — Modo encargado** (2026-12-11, rama `feat/plataforma-f2b`, plan [`../superpowers/plans/2026-12-11-plataforma-f2b-encargado.md`](../superpowers/plans/2026-12-11-plataforma-f2b-encargado.md)): PIN del encargado, avances con cuadrilla y fotos, novedades, lista del día. 
 
-**F2c — La obra desde admin** (2026-12-11, rama `feat/plataforma-f2c`, plan [`../superpowers/plans/2026-12-11-plataforma-f2c-admin-obra.md`](../superpowers/plans/2026-12-11-plataforma-f2c-admin-obra.md)): tablets desde el panel, asistencia con fotos y revisión, medición de avances con precisión por encargado, novedades. Con esto la Fase 2 queda completa en código; sigue el **piloto** en una obra real.
+**F2c — La obra desde admin** (2026-12-11, rama `feat/plataforma-f2c`, plan [`../superpowers/plans/2026-12-11-plataforma-f2c-admin-obra.md`](../superpowers/plans/2026-12-11-plataforma-f2c-admin-obra.md)): tablets desde el panel, asistencia con fotos y revisión, medición de avances con precisión por encargado, novedades. Con esto la Fase 2 queda completa en código; sigue el **piloto** en una obra real. Desde 2026-12-25 el modo encargado saluda por nombre, acepta fotos de la galería y muestra el historial completo de la obra; admin tiene una galería de evidencia por obra (Obras → Evidencia en fotos).
 
 - PWA de la tablet: emparejamiento, tarjetas del equipo, PIN + foto, entrada y salida.
 - Modo sin internet (cola local, revisión posterior).

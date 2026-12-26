@@ -28,6 +28,12 @@ export default async function FichaObra({ params }: { params: Promise<{ id: stri
         <h1 className="text-2xl font-semibold text-tinta">{p.nombre}</h1>
         <Etiqueta color={COLOR_ESTADO_PROYECTO[p.estado]}>{ETIQUETAS_PROYECTO[p.estado]}</Etiqueta>
         <span className="text-sm tabular-nums text-neutral-500">{p.codigo}</span>
+        <Link
+          href={`/proyectos/${p.id}/evidencia`}
+          className="ml-auto rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-tinta hover:bg-neutral-50"
+        >
+          Evidencia en fotos
+        </Link>
       </header>
       <div className="flex flex-col gap-5">
         <SeccionEquipoObra ficha={ficha} empleados={empleados} hoy={hoy} />

@@ -352,6 +352,21 @@ export const GUIA: PortalGuia[] = [
         enlaces: [{ texto: 'Novedades', ruta: '/novedades' }],
       },
       {
+        id: 'evidencia',
+        categoria: 'avances',
+        titulo: 'Ver la evidencia en fotos de una obra',
+        estado: 'disponible',
+        intro: 'Todas las fotos que suben los encargados con sus avances y novedades, en una sola galería por obra.',
+        pasos: [
+          'Obras → abre la obra → "Evidencia en fotos" (o en Avances, filtra por obra y pulsa "Ver fotos de esta obra").',
+          'Las fotos salen por día, de la más reciente a la más antigua, con la actividad, la cantidad, quién reportó y el estado (por medir, medido, rechazado, pagado; novedades: abierta, resuelta…).',
+          'Con las flechas de arriba cambias de mes. Filtra por tipo (avances o novedades), actividad o encargado.',
+          'Toca una foto para verla en grande y pasa a la siguiente con las flechas de la pantalla o del teclado; Escape la cierra.',
+          'Desde la foto ampliada, "Ir a Avances" lleva a medir o rechazar ese reporte.',
+        ],
+        enlaces: [{ texto: 'Obras', ruta: '/proyectos' }],
+      },
+      {
         id: 'puntos',
         categoria: 'puntos',
         titulo: 'Puntos: cómo se calculan y se revisan',
