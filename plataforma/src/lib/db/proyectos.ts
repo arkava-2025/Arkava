@@ -171,8 +171,12 @@ export const obraDeAsignacion = async (empleadoId: string, asignacionId: string)
   )?.proyecto_id ?? null;
 
 /** Obras a las que se puede asignar gente (todas menos las terminadas). */
-export const obrasParaAsignar = async (): Promise<{ id: string; nombre: string }[]> =>
-  revisar(await supabaseAdmin().from('proyectos').select('id, nombre').neq('estado', 'terminado').order('nombre')) as { id: string; nombre: string }[];
+export const obrasParaAsignar = async (): Promise<{ id: string; nombre: string; codigo: string }[]> =>
+  revisar(await supabaseAdmin().from('proyectos').select('id, nombre, codigo').neq('estado', 'terminado').order('nombre')) as {
+    id: string;
+    nombre: string;
+    codigo: string;
+  }[];
 
 export const asignarEmpleado = async (proyectoId: string, datos: DatosAsignacion, adminId: string): Promise<void> => {
   revisar(
