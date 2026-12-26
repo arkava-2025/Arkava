@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Seccion } from '@/components/panel/ui';
 import { precisionEncargado } from '@/lib/avances/precision';
 import { urlsFirmadas } from '@/lib/db/asistencia';
@@ -52,6 +53,9 @@ export default async function Avances({ searchParams }: { searchParams: Promise<
           ))}
         </select>
         <button type="submit" className="rounded-lg border border-neutral-300 bg-white px-4 py-2 font-medium hover:bg-neutral-50">Filtrar</button>
+        {obra ? (
+          <Link href={`/proyectos/${obra}/evidencia`} className="self-center px-2 text-marca underline">Ver fotos de esta obra</Link>
+        ) : null}
       </form>
 
       <div className="mt-5 flex flex-col gap-4">

@@ -98,10 +98,10 @@ export const esperadosDelDia = async (fecha: string): Promise<{ esperados: Esper
   return { esperados, opcional: new Date(`${fecha}T12:00:00Z`).getUTCDay() === 0 || revisar(festivo) !== null };
 };
 
-/** URLs firmadas (5 minutos) para mostrar fotos de buckets privados. */
-export const urlsFirmadas = async (bucket: 'marcaciones' | 'obra', rutas: string[]): Promise<Record<string, string>> => {
+/** URLs firmadas (5 minutos por defecto) para mostrar fotos de buckets privados. */
+export const urlsFirmadas = async (bucket: 'marcaciones' | 'obra', rutas: string[], segundos = 300): Promise<Record<string, string>> => {
   if (rutas.length === 0) return {};
-  const { data, error } = await supabaseAdmin().storage.from(bucket).createSignedUrls(rutas, 300);
+  const { data, error } = await supabaseAdmin().storage.from(bucket).createSignedUrls(rutas, segundos);
   if (error) return {};
   const urls: Record<string, string> = {};
   for (const d of data ?? []) if (d.path && d.signedUrl) urls[d.path] = d.signedUrl;
