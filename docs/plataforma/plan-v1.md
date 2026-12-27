@@ -36,7 +36,7 @@
 Se parte en tres entregas:
 - **F1a — Empleados** (2026-12-10, rama `feat/plataforma-f1a`, plan [`../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md`](../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md)): lista con búsqueda y filtros, alta, ficha con datos, tipo de pago, tarifas con historial, contrato, cuenta, PIN, horarios especiales y retiro. Migración aplicada en Supabase.
 - **F1b — Proyectos** (2026-12-11, rama `feat/plataforma-f1b`, plan [`../superpowers/plans/2026-12-11-plataforma-f1b-proyectos.md`](../superpowers/plans/2026-12-11-plataforma-f1b-proyectos.md)): obras con código automático y horario, catálogo de actividades y valor unitario por obra, equipo con encargado (una obra por día y un encargado por obra garantizados en la base), festivos de Colombia calculados. Migración aplicada.
-- **F1c — Carga inicial**: consentimientos e importación desde el Excel.
+- **F1c — Carga inicial**: consentimientos e importación desde el Excel. *Importación lista (2026-12-25): Empleados → Importar desde Excel acepta el .xlsx directo o CSV, con plantilla de Excel (cédula, teléfono y cuenta en formato Texto) y columnas Obra y Rol para asignar a cada persona. Faltan los consentimientos.*
 
 ## Fase 2 — Obra: asistencia y reportes
 **Objetivo:** la tablet registra entrada y salida, y el encargado reporta.

@@ -106,3 +106,39 @@ describe('validarImportacion — lo que hace Excel', () => {
     expect(validarImportacion(`${ENC}\n${filas.join('\n')}`, '2027-02-10', new Set()).recortadas).toBe(2);
   });
 });
+
+describe('validarImportacion — obra y rol', () => {
+  const ENC = 'Cédula;Nombres;Apellidos;Tipo pago;Tipo contrato;Inicio contrato;Obra;Rol';
+  const f = (cedula: string, obra = '', rol = '') => `${cedula};Ana;Pérez;Destajo;Obra labor;01/02/2027;${obra};${rol}`;
+  const obras = [
+    { id: 'p1', nombre: 'Edificio Norte', codigo: 'ARK-2027-001' },
+    { id: 'p2', nombre: 'Casa Envigado', codigo: 'ARK-2027-002' },
+  ];
+  const leer = (...filas: string[]) => validarImportacion([ENC, ...filas].join('\n'), '2027-02-10', new Set(), obras);
+
+  it('asigna por nombre (sin tildes ni mayúsculas) o por código, desde el inicio del contrato', () => {
+    const r = leer(f('710000001', 'edificio norte'), f('710000002', 'ARK-2027-002', 'Encargado'), f('710000003'));
+    expect(r.errores).toEqual([]);
+    expect(r.validas.map((v) => v.obra)).toEqual([
+      { proyecto_id: 'p1', obra: 'Edificio Norte', rol: 'trabajador', desde: '2027-02-01' },
+      { proyecto_id: 'p2', obra: 'Casa Envigado', rol: 'encargado', desde: '2027-02-01' },
+      null,
+    ]);
+  });
+
+  it('obra desconocida, rol inválido, rol sin obra y dos encargados en la misma obra', () => {
+    const r = leer(f('710000004', 'Torre Sur'), f('710000005', 'Edificio Norte', 'jefe'), f('710000006', '', 'trabajador'), f('710000007', 'Edificio Norte', 'encargado'), f('710000008', 'Edificio Norte', 'encargado'));
+    expect(r.errores.map((e) => [e.fila, e.mensajes.join(' ')])).toEqual([
+      [2, 'No hay una obra activa llamada "Torre Sur" (usa el nombre o el código de Obras).'],
+      [3, 'El rol "jefe" no existe: escribe trabajador o encargado.'],
+      [4, 'Pusiste rol pero no la obra.'],
+      [6, 'La obra Edificio Norte ya tiene encargado en la fila 5: solo puede haber uno.'],
+    ]);
+    expect(r.validas.map((v) => v.fila)).toEqual([5]);
+  });
+
+  it('dos importaciones seguidas no comparten resultados', () => {
+    leer(f('710000009'));
+    expect(leer(f('7100000010')).validas).toHaveLength(1);
+  });
+});

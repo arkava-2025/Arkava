@@ -1,5 +1,5 @@
 /**
- * Carga masiva de empleados desde un CSV (Excel → "CSV UTF-8"). Cada fila pasa
+ * Carga masiva de empleados desde Excel (.xlsx) o CSV. Cada fila pasa
  * por las mismas reglas del formulario de "Nuevo empleado"; aquí solo se lee el
  * archivo, se reconocen las columnas en español y se normalizan los valores.
  */
@@ -79,6 +79,10 @@ const COLUMNAS: Record<string, string> = {
   tipo_cuenta: 'cuenta_tipo',
   numero_cuenta: 'cuenta_numero',
   cuenta: 'cuenta_numero',
+  obra: 'obra',
+  proyecto: 'obra',
+  rol: 'rol',
+  rol_obra: 'rol',
 };
 
 /** Columnas obligatorias, con el nombre que se le muestra a admin. */
@@ -111,6 +115,20 @@ const normalizar = (campo: string, valor: string): string => {
   return valor;
 };
 
+export interface ObraImportable {
+  id: string;
+  nombre: string;
+  codigo: string;
+}
+
+export interface AsignacionImportada {
+  proyecto_id: string;
+  obra: string;
+  rol: 'trabajador' | 'encargado';
+  /** Desde el inicio del contrato. */
+  desde: string;
+}
+
 export interface Importacion {
   /** Columnas obligatorias que no trae el archivo. */
   faltan: string[];
@@ -120,24 +138,37 @@ export interface Importacion {
   recortadas: number;
   /** El archivo no está en UTF-8 (Excel "CSV delimitado por comas" de Windows). */
   noUtf8: boolean;
-  validas: { fila: number; datos: NuevoEmpleado }[];
+  validas: { fila: number; datos: NuevoEmpleado; obra: AsignacionImportada | null }[];
   errores: { fila: number; nombre: string; mensajes: string[] }[];
 }
 
 const CIENTIFICA = /\d[.,]?\d*e\+\d+/i;
 const NOMBRE_NUMERO: Record<string, string> = { documento: 'La cédula', cuenta_numero: 'El número de cuenta', telefono: 'El teléfono' };
 
-export const validarImportacion = (texto: string, hoy: string, existentes: Set<string>): Importacion => {
-  const vacia = { faltan: [], ignoradas: [], recortadas: 0, noUtf8: false, validas: [], errores: [] };
-  if (texto.includes('\uFFFD')) return { ...vacia, noUtf8: true };
-  const [encabezado = [], ...filas] = leerCsv(texto);
+const ROLES: Record<string, AsignacionImportada['rol']> = { trabajador: 'trabajador', encargado: 'encargado', oficial: 'trabajador', ayudante: 'trabajador' };
+
+/** Siempre listas nuevas: las de un resultado no se comparten con otro. */
+const vacia = (): Importacion => ({ faltan: [], ignoradas: [], recortadas: 0, noUtf8: false, validas: [], errores: [] });
+
+export const validarImportacion = (texto: string, hoy: string, existentes: Set<string>, obras: ObraImportable[] = []): Importacion =>
+  texto.includes('\uFFFD') ? { ...vacia(), noUtf8: true } : validarFilas(leerCsv(texto), hoy, existentes, obras);
+
+/** Valida filas ya leídas (de CSV o de .xlsx); la primera es el encabezado. */
+export const validarFilas = (todas: string[][], hoy: string, existentes: Set<string>, obras: ObraImportable[] = []): Importacion => {
+  const [encabezado = [], ...filas] = todas;
+  const obraPor = new Map<string, ObraImportable>();
+  for (const o of obras) {
+    obraPor.set(clave(o.nombre), o);
+    obraPor.set(clave(o.codigo), o);
+  }
+  const encargadoEn = new Map<string, number>();
   const campos = encabezado.map((h) => COLUMNAS[clave(h)] ?? null);
   const ignoradas = encabezado.filter((h, i) => h && !campos[i]);
   const faltan = OBLIGATORIAS.filter(([c]) => !campos.includes(c)).map(([, n]) => n);
-  if (faltan.length) return { ...vacia, faltan, ignoradas };
+  if (faltan.length) return { ...vacia(), faltan, ignoradas };
 
   const vistos = new Set<string>();
-  const r: Importacion = { ...vacia, ignoradas, recortadas: Math.max(0, filas.length - MAX_FILAS) };
+  const r: Importacion = { ...vacia(), ignoradas, recortadas: Math.max(0, filas.length - MAX_FILAS) };
   filas.slice(0, MAX_FILAS).forEach((celdas, i) => {
     const numero = i + 2; // fila 1 = encabezado, como en Excel
     const fd = new FormData();
@@ -157,8 +188,27 @@ export const validarImportacion = (texto: string, hoy: string, existentes: Set<s
     if (documento) vistos.add(documento);
     const v = validarNuevoEmpleado(fd, hoy);
     if (!v.ok) mensajes.push(...Object.values(v.errores));
+
+    const nombreObra = String(fd.get('obra') ?? '').trim();
+    const textoRol = String(fd.get('rol') ?? '').trim();
+    const rol = textoRol ? ROLES[clave(textoRol)] : 'trabajador';
+    const obra = nombreObra ? obraPor.get(clave(nombreObra)) : undefined;
+    if (nombreObra && !obra) mensajes.push(`No hay una obra activa llamada "${nombreObra}" (usa el nombre o el código de Obras).`);
+    if (textoRol && !rol) mensajes.push(`El rol "${textoRol}" no existe: escribe trabajador o encargado.`);
+    if (!nombreObra && textoRol) mensajes.push('Pusiste rol pero no la obra.');
+    if (obra && rol === 'encargado') {
+      const otra = encargadoEn.get(obra.id);
+      if (otra) mensajes.push(`La obra ${obra.nombre} ya tiene encargado en la fila ${otra}: solo puede haber uno.`);
+      else encargadoEn.set(obra.id, numero);
+    }
+
     if (mensajes.length || !v.ok) r.errores.push({ fila: numero, nombre, mensajes });
-    else r.validas.push({ fila: numero, datos: v.datos });
+    else
+      r.validas.push({
+        fila: numero,
+        datos: v.datos,
+        obra: obra && rol ? { proyecto_id: obra.id, obra: obra.nombre, rol, desde: v.datos.contrato.fecha_inicio } : null,
+      });
   });
   return r;
 };

@@ -6,10 +6,6 @@ import { HojaPines } from '@/components/panel/hoja-pines';
 import { formatoCOP } from '@/lib/dinero';
 import { importar, previsualizar, type EstadoImportar } from './acciones';
 
-const PLANTILLA =
-  'Cédula;Nombres;Apellidos;Teléfono;Correo;Cargo;Fecha ingreso;Tipo pago;Tarifa diaria;Tipo contrato;Inicio contrato;Fin contrato;Banco;Tipo cuenta;Número cuenta\n' +
-  '999000001;Nombre de ejemplo;Apellidos de ejemplo;3000000000;;Oficial;01/02/2027;Día;80.000;Obra labor;01/02/2027;;Bancolombia;Ahorros;00000000000\n';
-
 export const Importar = () => {
   const [vista, previa] = useActionState<EstadoImportar, FormData>(previsualizar, {});
   const [resultado, crear] = useActionState<EstadoImportar, FormData>(importar, {});
@@ -26,7 +22,16 @@ export const Importar = () => {
             <Aviso>No se creó ningún empleado.</Aviso>
           )}
           {resultado.fallidos?.length ? <Aviso>No se pudieron crear: {resultado.fallidos.map((f) => `${f.nombre} (${f.error})`).join('; ')}</Aviso> : null}
-          {resultado.invalidas ? <Aviso>{resultado.invalidas} filas no se crearon porque tienen errores: corrígelas y vuelve a cargar el archivo (las ya creadas saldrán como existentes).</Aviso> : null}
+          {resultado.sinObra?.length ? (
+            <Aviso>
+              Quedaron creados pero sin obra (asígnalos desde Obras): {resultado.sinObra.map((f) => `${f.nombre} → ${f.obra} (${f.error})`).join('; ')}
+            </Aviso>
+          ) : null}
+          {resultado.invalidas ? (
+            <Aviso>
+              {resultado.invalidas === 1 ? '1 fila no se creó porque tiene' : `${resultado.invalidas} filas no se crearon porque tienen`} errores: corrígelas y vuelve a cargar el archivo (las ya creadas saldrán como existentes).
+            </Aviso>
+          ) : null}
         </div>
         {resultado.pines.length ? <HojaPines pines={resultado.pines} /> : null}
       </div>
@@ -36,25 +41,31 @@ export const Importar = () => {
   const r = vista.resumen;
   return (
     <div className="flex flex-col gap-5">
-      <Seccion titulo="1. Prepara el archivo" descripcion="En Excel: una fila por persona y, al guardar, elige “CSV UTF-8 (delimitado por comas)”.">
+      <Seccion titulo="1. Prepara el archivo" descripcion="Descarga la plantilla de Excel, llénala con una fila por persona y súbela tal cual (.xlsx). También sirve un CSV UTF-8.">
         <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-700">
           <li>Obligatorias: cédula, nombres, apellidos, tipo de pago (día, destajo o mixto), tipo de contrato (obra labor o prestación de servicios) e inicio del contrato.</li>
           <li>Opcionales: teléfono, correo, cargo, fecha de ingreso, tarifa diaria (obligatoria si el pago es por día o mixto), fin del contrato, banco, tipo de cuenta y número.</li>
-          <li>Fechas como 01/02/2027 (día/mes/año) o 2027-02-01. Valores con o sin puntos (80.000).</li>
-          <li>Antes de llenar, selecciona las columnas de cédula, teléfono y número de cuenta y dales formato <strong>Texto</strong>: si no, Excel los daña (1,23E+11) o les quita los ceros iniciales.</li>
+          <li>
+            <strong>Obra</strong> (opcional): el nombre o el código de una obra activa, como aparece en Obras. <strong>Rol</strong>: trabajador (si se deja vacío) o encargado, uno por obra.
+            Queda asignado desde el inicio del contrato.
+          </li>
+          <li>Fechas como 01/02/2027 (día/mes/año) o con formato de fecha de Excel. Valores con o sin puntos (80.000).</li>
+          <li>En la plantilla, cédula, teléfono y número de cuenta ya tienen formato <strong>Texto</strong>, para que Excel no les quite los ceros iniciales. Si usas tu propio archivo, dales ese formato antes de llenarlo.</li>
         </ul>
-        <a
-          href={`data:text/csv;charset=utf-8,${encodeURIComponent('﻿' + PLANTILLA)}`}
-          download="plantilla-empleados-arkava.csv"
-          className="mt-3 inline-block text-sm font-medium text-marca underline"
-        >
-          Descargar plantilla →
+        <a href="/empleados/importar/plantilla" download className="mt-3 inline-block text-sm font-medium text-marca underline">
+          Descargar plantilla de Excel →
         </a>
       </Seccion>
 
       <Seccion titulo="2. Carga el archivo y revisa">
         <form action={previa} className="flex flex-wrap items-center gap-3">
-          <input type="file" name="archivo" accept=".csv,text/csv" required className="text-sm" />
+          <input
+            type="file"
+            name="archivo"
+            accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            required
+            className="text-sm"
+          />
           <BotonPrimario pendiente="Revisando…">Revisar archivo</BotonPrimario>
         </form>
         {vista.error ? <div className="mt-3"><Aviso>{vista.error}</Aviso></div> : null}
@@ -92,6 +103,7 @@ export const Importar = () => {
                       <th className="px-3 py-2 text-right font-medium">Tarifa diaria</th>
                       <th className="px-3 py-2 font-medium">Contrato</th>
                       <th className="px-3 py-2 font-medium">Cuenta</th>
+                      <th className="px-3 py-2 font-medium">Obra</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
@@ -104,6 +116,7 @@ export const Importar = () => {
                         <td className="px-3 py-1.5 text-right tabular-nums">{v.tarifa === null ? '—' : formatoCOP(v.tarifa)}</td>
                         <td className="px-3 py-1.5">{v.contrato}</td>
                         <td className="px-3 py-1.5">{v.cuenta ?? '—'}</td>
+                        <td className="px-3 py-1.5">{v.obra ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>
