@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { BotonSalir } from '@/components/acceso';
+import { TextoAutorizacionDatos } from '@/components/somos/autorizacion-datos';
+import { ModalAutorizacion } from '@/components/somos/modal-autorizacion';
+import { autorizacionDatosVigente } from '@/lib/db/consentimientos';
+import { VERSION_AUTORIZACION_DATOS } from '@/lib/legal/autorizacion-datos';
 import { Logo } from '@/components/marca';
 import { Navegacion } from '@/components/somos/navegacion';
 import { requireEmpleado, vistaAdmin } from '@/lib/guardias';
@@ -8,6 +13,8 @@ import { cerrarSesion } from '../login/acciones';
 export default async function LayoutSomos({ children }: { children: ReactNode }) {
   const empleado = await requireEmpleado();
   const comoAdmin = await vistaAdmin();
+  // La vista de admin es solo lectura: no pide la autorización en nombre del empleado.
+  const pideAutorizacion = !comoAdmin && !(await autorizacionDatosVigente(empleado.id));
   return (
     <div className="min-h-dvh bg-white pb-28 sm:pb-8">
       {comoAdmin ? (
@@ -43,6 +50,14 @@ export default async function LayoutSomos({ children }: { children: ReactNode })
         <Navegacion />
       </div>
       <main className="mx-auto max-w-2xl px-4 py-5">{children}</main>
+      <footer className="mx-auto max-w-2xl px-4 pb-4 text-center text-xs text-neutral-500">
+        <Link href="/documentos" className="underline hover:text-marca">
+          Documentos · Tratamiento de datos personales
+        </Link>
+      </footer>
+      {pideAutorizacion ? (
+        <ModalAutorizacion version={VERSION_AUTORIZACION_DATOS} texto={<TextoAutorizacionDatos conTitulo={false} />} salir={cerrarSesion} />
+      ) : null}
     </div>
   );
 }

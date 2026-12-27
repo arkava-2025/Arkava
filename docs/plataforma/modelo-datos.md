@@ -150,13 +150,16 @@ Restricciones (exclusion constraints con `btree_gist`): un empleado en **una sol
 > En V1 solo se usa `consentimientos` con tipo `datos_personales` (incluye uso de imagen para asistencia). La tabla `biometria` se crea vacía y se usa desde el piloto facial / V1.5.
 
 ### `consentimientos`
+Una fila por empleado, tipo y versión (`unique`). Creada en `20261231000100_consentimientos.sql`.
+
 | Columna | Tipo | Notas |
 |---|---|---|
 | `empleado_id` | uuid | |
 | `tipo` | enum `datos_personales`, `biometria` | |
 | `version_politica` | text | Versión del texto aceptado |
 | `aceptado_en` | timestamptz | |
-| `documento_path` | text | PDF firmado en bucket privado |
+| `ip`, `agente` | text | Prueba de la aceptación en Somos (IP y navegador) |
+| `documento_path` | text | Opcional: PDF firmado en bucket privado |
 | `revocado_en` | timestamptz | Si revoca biometría → solo PIN |
 
 ### `biometria`

@@ -27,6 +27,5 @@ Diseño: [`superpowers/plans/2026-12-14-plataforma-v2-nomina.md`](superpowers/pl
 21. **Adelantos desde Somos**: monto máximo y frecuencia (N10). *V2b: configurable en Nómina → Parámetros (apagado por defecto); falta definir valores y activarlo.*
 
 ## Operación (antes de salir a obra)
-9. **Tablets**: 4 obras activas → 4 tablets con cámara y datos. ¿Quién las compra y administra?
-10. **Documentos legales**: autorización de datos e imagen, política de tratamiento y reglamento del programa de puntos. ¿Los redacta un abogado o preparamos un borrador?
-11. **DNS** de `arkava.com.co`: los nameservers son `ns1/ns2.dns-parking.com` (Hostinger), no Vercel (verificado 2026-12-09). Se necesita acceso al panel de Hostinger para crear los CNAME `somos.`, `obra.` y `admin.` hacia Vercel.
+9. **Tablets**: falta comprarlas (4 obras activas → 4 tablets con cámara y datos). El sistema ya permite registrarlas y emparejarlas con su obra.
+10. **Documentos legales**: la política de tratamiento de datos y la autorización ya están en Somos → Documentos (versión 2026-12-27) y cada empleado la acepta al entrar. Faltan: **razón social, NIT y dirección** de Arkava para la sección del responsable (`plataforma/src/lib/legal/autorizacion-datos.ts`), una revisión de abogado (recomendada) y el reglamento del programa de puntos.
