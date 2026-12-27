@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BotonPrimario, Etiqueta, Seccion } from '@/components/panel/ui';
+import { ultimaAutorizacionDatos } from '@/lib/db/consentimientos';
 import { obtenerFicha } from '@/lib/db/empleados';
+import { VERSION_AUTORIZACION_DATOS } from '@/lib/legal/autorizacion-datos';
+import { fechaHoraBogota } from '@/lib/legal/fecha';
 import { llamadosDeEmpleado } from '@/lib/db/llamados';
 import { cupoPrestamo, leerReglasAdelantos, listarPrestamos } from '@/lib/db/prestamos';
 import { saldoReal } from '@/lib/db/puntos';
@@ -41,7 +44,7 @@ export default async function FichaEmpleado({ params, searchParams }: { params: 
   const [{ id }, { obra }] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
   const hoy = hoyBogota();
-  const [ficha, obras, obrasDisponibles, llamados, saldo, reglasAdelantos, prestamos] = await Promise.all([
+  const [ficha, obras, obrasDisponibles, llamados, saldo, reglasAdelantos, prestamos, autorizacion] = await Promise.all([
     obtenerFicha(id),
     asignacionesDeEmpleado(id),
     obrasParaAsignar(),
@@ -49,8 +52,10 @@ export default async function FichaEmpleado({ params, searchParams }: { params: 
     saldoReal(id),
     leerReglasAdelantos(),
     listarPrestamos({ empleadoId: id, estados: ['solicitado', 'activo'] }),
+    ultimaAutorizacionDatos(id),
   ]);
   if (!ficha) notFound();
+  const autorizacionVigente = autorizacion?.version_politica === VERSION_AUTORIZACION_DATOS;
 
   const cupo = await cupoPrestamo(id, hoy, reglasAdelantos, prestamos);
   const prestamosPendientes = prestamos.filter((p) => p.estado === 'solicitado' || (p.estado === 'activo' && p.saldo > 0));
@@ -69,6 +74,11 @@ export default async function FichaEmpleado({ params, searchParams }: { params: 
         </h1>
         <Etiqueta color={COLOR_ESTADO[e.estado]}>{ETIQUETAS[e.estado]}</Etiqueta>
         <Etiqueta color="marca">{ETIQUETAS[e.tipo_pago]}</Etiqueta>
+        <span title={autorizacion ? `Aceptada en Somos el ${fechaHoraBogota(autorizacion.aceptado_en)} (versión ${autorizacion.version_politica})` : 'Se le pide al entrar a Somos'}>
+          <Etiqueta color={autorizacionVigente ? 'verde' : 'ambar'}>
+            {autorizacionVigente ? 'Datos autorizados' : autorizacion ? 'Autorización de datos desactualizada' : 'Sin autorización de datos'}
+          </Etiqueta>
+        </span>
         <span className="text-sm text-neutral-500">
           C.C. {e.documento} · Obra:{' '}
           {obraHoy ? (

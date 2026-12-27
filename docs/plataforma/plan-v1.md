@@ -36,7 +36,7 @@
 Se parte en tres entregas:
 - **F1a — Empleados** (2026-12-10, rama `feat/plataforma-f1a`, plan [`../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md`](../superpowers/plans/2026-12-10-plataforma-f1a-empleados.md)): lista con búsqueda y filtros, alta, ficha con datos, tipo de pago, tarifas con historial, contrato, cuenta, PIN, horarios especiales y retiro. Migración aplicada en Supabase.
 - **F1b — Proyectos** (2026-12-11, rama `feat/plataforma-f1b`, plan [`../superpowers/plans/2026-12-11-plataforma-f1b-proyectos.md`](../superpowers/plans/2026-12-11-plataforma-f1b-proyectos.md)): obras con código automático y horario, catálogo de actividades y valor unitario por obra, equipo con encargado (una obra por día y un encargado por obra garantizados en la base), festivos de Colombia calculados. Migración aplicada.
-- **F1c — Carga inicial**: consentimientos e importación desde el Excel. *Importación lista (2026-12-25): Empleados → Importar desde Excel acepta el .xlsx directo o CSV, con plantilla de Excel (cédula, teléfono y cuenta en formato Texto) y columnas Obra y Rol para asignar a cada persona. Faltan los consentimientos.*
+- **F1c — Carga inicial**: consentimientos e importación desde el Excel. *Importación lista (2026-12-25): Empleados → Importar desde Excel acepta el .xlsx directo o CSV, con plantilla de Excel (cédula, teléfono y cuenta en formato Texto) y columnas Obra y Rol para asignar a cada persona. Consentimientos listos (2026-12-27): modal obligatorio en Somos y registro en `consentimientos`; política de tratamiento completa en Somos → Documentos.*
 
 ## Fase 2 — Obra: asistencia y reportes
 **Objetivo:** la tablet registra entrada y salida, y el encargado reporta.
@@ -114,7 +114,7 @@ Se parte en tres entregas:
 
 | Necesidad | Para qué fase |
 |---|---|
-| Acceso al DNS de `arkava.com.co` | Fase 0 |
+| ~~Acceso al DNS de `arkava.com.co`~~ (subdominios activos, 2026-12-27) | Fase 0 |
 | Lista de administradores (correo) | Fase 0 |
 | Valores de destajo por actividad y proyecto | Fase 1 |
 | Autorización de datos e imagen redactada | Fase 1 (firma antes del piloto) |
