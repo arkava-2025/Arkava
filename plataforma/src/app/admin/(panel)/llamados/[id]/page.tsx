@@ -34,7 +34,7 @@ export default async function Llamado({ params }: { params: Promise<{ id: string
       </p>
 
       {l.hecho_corregido && (l.estado === 'emitido' || l.estado === 'firmado') ? (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p className="mt-4 rounded-xl bg-alerta-fondo px-4 py-3 text-sm text-alerta-tinta">
           <strong>El hecho se corrigió después de emitir.</strong> El día cambió (por ejemplo, se aprobó una marcación o se registró un permiso) y el
           sistema ya no propondría este llamado. {l.estado === 'emitido' ? 'Si corresponde, anúlalo abajo.' : 'Ya estaba firmado: decide si se informa al empleado.'}
         </p>

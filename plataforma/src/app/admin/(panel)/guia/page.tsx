@@ -27,7 +27,7 @@ const Articulo = ({ s, portal, mostrarPortal }: { s: SeccionGuia; portal: Portal
     <header className="flex flex-wrap items-center gap-2">
       <h3 className="font-semibold text-tinta">{s.titulo}</h3>
       {mostrarPortal ? <Etiqueta color={COLOR_PORTAL[portal.id]}>{portal.titulo}</Etiqueta> : null}
-      {s.estado === 'disponible' ? <Etiqueta color="verde">Disponible</Etiqueta> : <Etiqueta color="ambar">Próximamente · {s.fase}</Etiqueta>}
+      {s.estado === 'disponible' ? <Etiqueta color="verde">Disponible</Etiqueta> : <Etiqueta color="azul">Próximamente · {s.fase}</Etiqueta>}
     </header>
     {mostrarPortal ? <p className="mt-1 text-xs text-neutral-500">{portal.url}</p> : null}
     {s.intro ? <p className="mt-2 text-sm text-neutral-600">{s.intro}</p> : null}

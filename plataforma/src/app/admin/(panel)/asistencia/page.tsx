@@ -108,11 +108,11 @@ export default async function Asistencia({ searchParams }: { searchParams: Promi
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
           <p className="text-sm text-neutral-500">En revisión</p>
-          <p className={`mt-1 text-2xl font-semibold ${enRevision ? 'text-amber-700' : 'text-tinta'}`}>{enRevision}</p>
+          <p className={`mt-1 text-2xl font-semibold ${enRevision ? 'text-atencion-tinta' : 'text-tinta'}`}>{enRevision}</p>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
           <p className="text-sm text-neutral-500">{opcional ? 'No vinieron (día opcional)' : 'No asistieron'}</p>
-          <p className={`mt-1 text-2xl font-semibold ${faltan && !opcional ? 'text-red-700' : 'text-tinta'}`}>{faltan}</p>
+          <p className={`mt-1 text-2xl font-semibold ${faltan && !opcional ? 'text-alerta-tinta' : 'text-tinta'}`}>{faltan}</p>
         </div>
       </div>
 

@@ -48,10 +48,10 @@ export default async function Festivos({ searchParams }: { searchParams: Promise
                 <li key={f.fecha} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span>
                     <span className="inline-block w-28 tabular-nums text-neutral-600">{formatoFecha(f.fecha)}</span>
-                    <strong className="font-medium">{f.nombre}</strong> {f.origen === 'manual' ? <Etiqueta color="ambar">Manual</Etiqueta> : null}
+                    <strong className="font-medium">{f.nombre}</strong> {f.origen === 'manual' ? <Etiqueta color="azul">Manual</Etiqueta> : null}
                   </span>
                   <form action={quitar.bind(null, f.fecha)}>
-                    <button type="submit" className="text-xs text-red-700 underline">Quitar</button>
+                    <button type="submit" className="accion accion-eliminar text-xs">Quitar</button>
                   </form>
                 </li>
               ))}

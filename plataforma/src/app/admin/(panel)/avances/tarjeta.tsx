@@ -11,7 +11,7 @@ import { Foto } from '../asistencia/revision';
 import { medir, rechazar, type EstadoMedicion } from './acciones';
 
 const etiquetaEstado = (a: AvanceAdmin) => {
-  if (a.estado === 'reportado') return <Etiqueta color="ambar">Por medir</Etiqueta>;
+  if (a.estado === 'reportado') return <Etiqueta color="azul">Por medir</Etiqueta>;
   if (a.estado === 'medido') return <Etiqueta color="verde">Medido · coincide</Etiqueta>;
   if (a.estado === 'rechazado') return <Etiqueta color="gris">Rechazado</Etiqueta>;
   if (a.estado === 'liquidado') return <Etiqueta color="gris">Liquidado</Etiqueta>;
@@ -53,12 +53,12 @@ export const TarjetaAvance = ({ a, urls }: { a: AvanceAdmin; urls: Record<string
           <dd>
             {medido ? (
               a.valor_unitario === null ? (
-                <span className="text-amber-700">Por definir: fija el precio en la obra y vuelve a medir</span>
+                <span className="text-atencion-tinta">Por definir: fija el precio en la obra y vuelve a medir</span>
               ) : (
                 formatoCOP(a.valor_unitario)
               )
             ) : a.valor_obra === null ? (
-              <span className="text-amber-700">Por definir en la obra</span>
+              <span className="text-atencion-tinta">Por definir en la obra</span>
             ) : (
               <span>{formatoCOP(a.valor_obra)} <span className="text-xs text-neutral-500">(se fija al medir)</span></span>
             )}
@@ -87,7 +87,7 @@ export const TarjetaAvance = ({ a, urls }: { a: AvanceAdmin; urls: Record<string
           <button type="button" onClick={() => setModo('medir')} className={claseBotonSecundario}>
             {a.estado === 'reportado' ? 'Medir' : 'Medir de nuevo'}
           </button>
-          <button type="button" onClick={() => setModo('rechazar')} className="text-sm text-red-700 underline">Rechazar</button>
+          <button type="button" onClick={() => setModo('rechazar')} className="accion accion-peligro text-sm">Rechazar</button>
         </div>
       ) : null}
       {modo === 'medir' ? (
@@ -103,7 +103,7 @@ export const TarjetaAvance = ({ a, urls }: { a: AvanceAdmin; urls: Record<string
         </form>
       ) : null}
       {modo === 'rechazar' ? (
-        <form action={accionRechazar} className="mt-3 grid gap-3 rounded-xl border border-red-200 bg-red-50/50 p-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <form action={accionRechazar} className="mt-3 grid gap-3 rounded-xl border border-alerta-borde bg-alerta-fondo/50 p-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <CampoTexto etiqueta="¿Por qué se rechaza? (no se paga)" name="nota" required />
           <div className="flex gap-2">
             <BotonPeligro>Rechazar</BotonPeligro>

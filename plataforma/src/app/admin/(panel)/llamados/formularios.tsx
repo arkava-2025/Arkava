@@ -22,7 +22,7 @@ export const FormNuevoLlamado = ({ empleados, hoy }: { empleados: [string, strin
       <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
         Qué pasó (aparece en el memorando)
         <textarea name="descripcion" rows={3} maxLength={1200} required className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-normal outline-none focus:border-marca" />
-        {e?.descripcion ? <span className="text-xs font-normal text-red-600">{e.descripcion}</span> : null}
+        {e?.descripcion ? <span className="text-xs font-normal text-alerta">{e.descripcion}</span> : null}
       </label>
       <Mensaje e={estado} />
       <div><BotonPrimario>Crear llamado</BotonPrimario></div>
@@ -65,7 +65,7 @@ export const FormFirmar = ({ id }: { id: string }) => {
           className="text-sm font-normal"
           onChange={(ev) => setPesado((ev.target.files?.[0]?.size ?? 0) > 1_500_000)}
         />
-        <span className={`text-xs font-normal ${pesado ? 'text-red-600' : 'text-neutral-500'}`}>
+        <span className={`text-xs font-normal ${pesado ? 'text-alerta' : 'text-neutral-500'}`}>
           {pesado ? 'El archivo pesa más de 1,5 MB: toma la foto con menos resolución.' : 'JPG, PNG o PDF, hasta 1,5 MB.'}
         </span>
       </label>

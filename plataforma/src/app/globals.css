@@ -8,12 +8,146 @@
   /* Verde casi blanco para resaltar (antes crema): la marca combina verde y blanco. */
   --color-suave: #EEF3F0;
   --color-tinta: #1E1A1B;
+
+  /*
+   * Señales: colores con significado, terrosos para convivir con el verde de marca.
+   * El verde de marca es identidad y acción principal; estos dicen qué pasa.
+   * Cada familia: sólido (íconos, puntos, botones), fondo, borde y tinta (texto sobre fondo, ≥ 7:1).
+   */
+  /* Alerta / error / eliminar: rojo arcilla, como el ladrillo de obra. */
+  --color-alerta: #B3261E;
+  --color-alerta-fondo: #FDF1EF;
+  --color-alerta-borde: #F2C9C3;
+  --color-alerta-tinta: #8C1D18;
+  /* Atención / pendiente / en revisión: ocre de señal de obra. */
+  --color-atencion: #C07A0C;
+  --color-atencion-fondo: #FFF7E6;
+  --color-atencion-borde: #F1D49E;
+  --color-atencion-tinta: #794A04;
+  /* Información / editar: azul de plano arquitectónico. */
+  --color-info: #2C6AA8;
+  --color-info-fondo: #EEF4FB;
+  --color-info-borde: #C8DAEE;
+  --color-info-tinta: #1D4A78;
+  /* Listo / aprobado: esmeralda vivo, distinto del verde bosque de la marca. */
+  --color-exito: #12804A;
+  --color-exito-fondo: #EBF7F0;
+  --color-exito-borde: #BFE3CE;
+  --color-exito-tinta: #0D5E37;
+}
+
+/*
+ * Íconos de acción del panel (trazo de 2 px, dibujados como máscara: toman el
+ * color del texto). `con-icono` los pinta antes del texto; `icono-*` elige cuál.
+ */
+@utility con-icono {
+  &::before {
+    content: '';
+    width: 1.05em;
+    height: 1.05em;
+    flex-shrink: 0;
+    background-color: currentColor;
+    mask: var(--icono-accion) center / contain no-repeat;
+  }
+}
+@utility icono-lapiz {
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z'/%3E%3Cpath d='m13.5 6.5 4 4'/%3E%3C/svg%3E");
+}
+@utility icono-anular {
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
+}
+@utility icono-papelera {
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5'/%3E%3C/svg%3E");
+}
+@utility icono-ojo {
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'/%3E%3Ccircle cx='12' cy='12' r='2.8'/%3E%3C/svg%3E");
+}
+@utility icono-mas {
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+}
+
+/*
+ * Acciones en línea (enlaces tipo "Editar", "Anular", "Borrar"): cada una con su
+ * color e ícono, para que editar y eliminar no se confundan. Uso: `accion accion-editar`.
+ */
+@utility accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  margin-inline: -0.375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+  &::before {
+    content: '';
+    width: 1.05em;
+    height: 1.05em;
+    flex-shrink: 0;
+    background-color: currentColor;
+    mask: var(--icono-accion) center / contain no-repeat;
+  }
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+/* Editar: azul de plano, lápiz. */
+@utility accion-editar {
+  color: var(--color-info-tinta);
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z'/%3E%3Cpath d='m13.5 6.5 4 4'/%3E%3C/svg%3E");
+  &:hover {
+    background-color: var(--color-info-fondo);
+  }
+}
+
+/* Anular, rechazar, desactivar (deshace algo, no lo borra): rojo, círculo tachado. */
+@utility accion-peligro {
+  color: var(--color-alerta-tinta);
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
+  &:hover {
+    background-color: var(--color-alerta-fondo);
+  }
+}
+
+/* Borrar o quitar un registro: rojo, papelera. */
+@utility accion-eliminar {
+  color: var(--color-alerta-tinta);
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5'/%3E%3C/svg%3E");
+  &:hover {
+    background-color: var(--color-alerta-fondo);
+  }
+}
+
+/* Acciones neutras como "Marcar vista": gris, ojo. */
+@utility accion-neutra {
+  color: var(--color-neutral-600);
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'/%3E%3Ccircle cx='12' cy='12' r='2.8'/%3E%3C/svg%3E");
+  &:hover {
+    background-color: var(--color-neutral-100);
+  }
+}
+
+/* Selección de texto con la marca, no la del navegador. */
+::selection {
+  background: var(--color-marca-pastel);
+  color: #fff;
 }
 
 body {
   background: #ffffff;
   color: var(--color-tinta);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  caret-color: var(--color-marca);
 }
 
 /* Al imprimir (hoja de PIN, instructivos) se conservan los fondos y colores de la marca. */

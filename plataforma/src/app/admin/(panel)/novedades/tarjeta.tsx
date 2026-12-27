@@ -25,7 +25,7 @@ export const TarjetaNovedad = ({ n, urls }: { n: NovedadAdmin; urls: Record<stri
   const [abierto, setAbierto] = useState(false);
   const [estado, accion] = useActionState<{ error?: string; exito?: string }, FormData>(resolver.bind(null, n.id), {});
   return (
-    <article className="rounded-2xl border border-neutral-200 bg-white p-4">
+    <article className={`rounded-2xl border bg-white p-4 ${n.estado === 'abierta' || n.estado === 'en_revision' ? 'border-atencion-borde shadow-[0_1px_3px_rgba(121,74,4,0.08)]' : 'border-neutral-200'}`}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-tinta">
           {TIPO[n.tipo] ?? n.tipo} · {n.obra}

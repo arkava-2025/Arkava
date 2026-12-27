@@ -43,7 +43,7 @@ export default async function Caspete({ params }: { params: Promise<{ id: string
                   <td className="px-4 py-2.5 text-neutral-600">{c.detalle}</td>
                   <td className="px-4 py-2.5 text-right font-medium tabular-nums">{formatoCOP(c.monto)}</td>
                   <td className="px-4 py-2.5 text-right">
-                    {abierto ? <BotonAccion accion={borrar.bind(null, id, c.id)} className="text-xs text-red-700 underline" pendiente="Borrando…">Borrar</BotonAccion> : null}
+                    {abierto ? <BotonAccion accion={borrar.bind(null, id, c.id)} className="accion accion-eliminar text-xs" pendiente="Borrando…">Borrar</BotonAccion> : null}
                   </td>
                 </tr>
               ))}

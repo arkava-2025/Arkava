@@ -52,11 +52,11 @@ export default async function Paralelo({ params }: { params: Promise<{ id: strin
               return (
                 <tr key={f.empleado_id}>
                   <td className="px-4 py-2.5">
-                    {f.id ? <Link href={`/nomina/${id}/colilla/${f.id}`} className="font-medium text-marca hover:underline">{f.empleado}</Link> : <span className="font-medium text-tinta">{f.empleado} <span className="text-xs font-normal text-red-700">sin colilla en la plataforma</span></span>}
+                    {f.id ? <Link href={`/nomina/${id}/colilla/${f.id}`} className="font-medium text-marca hover:underline">{f.empleado}</Link> : <span className="font-medium text-tinta">{f.empleado} <span className="text-xs font-normal text-alerta-tinta">sin colilla en la plataforma</span></span>}
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{formatoCOP(f.neto)}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{f.excel === null ? '—' : formatoCOP(f.excel)}</td>
-                  <td className={`px-4 py-2.5 text-right font-medium tabular-nums ${dif === null ? 'text-neutral-400' : Math.abs(dif) < 1 ? 'text-emerald-700' : 'text-red-700'}`}>
+                  <td className={`px-4 py-2.5 text-right font-medium tabular-nums ${dif === null ? 'text-neutral-400' : Math.abs(dif) < 1 ? 'text-exito-tinta' : 'text-alerta-tinta'}`}>
                     {dif === null ? '—' : Math.abs(dif) < 1 ? 'Igual' : `${dif > 0 ? '+' : '−'}${formatoCOP(Math.abs(dif))}`}
                   </td>
                 </tr>

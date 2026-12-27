@@ -5,14 +5,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DiaEvidencia, EstadoEvidencia, FotoEvidencia } from '@/lib/proyectos/evidencia';
 
 const ESTADO: Record<EstadoEvidencia, { texto: string; clase: string }> = {
-  reportado: { texto: 'Por medir', clase: 'bg-amber-100 text-amber-900' },
-  medido: { texto: 'Medido', clase: 'bg-emerald-100 text-emerald-900' },
-  con_diferencia: { texto: 'Con diferencia', clase: 'bg-orange-100 text-orange-900' },
-  rechazado: { texto: 'Rechazado', clase: 'bg-red-100 text-red-800' },
+  reportado: { texto: 'Por medir', clase: 'bg-info-fondo text-info-tinta' },
+  medido: { texto: 'Medido', clase: 'bg-exito-fondo text-exito-tinta' },
+  con_diferencia: { texto: 'Con diferencia', clase: 'bg-alerta-fondo text-alerta-tinta' },
+  rechazado: { texto: 'Rechazado', clase: 'bg-neutral-200 text-neutral-700' },
   liquidado: { texto: 'Pagado', clase: 'bg-marca/15 text-marca' },
-  abierta: { texto: 'Abierta', clase: 'bg-amber-100 text-amber-900' },
-  en_revision: { texto: 'En revisión', clase: 'bg-sky-100 text-sky-900' },
-  resuelta: { texto: 'Resuelta', clase: 'bg-emerald-100 text-emerald-900' },
+  abierta: { texto: 'Abierta', clase: 'bg-atencion-fondo text-atencion-tinta' },
+  en_revision: { texto: 'En revisión', clase: 'bg-info-fondo text-info-tinta' },
+  resuelta: { texto: 'Resuelta', clase: 'bg-exito-fondo text-exito-tinta' },
   descartada: { texto: 'Descartada', clase: 'bg-neutral-200 text-neutral-700' },
 };
 

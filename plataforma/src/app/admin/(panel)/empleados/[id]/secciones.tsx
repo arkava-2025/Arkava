@@ -84,7 +84,7 @@ export const SeccionPago = ({ ficha, vigenteId, hoy }: { ficha: FichaEmpleado; v
           />
         </div>
         <BotonPrimario>Cambiar</BotonPrimario>
-        {tipoEstado.exito ? <span className="text-sm text-emerald-700">{tipoEstado.exito}</span> : null}
+        {tipoEstado.exito ? <span className="text-sm text-exito-tinta">{tipoEstado.exito}</span> : null}
       </form>
 
       {ficha.tarifas.length > 0 ? (
@@ -139,7 +139,7 @@ export const SeccionContrato = ({ contratos, empleadoId, hoy, retirado }: { cont
         ))}
       </ul>
     ) : (
-      <p className="mb-4 text-sm text-amber-700">Sin contrato vigente.</p>
+      <p className="mb-4 text-sm text-atencion-tinta">Sin contrato vigente.</p>
     )}
     {retirado ? (
       <p className="text-sm text-neutral-500">Para registrar un contrato, primero reactiva al empleado.</p>
@@ -191,7 +191,7 @@ export const SeccionCuenta = ({ cuenta, empleadoId }: { cuenta: FichaEmpleado['c
           </button>
         </div>
       ) : (
-        <p className="mb-4 text-sm text-amber-700">Sin cuenta registrada.</p>
+        <p className="mb-4 text-sm text-atencion-tinta">Sin cuenta registrada.</p>
       )}
       <Desplegable boton={cuenta ? 'Cambiar cuenta' : 'Agregar cuenta'} accion={guardarCuentaPago.bind(null, empleadoId)} enviar="Guardar cuenta">
         {(estado) => (
@@ -237,7 +237,7 @@ export const SeccionPin = ({
         <p className="text-sm text-neutral-600">No hay que generarlo: en cuanto está creado, entra con esos 4 dígitos.</p>
       )}
       {estado.error ? <div className="mt-3"><Aviso>{estado.error}</Aviso></div> : null}
-      {estado.exito ? <p className="mt-3 text-sm text-green-700">{estado.exito}</p> : null}
+      {estado.exito ? <p className="mt-3 text-sm text-exito-tinta">{estado.exito}</p> : null}
     </Seccion>
   );
 };
@@ -260,7 +260,7 @@ export const SeccionHorarios = ({ horarios, empleadoId, hoy }: { horarios: Horar
               </span>
               {vigente || h.desde > hoy ? (
                 <form action={finalizarHorario.bind(null, empleadoId, h.id)}>
-                  <button type="submit" className="text-xs text-red-700 underline">
+                  <button type="submit" className="accion accion-peligro text-xs">
                     {h.desde < hoy ? 'Terminar (deja de aplicar hoy)' : 'Cancelar'}
                   </button>
                 </form>
@@ -286,7 +286,7 @@ export const SeccionHorarios = ({ horarios, empleadoId, hoy }: { horarios: Horar
                 </label>
               ))}
             </div>
-            {estado.errores?.dias ? <span className="text-xs text-red-600">{estado.errores.dias}</span> : null}
+            {estado.errores?.dias ? <span className="text-xs text-alerta">{estado.errores.dias}</span> : null}
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <CampoTexto etiqueta="Entra a las" name="hora_entrada" type="time" defaultValue={estado.valores?.hora_entrada} error={estado.errores?.hora_entrada} />
@@ -342,7 +342,7 @@ export const SeccionRetiro = ({ ficha, hoy }: { ficha: FichaEmpleado; hoy: strin
         </p>
       ) : null}
       {abierto ? (
-        <form action={accion} className="flex flex-col gap-4 rounded-xl border border-red-200 bg-red-50/50 p-4">
+        <form action={accion} className="flex flex-col gap-4 rounded-xl border border-alerta-borde bg-alerta-fondo/50 p-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <CampoTexto etiqueta="Fecha de retiro" name="fecha" type="date" max={hoy} defaultValue={estado.valores?.fecha ?? hoy} error={estado.errores?.fecha} required />
             <div className="sm:col-span-2">
@@ -358,7 +358,7 @@ export const SeccionRetiro = ({ ficha, hoy }: { ficha: FichaEmpleado; hoy: strin
           </div>
         </form>
       ) : (
-        <button type="button" onClick={() => setAbierto(true)} className="text-sm font-medium text-red-700 underline">
+        <button type="button" onClick={() => setAbierto(true)} className="accion accion-peligro text-sm">
           Retirar empleado
         </button>
       )}
