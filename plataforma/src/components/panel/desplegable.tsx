@@ -2,7 +2,11 @@
 
 import { useActionState, useState, type ReactNode } from 'react';
 import type { EstadoFormulario } from '@/app/admin/(panel)/empleados/estado-formulario';
-import { Aviso, BotonPrimario, claseBotonSecundario } from './ui';
+import { Aviso, BotonPrimario, claseBotonAgregar, claseBotonEditar, claseBotonSecundario } from './ui';
+
+/** El botón dice qué hace también con su color: editar en azul con lápiz, agregar en verde con "+". */
+const claseDelBoton = (texto: string): string =>
+  /^(Editar|Cambiar|Corregir)\b/.test(texto) ? claseBotonEditar : /^(Agregar|Nuevo|Nueva|Asignar)\b/.test(texto) ? claseBotonAgregar : claseBotonSecundario;
 
 type Accion = (p: EstadoFormulario, fd: FormData) => Promise<EstadoFormulario>;
 
@@ -40,7 +44,7 @@ export const Desplegable = ({
         </form>
       ) : (
         <div>
-          <button type="button" onClick={() => setAbierto(true)} className={claseBotonSecundario}>
+          <button type="button" onClick={() => setAbierto(true)} className={claseDelBoton(boton)}>
             {boton}
           </button>
         </div>

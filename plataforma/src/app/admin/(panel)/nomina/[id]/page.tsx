@@ -107,14 +107,14 @@ export default async function Periodo({ params, searchParams }: { params: Promis
                 <tr key={l.id}>
                   <td className="px-4 py-2.5">
                     <Link href={`/nomina/${id}/colilla/${l.id}`} className="font-medium text-marca hover:underline">{l.empleado}</Link>
-                    {l.avisos.length ? <span className="ml-2 text-xs text-amber-700">{l.avisos.length} {l.avisos.length === 1 ? 'aviso' : 'avisos'}</span> : null}
+                    {l.avisos.length ? <span className="ml-2 text-xs text-atencion-tinta">{l.avisos.length} {l.avisos.length === 1 ? 'aviso' : 'avisos'}</span> : null}
                   </td>
                   <td className="px-4 py-2.5 text-neutral-600">{ETIQUETAS[l.tipo_pago]}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{l.dias || '—'}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{l.destajo ? formatoCOP(l.destajo) : '—'}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{formatoCOP(l.devengado)}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{formatoCOP(l.deducciones)}</td>
-                  <td className={`px-4 py-2.5 text-right font-medium tabular-nums ${l.neto < 0 ? 'text-red-700' : ''}`}>{formatoCOP(l.neto)}</td>
+                  <td className={`px-4 py-2.5 text-right font-medium tabular-nums ${l.neto < 0 ? 'text-alerta-tinta' : ''}`}>{formatoCOP(l.neto)}</td>
                   <td className="px-4 py-2.5"><Etiqueta color={ESTADO_COLILLA[l.estado].c}>{ESTADO_COLILLA[l.estado].t}</Etiqueta></td>
                 </tr>
               ))}

@@ -16,7 +16,7 @@ const Terminar = ({ empleadoId, asignacionId, hoy }: { empleadoId: string; asign
   const [estado, accion] = useActionState<EstadoFormulario, FormData>(terminarObra.bind(null, empleadoId, asignacionId), {});
   if (!abierto) {
     return (
-      <button type="button" onClick={() => setAbierto(true)} className="text-xs text-red-700 underline">
+      <button type="button" onClick={() => setAbierto(true)} className="accion accion-peligro text-xs">
         Terminar
       </button>
     );
@@ -28,7 +28,7 @@ const Terminar = ({ empleadoId, asignacionId, hoy }: { empleadoId: string; asign
       </label>
       <BotonPrimario pendiente="…">Confirmar</BotonPrimario>
       <button type="button" onClick={() => setAbierto(false)} className="text-xs underline">Cancelar</button>
-      {estado.error || estado.errores?.hasta ? <span className="text-xs text-red-600">{estado.error ?? estado.errores?.hasta}</span> : null}
+      {estado.error || estado.errores?.hasta ? <span className="text-xs text-alerta">{estado.error ?? estado.errores?.hasta}</span> : null}
     </form>
   );
 };
@@ -85,7 +85,7 @@ export const SeccionObras = ({
                   {a.nombre} · {ETIQUETAS_PROYECTO[a.rol]} · empieza {formatoFecha(a.desde)}
                 </span>
                 <form action={cancelarObra.bind(null, empleadoId, a.id)}>
-                  <button type="submit" className="text-xs text-red-700 underline">Cancelar</button>
+                  <button type="submit" className="accion accion-peligro text-xs">Cancelar</button>
                 </form>
               </li>
             ))}

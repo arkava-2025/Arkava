@@ -37,7 +37,7 @@ const Fila = ({ a }: { a: ActividadFila }) => {
         <strong className="font-medium">{a.nombre}</strong> · {ETIQUETAS_PROYECTO[a.unidad]} {a.activa ? null : <Etiqueta>Inactiva</Etiqueta>}
       </span>
       <span className="flex gap-3">
-        <button type="button" onClick={() => setEditando(true)} className="text-xs text-marca underline">Editar</button>
+        <button type="button" onClick={() => setEditando(true)} className="accion accion-editar text-xs">Editar</button>
         <form action={alternar.bind(null, a.id, !a.activa)}>
           <button type="submit" className="text-xs text-neutral-500 underline">{a.activa ? 'Desactivar' : 'Activar'}</button>
         </form>

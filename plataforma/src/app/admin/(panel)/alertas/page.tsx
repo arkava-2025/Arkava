@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { IconoSenal } from '@/components/panel/iconos';
 import { Seccion } from '@/components/panel/ui';
 import { contarAlertas, ESTADOS_ALERTA, listarAlertas, reglasDeAlertas, type EstadoAlerta } from '@/lib/db/alertas';
 import { requireAdmin } from '@/lib/guardias';
@@ -43,16 +44,19 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
           <p className="rounded-2xl border border-neutral-200 bg-white px-5 py-6 text-sm text-neutral-500">No hay alertas {TITULO[estado].toLowerCase()}.</p>
         ) : (
           alertas.map((a) => (
-            <article key={a.id} className="rounded-2xl border border-neutral-200 bg-white p-4">
+            <article key={a.id} className={`rounded-2xl border bg-white p-4 ${a.estado === 'nueva' ? 'border-alerta-borde shadow-[0_1px_3px_rgba(140,29,24,0.08)]' : 'border-neutral-200'}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm">
+                <p className="flex items-baseline gap-2 text-sm">
+                  {a.estado === 'nueva' ? <IconoSenal tono="alerta" className="h-4 w-4 translate-y-0.5 text-alerta" /> : null}
+                  <span>
                   <Link href={`/empleados/${a.empleado_id}`} className="font-semibold text-marca hover:underline">{a.empleado}</Link>
                   {' · '}
                   {a.regla}: <strong>{a.conteo}</strong> en {mesLargo(a.periodo)} <span className="text-neutral-500">(alerta desde {a.umbral})</span>
+                  </span>
                 </p>
                 {a.estado === 'nueva' ? (
                   <form action={vista.bind(null, a.id)}>
-                    <button type="submit" className="text-xs text-neutral-600 underline">Marcar vista</button>
+                    <button type="submit" className="accion accion-neutra text-xs">Marcar vista</button>
                   </form>
                 ) : null}
               </div>

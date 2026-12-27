@@ -39,7 +39,7 @@ export default async function Costos() {
                   {columnas.map((p) => (
                     <th key={p.id} className="px-4 py-3 text-right font-medium">
                       <Link href={`/nomina/${p.id}`} className="hover:text-marca">{formatoFecha(p.inicio)}</Link>
-                      {p.estado === 'abierto' ? <span className="block normal-case text-amber-700">abierto</span> : null}
+                      {p.estado === 'abierto' ? <span className="block normal-case text-atencion-tinta">abierto</span> : null}
                     </th>
                   ))}
                 </tr>

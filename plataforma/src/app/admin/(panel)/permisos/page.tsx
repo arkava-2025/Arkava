@@ -38,7 +38,7 @@ export default async function Permisos() {
                   </span>
                   {p.estado === 'aprobada' ? (
                     <form action={anular.bind(null, p.id)}>
-                      <button type="submit" className="text-xs text-red-700 underline">Anular</button>
+                      <button type="submit" className="accion accion-peligro text-xs">Anular</button>
                     </form>
                   ) : (
                     <Etiqueta>{p.estado === 'cancelada' ? 'Anulado' : p.estado}</Etiqueta>

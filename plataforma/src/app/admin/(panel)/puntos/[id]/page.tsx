@@ -34,7 +34,7 @@ export default async function PuntosEmpleado({ params }: { params: Promise<{ id:
       <Link href="/puntos" className="text-sm text-neutral-500 hover:text-marca">← Puntos</Link>
       <h1 className="mt-2 text-2xl font-semibold text-tinta">{ficha.empleado.nombres} {ficha.empleado.apellidos}</h1>
       <p className="mt-1 text-sm text-neutral-500">
-        Saldo <strong className={saldo < 0 ? 'text-red-700' : 'text-tinta'}>{saldo}</strong> · vale hoy {formatoCOP(valorPuntos(saldo, escala))}
+        Saldo <strong className={saldo < 0 ? 'text-alerta-tinta' : 'text-tinta'}>{saldo}</strong> · vale hoy {formatoCOP(valorPuntos(saldo, escala))}
       </p>
       <div className="mt-6 flex flex-col gap-5">
         <Seccion titulo="Ajuste manual" descripcion="Para bonos o correcciones. Queda registrado con el motivo; las sumas respetan el tope de 2.400.">
@@ -63,8 +63,8 @@ export default async function PuntosEmpleado({ params }: { params: Promise<{ id:
                       {m.motivo ? <span className="text-neutral-500"> · {m.motivo}</span> : null}
                       {m.valor_pesos ? <span className="text-neutral-500"> · {formatoCOP(m.valor_pesos)}</span> : null}
                     </td>
-                    <td className={`py-2 pr-3 text-right tabular-nums ${m.cantidad < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad}</td>
-                    <td className="py-2">{m.prueba ? <Etiqueta color="ambar">Prueba</Etiqueta> : null}</td>
+                    <td className={`py-2 pr-3 text-right tabular-nums ${m.cantidad < 0 ? 'text-alerta-tinta' : 'text-exito-tinta'}`}>{m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad}</td>
+                    <td className="py-2">{m.prueba ? <Etiqueta color="azul">Prueba</Etiqueta> : null}</td>
                   </tr>
                 ))}
               </tbody>

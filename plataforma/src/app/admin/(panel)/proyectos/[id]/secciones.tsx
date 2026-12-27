@@ -81,10 +81,10 @@ const FilaActividad = ({ proyectoId, pa }: { proyectoId: string; pa: ProyectoAct
       <td className="px-3 py-2">{ETIQUETAS_PROYECTO[pa.unidad]}</td>
       <td className="px-3 py-2 text-right tabular-nums">{pa.cantidad_meta ?? '—'}</td>
       <td className="px-3 py-2 text-right tabular-nums">
-        {pa.valor_unitario === null ? <span className="text-amber-700">Por definir</span> : formatoCOP(pa.valor_unitario)}
+        {pa.valor_unitario === null ? <span className="text-atencion-tinta">Por definir</span> : formatoCOP(pa.valor_unitario)}
       </td>
       <td className="px-3 py-2 text-right">
-        <button type="button" onClick={() => setEditando(true)} className="text-xs text-marca underline">Editar</button>
+        <button type="button" onClick={() => setEditando(true)} className="accion accion-editar text-xs">Editar</button>
         <form action={alternarActividad.bind(null, proyectoId, pa.id, !pa.activa)} className="ml-3 inline">
           <button type="submit" className="text-xs text-neutral-500 underline">{pa.activa ? 'Desactivar' : 'Activar'}</button>
         </form>
@@ -153,7 +153,7 @@ const TerminarAsignacion = ({ proyectoId, asignacionId, hoy }: { proyectoId: str
   const [estado, accion] = useActionState<EstadoFormulario, FormData>(terminar.bind(null, proyectoId, asignacionId), {});
   if (!abierto) {
     return (
-      <button type="button" onClick={() => setAbierto(true)} className="text-xs text-red-700 underline">
+      <button type="button" onClick={() => setAbierto(true)} className="accion accion-peligro text-xs">
         Terminar
       </button>
     );
@@ -165,7 +165,7 @@ const TerminarAsignacion = ({ proyectoId, asignacionId, hoy }: { proyectoId: str
       </label>
       <BotonPrimario pendiente="…">Confirmar</BotonPrimario>
       <button type="button" onClick={() => setAbierto(false)} className="text-xs underline">Cancelar</button>
-      {estado.error || estado.errores?.hasta ? <span className="text-xs text-red-600">{estado.error ?? estado.errores?.hasta}</span> : null}
+      {estado.error || estado.errores?.hasta ? <span className="text-xs text-alerta">{estado.error ?? estado.errores?.hasta}</span> : null}
     </form>
   );
 };
@@ -213,7 +213,7 @@ export const SeccionEquipoObra = ({
                   {a.nombre} · {ETIQUETAS_PROYECTO[a.rol]} · empieza {formatoFecha(a.desde)}
                 </span>
                 <form action={cancelar.bind(null, id, a.id)}>
-                  <button type="submit" className="text-xs text-red-700 underline">Cancelar</button>
+                  <button type="submit" className="accion accion-peligro text-xs">Cancelar</button>
                 </form>
               </li>
             ))}

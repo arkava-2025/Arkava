@@ -16,7 +16,7 @@ export const BotonAccion = ({ accion, className, pendiente, children }: { accion
   return (
     <form action={ejecutar} className="inline-flex flex-col items-start gap-1">
       <button type="submit" disabled={enCurso} className={className}>{enCurso ? pendiente : children}</button>
-      {estado.error ? <span className="text-xs text-red-700">{estado.error}</span> : null}
+      {estado.error ? <span className="text-xs text-alerta-tinta">{estado.error}</span> : null}
     </form>
   );
 };

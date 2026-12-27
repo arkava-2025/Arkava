@@ -41,7 +41,7 @@ const Tabla = ({ lineas, editable, liq, ruta }: { lineas: LineaColilla[]; editab
           <td className="py-2 text-right font-medium tabular-nums">{formatoCOP(l.total)}</td>
           <td className="py-2 pl-2 text-right">
             {editable && l.origen === 'manual' ? (
-              <BotonAccion accion={borrarLinea.bind(null, l.id, liq, ruta)} className="text-xs text-red-700 underline" pendiente="Quitando…">
+              <BotonAccion accion={borrarLinea.bind(null, l.id, liq, ruta)} className="accion accion-eliminar text-xs" pendiente="Quitando…">
                 Quitar
               </BotonAccion>
             ) : null}
@@ -76,7 +76,7 @@ export default async function ColillaPage({ params }: { params: Promise<{ id: st
       </p>
 
       {c.avisos.length ? (
-        <ul className="mt-4 list-disc space-y-1 rounded-xl border border-amber-200 bg-amber-50 py-3 pl-8 pr-4 text-sm text-amber-900">
+        <ul className="mt-4 list-disc space-y-1 rounded-xl border border-atencion-borde bg-atencion-fondo py-3 pl-8 pr-4 text-sm text-atencion-tinta">
           {c.avisos.map((a) => <li key={a}>{a}</li>)}
         </ul>
       ) : null}
@@ -90,7 +90,7 @@ export default async function ColillaPage({ params }: { params: Promise<{ id: st
         </Seccion>
         <div className="flex items-center justify-between rounded-2xl border-2 border-marca bg-white px-5 py-4">
           <p className="text-base font-semibold text-tinta">A pagar</p>
-          <p className={`text-2xl font-bold tabular-nums ${c.neto < 0 ? 'text-red-700' : 'text-marca'}`}>{formatoCOP(c.neto)}</p>
+          <p className={`text-2xl font-bold tabular-nums ${c.neto < 0 ? 'text-alerta-tinta' : 'text-marca'}`}>{formatoCOP(c.neto)}</p>
         </div>
 
         {editable ? (

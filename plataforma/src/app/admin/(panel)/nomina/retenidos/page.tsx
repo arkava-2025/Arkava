@@ -69,7 +69,7 @@ export default async function Retenidos() {
                   </span>
                   <span className="flex items-center gap-3">
                     <span className="font-medium tabular-nums">{formatoCOP(d.monto)}</span>
-                    {d.periodo.estado === 'abierto' ? <BotonAccion accion={quitarDevolucion.bind(null, d.id, d.periodo.id)} className="text-xs text-red-700 underline" pendiente="Quitando…">Quitar</BotonAccion> : null}
+                    {d.periodo.estado === 'abierto' ? <BotonAccion accion={quitarDevolucion.bind(null, d.id, d.periodo.id)} className="accion accion-eliminar text-xs" pendiente="Quitando…">Quitar</BotonAccion> : null}
                   </span>
                 </li>
               ))}

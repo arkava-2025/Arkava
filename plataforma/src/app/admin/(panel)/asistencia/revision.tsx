@@ -16,12 +16,12 @@ export const BotonesRevision = ({ id }: { id: string }) => {
     });
   return (
     <span className="inline-flex flex-wrap items-center gap-2 text-xs">
-      <button type="button" disabled={pendiente} onClick={() => ejecutar('valida')} className="rounded-md bg-emerald-700 px-2 py-1 font-medium text-white disabled:opacity-50">
+      <button type="button" disabled={pendiente} onClick={() => ejecutar('valida')} className="rounded-md bg-exito px-2 py-1 font-medium text-white disabled:opacity-50">
         Aprobar
       </button>
       {confirmar ? (
         <>
-          <button type="button" disabled={pendiente} onClick={() => ejecutar('rechazada')} className="rounded-md bg-red-700 px-2 py-1 font-medium text-white">
+          <button type="button" disabled={pendiente} onClick={() => ejecutar('rechazada')} className="rounded-md bg-alerta px-2 py-1 font-medium text-white">
             Sí, rechazar
           </button>
           <button type="button" onClick={() => setConfirmar(false)} className="underline">
@@ -29,11 +29,11 @@ export const BotonesRevision = ({ id }: { id: string }) => {
           </button>
         </>
       ) : (
-        <button type="button" disabled={pendiente} onClick={() => setConfirmar(true)} className="rounded-md px-2 py-1 font-medium text-red-700 ring-1 ring-red-300">
+        <button type="button" disabled={pendiente} onClick={() => setConfirmar(true)} className="rounded-md px-2 py-1 font-medium text-alerta-tinta ring-1 ring-alerta-borde">
           Rechazar
         </button>
       )}
-      {error ? <span role="alert" className="text-red-700">{error}</span> : null}
+      {error ? <span role="alert" className="text-alerta-tinta">{error}</span> : null}
     </span>
   );
 };

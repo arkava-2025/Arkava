@@ -58,11 +58,11 @@ const Fila = ({ t, obras }: { t: TabletFila; obras: [string, string][] }) => {
                 <option key={id} value={id}>{nombre}</option>
               ))}
             </select>
-            <button type="submit" className="text-marca underline">Cambiar obra</button>
+            <button type="submit" className="accion accion-editar">Cambiar obra</button>
           </form>
           {confirmarCodigo ? (
             <span className="flex items-center gap-2">
-              <span className="text-amber-800">La tablet se desconecta hasta escribir el código nuevo. ¿Seguir?</span>
+              <span className="text-atencion-tinta">La tablet se desconecta hasta escribir el código nuevo. ¿Seguir?</span>
               <button type="button" disabled={generando} onClick={generar} className="font-medium text-marca underline">Sí</button>
               <button type="button" onClick={() => setConfirmarCodigo(false)} className="underline">No</button>
             </span>
@@ -79,12 +79,12 @@ const Fila = ({ t, obras }: { t: TabletFila; obras: [string, string][] }) => {
           {t.activo ? (
             confirmar ? (
               <form action={desactivar.bind(null, t.id)} className="flex items-center gap-2">
-                <span className="text-red-700">¿Desactivar? Dejará de marcar al instante.</span>
-                <button type="submit" className="font-medium text-red-700 underline">Sí</button>
+                <span className="text-alerta-tinta">¿Desactivar? Dejará de marcar al instante.</span>
+                <button type="submit" className="accion accion-peligro">Sí</button>
                 <button type="button" onClick={() => setConfirmar(false)} className="underline">No</button>
               </form>
             ) : (
-              <button type="button" onClick={() => setConfirmar(true)} className="text-red-700 underline">Desactivar</button>
+              <button type="button" onClick={() => setConfirmar(true)} className="accion accion-peligro">Desactivar</button>
             )
           ) : null}
         </div>

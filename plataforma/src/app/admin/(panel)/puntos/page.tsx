@@ -121,7 +121,7 @@ export default async function Puntos() {
             {saldos.map((s) => (
               <tr key={s.id}>
                 <td className="px-4 py-3"><Link href={`/puntos/${s.id}`} className="font-medium text-marca hover:underline">{s.nombre}</Link></td>
-                <td className={`px-4 py-3 text-right tabular-nums ${s.saldo < 0 ? 'text-red-700' : ''}`}>{s.saldo}</td>
+                <td className={`px-4 py-3 text-right tabular-nums ${s.saldo < 0 ? 'text-alerta-tinta' : ''}`}>{s.saldo}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{formatoCOP(s.valor)}</td>
                 {enPrueba ? <td className="px-4 py-3 text-right tabular-nums text-neutral-500">{s.saldoPrueba}</td> : null}
               </tr>

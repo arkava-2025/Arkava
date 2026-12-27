@@ -79,13 +79,13 @@ export const Importar = () => {
           <div className="mt-4 flex flex-col gap-4">
             <p className="text-sm">
               <strong className="text-marca">{r.validas.length} {r.validas.length === 1 ? 'listo' : 'listos'} para crear</strong>
-              {r.errores.length ? <> · <strong className="text-red-700">{r.errores.length} con errores</strong> (corrígelos en el archivo y vuelve a cargarlo, o créalos sin ellos)</> : null}
+              {r.errores.length ? <> · <strong className="text-alerta-tinta">{r.errores.length} con errores</strong> (corrígelos en el archivo y vuelve a cargarlo, o créalos sin ellos)</> : null}
             </p>
             {r.errores.length ? (
-              <ul className="divide-y divide-neutral-100 rounded-xl border border-red-200 bg-red-50/40 text-sm">
+              <ul className="divide-y divide-neutral-100 rounded-xl border border-alerta-borde bg-alerta-fondo/40 text-sm">
                 {r.errores.map((e) => (
                   <li key={e.fila} className="px-3 py-2">
-                    <strong>Fila {e.fila}</strong> · {e.nombre}: <span className="text-red-800">{e.mensajes.join(' ')}</span>
+                    <strong>Fila {e.fila}</strong> · {e.nombre}: <span className="text-alerta-tinta">{e.mensajes.join(' ')}</span>
                   </li>
                 ))}
               </ul>

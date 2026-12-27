@@ -75,7 +75,7 @@ export default async function Obras({ searchParams }: { searchParams: Promise<{ 
                     <td className="px-4 py-3 text-neutral-600">{p.cliente ?? '—'}</td>
                     <td className="px-4 py-3">{ETIQUETAS_PROYECTO[p.tipo]}</td>
                     <td className="px-4 py-3"><Etiqueta color={COLOR_ESTADO_PROYECTO[p.estado]}>{ETIQUETAS_PROYECTO[p.estado]}</Etiqueta></td>
-                    <td className="px-4 py-3">{encargado?.nombre ?? <span className="text-amber-700">Sin encargado</span>}</td>
+                    <td className="px-4 py-3">{encargado?.nombre ?? <span className="text-atencion-tinta">Sin encargado</span>}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{equipo.length}</td>
                   </tr>
                 );

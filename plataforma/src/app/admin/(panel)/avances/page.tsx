@@ -87,7 +87,7 @@ export default async function Avances({ searchParams }: { searchParams: Promise<
                     <td className="py-2 pr-3 text-right tabular-nums">{e.reportados}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{e.medidos}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{e.coinciden}</td>
-                    <td className={`py-2 pr-3 text-right tabular-nums ${e.deMas ? 'font-semibold text-red-700' : ''}`}>{e.deMas}</td>
+                    <td className={`py-2 pr-3 text-right tabular-nums ${e.deMas ? 'font-semibold text-alerta-tinta' : ''}`}>{e.deMas}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{e.deMenos}</td>
                     <td className="py-2 text-right tabular-nums">{e.diferenciaPromedioPct === null ? '—' : `${e.diferenciaPromedioPct}%`}</td>
                   </tr>

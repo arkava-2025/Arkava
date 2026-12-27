@@ -9,11 +9,11 @@ import { restarDias } from '@/lib/reglas/dias';
 export const metadata: Metadata = { title: 'Asistencia de la semana — Admin Arkava' };
 
 const ESTILO: Record<EstadoCelda, { clase: string; texto: string }> = {
-  a_tiempo: { clase: 'bg-emerald-50 text-emerald-800', texto: 'A tiempo' },
-  tarde: { clase: 'bg-amber-50 text-amber-800', texto: 'Tarde' },
-  muy_tarde: { clase: 'bg-red-50 text-red-800', texto: 'Muy tarde' },
+  a_tiempo: { clase: 'bg-exito-fondo text-exito-tinta', texto: 'A tiempo' },
+  tarde: { clase: 'bg-atencion-fondo text-atencion-tinta', texto: 'Tarde' },
+  muy_tarde: { clase: 'bg-alerta-fondo text-alerta-tinta', texto: 'Muy tarde' },
   revision: { clase: 'bg-suave text-marca', texto: 'En revisión' },
-  ausente: { clase: 'bg-red-100 text-red-800 font-semibold', texto: 'Ausente' },
+  ausente: { clase: 'bg-alerta-fondo text-alerta-tinta font-semibold', texto: 'Ausente' },
   permiso: { clase: 'bg-suave text-marca', texto: 'Permiso' },
   opcional: { clase: 'text-neutral-400', texto: 'Opcional' },
   pendiente: { clase: 'text-neutral-400', texto: 'Hoy' },
@@ -78,13 +78,13 @@ export default async function Semana({ searchParams }: { searchParams: Promise<{
                       className={`inline-block min-w-16 rounded-md px-1.5 py-1 text-xs ${ESTILO[c.estado].clase}`}
                     >
                       {c.entrada ?? ESTILO[c.estado].texto}
-                      {c.sinSalida ? <span className="block text-[10px] font-semibold text-red-700">sin salida</span> : null}
+                      {c.sinSalida ? <span className="block text-[10px] font-semibold text-alerta-tinta">sin salida</span> : null}
                     </span>
                   </td>
                 ))}
                 <td className="px-2 py-2 text-center tabular-nums">{f.resumen.trabajados}</td>
-                <td className={`px-2 py-2 text-center tabular-nums ${f.resumen.tardes ? 'text-amber-800' : ''}`}>{f.resumen.tardes}</td>
-                <td className={`px-2 py-2 text-center tabular-nums ${f.resumen.ausencias ? 'font-semibold text-red-700' : ''}`}>{f.resumen.ausencias}</td>
+                <td className={`px-2 py-2 text-center tabular-nums ${f.resumen.tardes ? 'text-atencion-tinta' : ''}`}>{f.resumen.tardes}</td>
+                <td className={`px-2 py-2 text-center tabular-nums ${f.resumen.ausencias ? 'font-semibold text-alerta-tinta' : ''}`}>{f.resumen.ausencias}</td>
               </tr>
             ))}
           </tbody>
